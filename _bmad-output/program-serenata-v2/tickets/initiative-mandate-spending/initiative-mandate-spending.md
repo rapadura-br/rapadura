@@ -41,6 +41,7 @@ Origem: post da thenews.cc de 2026-12-17 sobre a sessão de madrugada antes do r
 ### Ideia de futuro (pós-v1): rastreador do dinheiro
 
 - Open question: um **rastreador do dinheiro** que segue cada verba e auxílio (CEAP, verba de gabinete, auxílio-moradia, emendas) até o destino final (fornecedor, empresa, sócios, favorecido) e mostra se os valores fazem sentido frente aos pares e a referências de mercado. Cruza INIT-02, INIT-04 e INIT-05; pede descoberta própria de produto (John) antes de virar escopo.
+- Decision: o rastreador fica fora do primeiro refinamento do INIT-02 e volta num segundo refinamento, como funcionalidade nova depois da v1 (autor, 2026-12-18).
 
 ## References
 
