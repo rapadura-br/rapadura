@@ -1,0 +1,74 @@
+# Stories of epic-ceap-collection-package, in build order.
+# All three stories share contracts/python and services/ingestion, so they form one ordered lane.
+
+[[entry]]
+id = 1
+type = "story"
+title = "A Coleta da CEAP vira pacote"
+description = "O job de ingestão baixa os últimos 4 anos da CEAP, guarda cada CSV no raw por conteúdo e grava o pacote collections_ceap com manifesto e _LATEST, pelos contratos proto e pela biblioteca de protocolo em Python. A imagem da ingestão sai do CI."
+verify = "Com a fonte servida por fixture e o S3 local, `just ingestion::ci` roda o job, que grava expenses.parquet, source_files.parquet, _manifest.json e _LATEST; o teste de contrato confirma que o Parquet bate com o proto."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-19", "E01-REQ-20", "E01-REQ-22"]
+invariants = ["INV-6", "INV-7", "INV-8", "INV-9", "INV-11", "INV-13"]
+context = [
+  "_bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md",
+  "_bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md",
+  "_bmad-output/test-artifacts/test-design/test-design-qa.md",
+  "fixtures/ceap/README.md",
+  "docs/testing.md",
+]
+references = [
+  "architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md (Story seam contracts, AD-25 a AD-30)",
+  "architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md (AD-14, AD-15, AD-16, AD-23, AD-24)",
+  "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md (P0-003, P0-004, P1-011, P1-012; B-1, B-2)",
+]
+after = []
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "A Coleta resiste a falha, repetição e mudança de formato"
+description = "O leitor de pacote ignora run sem manifesto, fica no run anterior quando a escrita cai antes do _LATEST e recusa hash divergente; o job sai com 0 sem gravar quando nada mudou e para com schema_mismatch quando o formato da CEAP muda. Usa o job e a biblioteca da história 1."
+verify = "Os testes de integração de P0-001 (lado Python), P1-002, P1-008 e P1-012 passam em `just ingestion::ci` e `just contracts::ci`, e dois downloads reais da CEAP em dias diferentes mostram se o CSV repete os bytes (AD-25)."
+covers = ["E01-REQ-11", "E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-15", "E01-REQ-16", "E01-REQ-21"]
+invariants = ["INV-8", "INV-11", "INV-13"]
+context = [
+  "_bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md",
+  "_bmad-output/test-artifacts/test-design/test-design-qa.md",
+  "contracts/testdata/packages/README.md",
+  "fixtures/ceap/README.md",
+]
+references = [
+  "architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md (Component and state flows, AD-25, AD-28, AD-30)",
+  "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md (P0-001, P1-002, P1-008, P1-012)",
+]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "O TypeScript lê o mesmo pacote e o CI barra contrato quebrado"
+description = "A biblioteca de protocolo em TypeScript resolve o mesmo run que a de Python nos pacotes de exemplo, e um PR de prova que quebra contracts/ fica vermelho em todos os consumidores. Usa os pacotes de exemplo da história 2."
+verify = "`just contracts::ci` roda o mesmo conjunto de pacotes de exemplo em Python e em TypeScript com o mesmo run resolvido, e um PR de prova com campo removido falha em `buf breaking` e nos workflows de ingestion, intelligence e web."
+covers = ["E01-REQ-17", "E01-REQ-18"]
+invariants = ["INV-7", "INV-10", "INV-11", "INV-13"]
+context = [
+  "_bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md",
+  "_bmad-output/test-artifacts/test-design/test-design-qa.md",
+  "contracts/testdata/packages/README.md",
+  "docs/ci.md",
+]
+references = [
+  "architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md (Story seam contracts, AD-30)",
+  "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md (P0-001, P0-008, P1-007; B-4)",
+]
+after = [2]
+hitl = true
+risk = "medium"
+refine = true
