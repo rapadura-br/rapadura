@@ -181,12 +181,11 @@ A ordem dos IDs segue a primeira aparição da lacuna nas fontes: o radar de aco
 **Unknown thresholds:**
 
 - Números do rate limit de login e de busca.
-- Alvo de cobertura.
 - RTO do banco.
 - Ensaio de restauração.
 - Latência do perfil, que fica fora por decisão: não há SLO antes do lançamento.
 
-Os quatro primeiros viram itens de esclarecimento na seção Assumptions.
+Os três primeiros viram itens de esclarecimento na seção Assumptions.
 
 **Assessment boundary:** o status final PASS/CONCERNS/FAIL fica com o `nfr-assess`, depois que existir evidência da implementação.
 
