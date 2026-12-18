@@ -1,0 +1,12 @@
+# contracts/ts — package protocol for the web service.
+
+lint:
+    pnpm exec biome check .
+    pnpm exec tsc --noEmit
+
+test *args:
+    pnpm exec vitest run --coverage {{args}}
+
+ci:
+    just lint
+    CI=true pnpm exec vitest run --coverage

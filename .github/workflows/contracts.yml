@@ -1,0 +1,64 @@
+# contracts: buf lint/breaking (P0-003, R-006), Python and TypeScript protocol libraries (AD-14/AD-15).
+name: contracts
+
+on:
+  pull_request:
+    paths: &paths
+      - "contracts/**"
+      - "infra/compose.test.yaml"
+      - "justfile"
+      - ".github/workflows/_python-service.yml"
+      - ".github/workflows/_node-package.yml"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/contracts.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  proto:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # buf breaking compares against main
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.59.0
+      - run: pnpm install --frozen-lockfile
+      - name: buf lint (STANDARD)
+        working-directory: contracts
+        run: just proto-lint
+      - name: buf breaking against main
+        if: github.event_name == 'pull_request'
+        working-directory: contracts
+        run: just proto-breaking
+      - name: Generate descriptor set and TypeScript (AD-14)
+        working-directory: contracts
+        run: just gen
+
+  python:
+    uses: ./.github/workflows/_python-service.yml
+    with:
+      project: contracts/python
+      needs-s3: true
+
+  ts:
+    uses: ./.github/workflows/_node-package.yml
+    with:
+      project: contracts/ts

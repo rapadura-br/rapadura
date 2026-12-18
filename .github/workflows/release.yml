@@ -1,0 +1,90 @@
+# release: release-please opens one release PR per component (contracts, ingestion, intelligence, web) from the
+# Conventional Commits on main. Merging it tags <component>-v<semver>, publishes the GitHub release and, for a
+# service with a Dockerfile, pushes ghcr.io/rapadura-br/<service>:<version> and :<git-sha> (AD-23).
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write # release-please creates its labels on first run
+    outputs:
+      paths_released: ${{ steps.rp.outputs.paths_released }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          # GITHUB_TOKEN: release PRs it opens do not trigger other workflows. Switch to a GitHub App token
+          # (secrets.RELEASE_TOKEN) to run CI on release PRs.
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  images:
+    needs: release-please
+    if: needs.release-please.outputs.paths_released != '' && needs.release-please.outputs.paths_released != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        path: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve service and version
+        id: meta
+        env:
+          RELEASED_PATH: ${{ matrix.path }}
+        run: |
+          # Security: inputs passed through env: to prevent script injection
+          case "$RELEASED_PATH" in
+            services/ingestion|services/intelligence|services/web) ;;
+            *) echo "build=false" >> "$GITHUB_OUTPUT"; echo "::notice::$RELEASED_PATH ships no image"; exit 0 ;;
+          esac
+          if [ ! -f "$RELEASED_PATH/Dockerfile" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"; echo "::notice::$RELEASED_PATH has no Dockerfile yet"; exit 0
+          fi
+          version=$(python3 -c 'import json,sys; print(json.load(open(".release-please-manifest.json"))[sys.argv[1]])' "$RELEASED_PATH")
+          { echo "build=true"; echo "service=${RELEASED_PATH#services/}"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
+      - if: steps.meta.outputs.build == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: steps.meta.outputs.build == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: steps.meta.outputs.build == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.path }}/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/rapadura-br/${{ steps.meta.outputs.service }}:${{ github.sha }}
+            ghcr.io/rapadura-br/${{ steps.meta.outputs.service }}:${{ steps.meta.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ steps.meta.outputs.service }}
