@@ -65,6 +65,7 @@ Este documento leva o test design do INIT-01 do Rapadura para o refinamento e o 
 - P1-007 (R-013): When a pull request changes `contracts/`, CI shall run the workflows of every service.
 - P1-008 (R-021): If the CEAP file has a missing column, an extra column, or a different encoding, then the ingestion service shall log `schema_mismatch`, exit with code 1, and leave `_LATEST` unchanged.
 - P1-011: The ingestion service shall convert every CEAP amount to `int64` centavos without loss.
+- P1-011: IF a CEAP amount does not match `^-?\d+(\.\d{1,2})?$` and is not empty, THEN the ingestion service shall raise `schema_mismatch` (E01 AD-28).
 - P1-012: The `collections_ceap` package shall list the raw keys and source URLs it came from.
 - P1-012: When the ingestion job runs on a new source file, the ingestion service shall create a new `run_id`.
 
