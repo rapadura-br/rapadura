@@ -35,6 +35,9 @@ Uma Coleta nova vira Indício no perfil sem passo manual, rodando local, e o dep
 
 ## Notes
 
+- Decision (2026-12-17): quatro épicos pelo caminho do dado (corte da Sofia, aprovado): Coleta → Indício → revisão e perfil mínimo → agendamento e deploy ensaiado.
+- Decision (2026-12-17): refinar o épico 1 só depois do nome (OQ-1), do `arch-spine` do INIT-01 e do test design, como no roadmap.
+- Touch point: revisão e perfil mínimos do épico 3 — o INIT-06 assume a fila completa, a busca e o perfil modelo B; owner: initiative-review-and-profile.
 - Parked: "deveria ser microserviços e não um grande monolito"; "podemos inclusive transformar em 3 repos apartados" (resolvido por AD-1: um repositório, serviços independentes).
 - Parked: pensar desde já onde vai ser o deploy, para o processo ser tranquilo depois.
 - Decision (2026-12-15): a nota do PRD "Postgres + Django para o serviço" foi substituída pela AD-10 (React Router v8 + Vite em TypeScript, Postgres 18).

@@ -1,0 +1,36 @@
+# Epics of INIT-01, in build order (Sofia's cut, approved 2026-12-17).
+
+[[epic]]
+id = 1
+slug = "epic-ceap-collection-package"
+title = "Uma Coleta da CEAP vira pacote"
+description = "O autor roda o job de ingestão e vê a Coleta da CEAP gravada como pacote com raw imutável, manifesto e `_LATEST`."
+covers = ["INIT-01"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+
+[[epic]]
+id = 2
+slug = "epic-ceap-indicio-publication"
+title = "Um Indício da CEAP é publicado"
+description = "O autor roda o job de inteligência e vê Indícios da CEAP publicados com fonte, versão da Regra e id estável."
+covers = ["INIT-01"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+after = [{ epic = 1, needs = "o pacote e o contrato collections da CEAP" }]
+
+[[epic]]
+id = 3
+slug = "epic-review-and-minimal-profile"
+title = "O revisor decide e o perfil mostra"
+description = "O autor revisa um Indício da CEAP e, depois da rodada seguinte da inteligência, o perfil mostra a decisão."
+covers = ["INIT-01"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+after = [{ epic = 2, needs = "o pacote e o contrato publication" }]
+
+[[epic]]
+id = 4
+slug = "epic-scheduled-run-and-rehearsed-deploy"
+title = "Roda sozinho e o deploy foi ensaiado"
+description = "Uma Coleta nova vira Indício no perfil sem passo manual, local e no ambiente de produção ensaiado."
+covers = ["INIT-01"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+after = [{ epic = 1, needs = "o serviço de ingestão" }, { epic = 2, needs = "o serviço de inteligência" }, { epic = 3, needs = "o serviço web" }]
