@@ -1,0 +1,467 @@
+<title>Serenata v2 — Arquitetura</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: coluna única de leitura (max 1120px), diagramas largos com rolagem própria, cartões só nas decisões */
+:root{
+  --bg:#f5f7f9; --surface:#ffffff; --fg:#15202b; --muted:#5a6876; --line:#c8d1da;
+  --accent:#0e6b67; --accent-soft:#dff1ef; --amber:#a66a00; --red:#b3362b;
+  --font-ui: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-head: "Avenir Next Condensed", "Arial Narrow", "Avenir Next", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e141a; --surface:#151e27; --fg:#e4ebf1; --muted:#90a0ae; --line:#2e3b48;
+  --accent:#45b8ae; --accent-soft:#163a38; --amber:#e0a33a; --red:#ef6f62; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141a; --surface:#151e27; --fg:#e4ebf1; --muted:#90a0ae; --line:#2e3b48;
+  --accent:#45b8ae; --accent-soft:#163a38; --amber:#e0a33a; --red:#ef6f62; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:15px;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+h1,h2,h3{font-family:var(--font-head);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:2.3rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.55rem;font-weight:700;margin-top:56px;margin-bottom:12px;padding-top:14px;border-top:2px solid var(--fg)}
+h3{font-size:1.05rem;font-weight:700}
+p{max-width:68ch;margin:8px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;color:var(--muted);font-size:.9rem}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;letter-spacing:.03em}
+.pill.final{background:var(--accent);color:var(--bg)}
+code,.mono{font-family:var(--font-mono);font-size:.86em}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:20px;font-size:.9rem}
+nav.toc a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent}
+nav.toc a:hover,nav.toc a:focus-visible{border-bottom-color:var(--accent)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto;margin:16px 0;border:1px solid var(--line);background:var(--surface);border-radius:6px}
+.scroll svg{display:block;min-width:900px;width:100%;height:auto}
+figure{margin:0}
+figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:80ch}
+/* SVG */
+svg text{fill:currentColor;font-family:var(--font-ui)}
+svg .t-title{font-family:var(--font-head);font-weight:700;font-size:16px}
+svg .t-sub{font-size:11.5px;fill:var(--muted)}
+svg .t-item{font-size:12.5px}
+svg .t-lbl{font-size:11px;fill:var(--muted)}
+svg .t-mono{font-family:var(--font-mono);font-size:11px}
+svg .box{fill:var(--surface);stroke:var(--fg);stroke-width:1.3}
+svg .soft{fill:var(--bg);stroke:var(--line);stroke-width:1}
+svg .band{fill:var(--bg);stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4}
+svg .chip{fill:var(--surface);stroke:var(--line)}
+svg .pkg{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.1}
+svg .pub{fill:var(--surface);stroke:var(--accent);stroke-width:2.4}
+svg .arrow{stroke:var(--fg);stroke-width:1.4;fill:none}
+svg .arrow-a{stroke:var(--accent);stroke-width:1.6;fill:none}
+svg .dash{stroke:var(--muted);stroke-width:1;fill:none;stroke-dasharray:3 3}
+svg .ahead{fill:var(--fg)} svg .ahead-a{fill:var(--accent)}
+svg .tag{fill:var(--accent)} svg .tag-t{fill:var(--bg);font-size:10.5px;font-weight:700;letter-spacing:.04em}
+[data-w]{transition:opacity .25s}
+.future{opacity:.13}
+.now > rect:first-child{stroke:var(--accent)!important;stroke-width:2.4!important;fill:var(--accent-soft)!important}
+text.now{fill:var(--accent);font-weight:700}
+@media (prefers-reduced-motion:reduce){[data-w]{transition:none}}
+/* stepper */
+.stepper{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.stepper button{font:inherit;font-size:.86rem;padding:6px 12px;border-radius:4px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.stepper button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.wavecard{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-top:12px;padding:14px 16px;background:var(--surface);border-left:4px solid var(--accent);font-size:.93rem}
+.wavecard dt{font-weight:700;color:var(--muted);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;padding-top:2px}
+.wavecard dd{margin:0;min-width:0}
+/* tables */
+.tbl{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1.5px solid var(--fg)}
+/* decisions */
+.ads{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:12px}
+.ad{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
+.ad h3{display:flex;gap:10px;align-items:baseline}
+.ad .id{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);font-weight:700;white-space:nowrap}
+.ad .adopted{font-size:.68rem;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px;margin-left:auto;white-space:nowrap}
+.ad dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:.88rem}
+.ad dt{color:var(--muted);font-weight:600}
+.ad dd{margin:0;min-width:0}
+.ad ul{margin:0;padding-left:18px}
+.tree{font-family:var(--font-mono);font-size:.85rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;overflow-x:auto;white-space:pre;line-height:1.6}
+.tree .c{color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.cols > *{min-width:0}
+.note{font-size:.9rem;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.oq{list-style:none;padding:0;margin:8px 0}
+.oq li{padding:10px 0;border-bottom:1px solid var(--line)}
+.oq b{font-family:var(--font-mono);color:var(--amber);font-size:.85rem}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Programa Serenata v2 · Arquitetura do programa</div>
+  <h1>Serenata v2 — Arquitetura</h1>
+  <div class="meta"><span class="pill final">FINAL</span><span>Atualizado em 15/12/2026</span><span>Base: PRD do programa (final) e design de 14/12/2026</span></div>
+  <p>Três serviços independentes no mesmo repositório (ingestão, inteligência e web) que só trocam dados por pacotes de arquivos versionados. Tudo roda local até a decisão de provedor.</p>
+  <nav class="toc" aria-label="Seções">
+    <a href="#ponta">Ponta a ponta</a><a href="#ondas">Por onda</a><a href="#deploy">Dev e produção</a><a href="#contratos">Contratos</a><a href="#dominios">Donos dos dados</a><a href="#plataforma">Plataforma</a><a href="#decisoes">Decisões</a><a href="#stack">Stack</a><a href="#adiadas">Adiadas</a><a href="#abertas">Perguntas abertas</a>
+  </nav>
+</header>
+
+<section id="ponta">
+<h2>Visão final, de ponta a ponta</h2>
+<p>O dado entra pela ingestão, vira Indício na inteligência e chega ao público pelo web. A decisão do revisor volta para a inteligência pelo mesmo caminho: um pacote no armazenamento. Nenhum serviço chama outro.</p>
+
+<div class="stepper" role="group" aria-label="Escolher onda">
+  <button type="button" id="w-final" data-wave="99" aria-pressed="true">Visão final</button>
+  <button type="button" id="w-0" data-wave="0" aria-pressed="false">Onda 0</button>
+  <button type="button" id="w-1" data-wave="1" aria-pressed="false">Onda 1</button>
+  <button type="button" id="w-2" data-wave="2" aria-pressed="false">Onda 2</button>
+  <button type="button" id="w-3" data-wave="3" aria-pressed="false">Onda 3</button>
+  <button type="button" id="w-4" data-wave="4" aria-pressed="false">Onda 4</button>
+  <button type="button" id="w-5" data-wave="5" aria-pressed="false">Onda 5</button>
+  <button type="button" id="w-6" data-wave="6" aria-pressed="false">Onda 6</button>
+</div>
+<dl class="wavecard" id="wavecard" aria-live="polite">
+  <dt>Onda</dt><dd id="wc-name">Visão final: todas as ondas entregues</dd>
+  <dt>Entrega</dt><dd id="wc-ent">Os três serviços cobrindo esfera federal, eleitoral, empresas, emendas, denúncias, estados e municípios.</dd>
+  <dt>Gate</dt><dd id="wc-gate">Lançamento público entra entre as ondas, depois da consulta jurídica (OQ-2) e da conversa com órgãos (OQ-3).</dd>
+</dl>
+
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1200 630" role="img" aria-label="Fluxo de ponta a ponta: fontes públicas, ingestão, armazenamento de pacotes, inteligência, web e pessoas, com contratos proto3 acima e job de LLM local abaixo">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahead"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahead-a"/></marker>
+  </defs>
+
+  <!-- contracts band -->
+  <g data-w="0">
+    <rect x="240" y="8" width="800" height="34" rx="4" class="soft"/>
+    <text x="640" y="30" text-anchor="middle" class="t-item"><tspan class="t-mono">contracts/</tspan> · proto3 + buf breaking no CI · tipos gerados para Python e TypeScript (AD-11)</text>
+  </g>
+  <line x1="335" y1="42" x2="335" y2="70" class="dash"/>
+  <line x1="640" y1="42" x2="640" y2="70" class="dash"/>
+  <line x1="940" y1="42" x2="940" y2="70" class="dash"/>
+
+  <!-- sources -->
+  <text x="20" y="62" class="t-lbl" style="letter-spacing:.08em">FONTES PÚBLICAS</text>
+  <g data-w="0"><rect x="20" y="72" width="175" height="26" rx="3" class="chip"/><text x="30" y="90" class="t-item">Câmara · CEAP</text></g>
+  <g data-w="1"><rect x="20" y="102" width="175" height="26" rx="3" class="chip"/><text x="30" y="120" class="t-item">Senado · CEAPS</text></g>
+  <g data-w="2"><rect x="20" y="132" width="175" height="26" rx="3" class="chip"/><text x="30" y="150" class="t-item">TSE · candidatos, doações</text></g>
+  <g data-w="3"><rect x="20" y="162" width="175" height="26" rx="3" class="chip"/><text x="30" y="180" class="t-item">Receita · base CNPJ</text></g>
+  <g data-w="3"><rect x="20" y="192" width="175" height="26" rx="3" class="chip"/><text x="30" y="210" class="t-item">CEIS / CNEP</text></g>
+  <g data-w="3"><rect x="20" y="222" width="175" height="26" rx="3" class="chip"/><text x="30" y="240" class="t-item">Transparência · emendas</text></g>
+  <g data-w="5"><rect x="20" y="252" width="175" height="26" rx="3" class="chip"/><text x="30" y="270" class="t-item">Fontes estaduais</text></g>
+  <g data-w="6"><rect x="20" y="282" width="175" height="26" rx="3" class="chip"/><text x="30" y="300" class="t-item">Querido Diário · diários</text></g>
+  <line x1="195" y1="185" x2="238" y2="185" class="arrow" marker-end="url(#ah)"/>
+  <text x="216" y="177" text-anchor="middle" class="t-lbl">baixa</text>
+
+  <!-- ingestion -->
+  <g data-w="0">
+    <rect x="240" y="70" width="190" height="240" rx="5" class="box"/>
+    <text x="255" y="96" class="t-title">ingestion</text>
+    <text x="255" y="114" class="t-sub">Python 3.14 · job agendado</text>
+  </g>
+  <text x="255" y="146" class="t-item" data-w="0">· um coletor por fonte</text>
+  <text x="255" y="170" class="t-item" data-w="0">· raw imutável (INV-8)</text>
+  <text x="255" y="194" class="t-item" data-w="0">· manifesto com hash</text>
+  <text x="255" y="218" class="t-item" data-w="0">· Parquet no schema da fonte</text>
+  <text x="255" y="242" class="t-item" data-w="6">· extração de diários</text>
+
+  <!-- intelligence -->
+  <g data-w="0">
+    <rect x="510" y="70" width="260" height="240" rx="5" class="box"/>
+    <text x="525" y="96" class="t-title">intelligence</text>
+    <text x="525" y="114" class="t-sub">Python 3.14 · DuckDB 2.0 + dbt · job agendado</text>
+  </g>
+  <text x="525" y="146" class="t-item" data-w="0">· Pessoa, Empresa, Político</text>
+  <text x="525" y="170" class="t-item" data-w="0">· Regras da CEAP (da Rosie)</text>
+  <text x="525" y="194" class="t-item" data-w="2">· Regra de Patrimônio (TSE)</text>
+  <text x="525" y="218" class="t-item" data-w="3">· Splink 5.0 · Vínculos com probabilidade</text>
+  <text x="525" y="242" class="t-item" data-w="3">· Regras de empresa e emendas</text>
+  <text x="525" y="266" class="t-item" data-w="0">· id estável do Indício (AD-4)</text>
+
+  <!-- web -->
+  <g data-w="0">
+    <rect x="840" y="70" width="200" height="240" rx="5" class="pub"/>
+    <text x="855" y="96" class="t-title">web</text>
+    <text x="855" y="114" class="t-sub">React Router v8 · Vite · Node</text>
+    <rect x="955" y="81" width="76" height="17" rx="2" class="tag"/><text x="993" y="93" text-anchor="middle" class="tag-t">PÚBLICO</text>
+  </g>
+  <text x="855" y="146" class="t-item" data-w="0">· Postgres 18 próprio</text>
+  <text x="855" y="170" class="t-item" data-w="0">· busca e perfil modelo B</text>
+  <text x="855" y="194" class="t-item" data-w="0">· fila de revisão</text>
+  <text x="855" y="218" class="t-item" data-w="4">· perfil modelo C</text>
+  <text x="855" y="242" class="t-item" data-w="4">· Denúncia aprovada</text>
+  <text x="855" y="266" class="t-item" data-w="0">· CSP, 2FA, rate limit (AD-12)</text>
+
+  <!-- people -->
+  <g data-w="0"><rect x="1080" y="90" width="105" height="70" rx="5" class="soft"/><text x="1132" y="118" text-anchor="middle" class="t-item" style="font-weight:700">Público</text><text x="1132" y="136" text-anchor="middle" class="t-lbl">sem conta,</text><text x="1132" y="150" text-anchor="middle" class="t-lbl">só leitura</text></g>
+  <g data-w="0"><rect x="1080" y="200" width="105" height="70" rx="5" class="soft"/><text x="1132" y="228" text-anchor="middle" class="t-item" style="font-weight:700">Revisor</text><text x="1132" y="246" text-anchor="middle" class="t-lbl">login com</text><text x="1132" y="260" text-anchor="middle" class="t-lbl">2º fator</text></g>
+  <line x1="1078" y1="125" x2="1042" y2="125" class="arrow-a" marker-end="url(#aha)"/>
+  <line x1="1078" y1="235" x2="1042" y2="235" class="arrow-a" marker-end="url(#aha)"/>
+
+  <!-- storage band -->
+  <rect x="235" y="385" width="810" height="145" rx="6" class="band"/>
+  <text x="250" y="406" class="t-lbl" style="letter-spacing:.06em">ARMAZENAMENTO DE OBJETOS · PRIVADO · pasta local em dev, S3 ou R2 em produção (OQ-4)</text>
+  <g data-w="0"><rect x="250" y="440" width="80" height="50" rx="3" class="pkg"/><text x="290" y="462" text-anchor="middle" class="t-mono">raw/</text><text x="290" y="478" text-anchor="middle" class="t-lbl">original</text></g>
+  <g data-w="0"><rect x="345" y="440" width="140" height="50" rx="3" class="pkg"/><text x="415" y="462" text-anchor="middle" class="t-mono">collections v1</text><text x="415" y="478" text-anchor="middle" class="t-lbl">ingestion/</text></g>
+  <g data-w="0"><rect x="600" y="440" width="140" height="50" rx="3" class="pkg"/><text x="670" y="462" text-anchor="middle" class="t-mono">publication v1</text><text x="670" y="478" text-anchor="middle" class="t-lbl">intelligence/</text></g>
+  <g data-w="0"><rect x="900" y="440" width="135" height="50" rx="3" class="pkg"/><text x="967" y="462" text-anchor="middle" class="t-mono">review-decisions v1</text><text x="967" y="478" text-anchor="middle" class="t-lbl">web/</text></g>
+
+  <!-- flows -->
+  <line x1="290" y1="310" x2="290" y2="438" class="arrow" marker-end="url(#ah)"/>
+  <line x1="415" y1="310" x2="415" y2="438" class="arrow" marker-end="url(#ah)"/>
+  <text x="352" y="350" text-anchor="middle" class="t-lbl">grava</text>
+  <polyline points="485,465 560,465 560,312" class="arrow" marker-end="url(#ah)"/>
+  <text x="566" y="350" class="t-lbl">lê _LATEST</text>
+  <line x1="670" y1="310" x2="670" y2="438" class="arrow" marker-end="url(#ah)"/>
+  <text x="676" y="350" class="t-lbl">publica</text>
+  <polyline points="740,455 870,455 870,312" class="arrow-a" marker-end="url(#aha)"/>
+  <text x="876" y="350" class="t-lbl">carrega no Postgres</text>
+  <line x1="985" y1="310" x2="985" y2="438" class="arrow-a" marker-end="url(#aha)"/>
+  <text x="991" y="350" class="t-lbl">decisões</text>
+  <polyline points="967,490 967,515 755,515 755,312" class="arrow" marker-end="url(#ah)"/>
+  <text x="790" y="510" class="t-lbl">lê decisões (snapshot)</text>
+
+  <!-- llm job -->
+  <g data-w="4">
+    <rect x="400" y="560" width="330" height="54" rx="5" class="box" style="stroke-dasharray:5 3"/>
+    <text x="415" y="583" class="t-item" style="font-weight:700">job de LLM · Ollama, open-weight</text>
+    <text x="415" y="601" class="t-lbl">no computador do autor (AD-7) · rascunho de Denúncia</text>
+  </g>
+  <line x1="565" y1="558" x2="565" y2="532" class="arrow" marker-end="url(#ah)" marker-start="url(#ah)" data-w="4"/>
+  <text x="575" y="550" class="t-lbl" data-w="4">lê confirmados · publica rascunhos</text>
+</svg>
+</div>
+<figcaption>Setas pretas são jobs em lote. Setas verdes tocam o web, o único serviço público (AD-9). Cada seta para o armazenamento é um pacote versionado. Escolha uma onda acima para ver o que já existe nela; o que entra naquela onda fica destacado.</figcaption>
+</figure>
+</section>
+
+<section id="ondas">
+<h2>Ondas, uma a uma</h2>
+<p>A ordem vai do mais fácil para o mais difícil (decisão do autor). A Onda 0 já constrói a arquitetura final inteira; as ondas seguintes só acrescentam coletores, modelos dbt, Regras e telas.</p>
+<div class="tbl"><table>
+<thead><tr><th>Onda</th><th>Iniciativas</th><th>O que acende no desenho</th><th>Gate para avançar</th></tr></thead>
+<tbody>
+<tr><td><b>0 · Fundação</b></td><td>INIT-01</td><td>Os três serviços, <code>contracts/</code>, CI por serviço, os quatro pacotes, caminho de deploy. Uma Regra da CEAP atravessa tudo.</td><td>Coleta → Indício → revisão → perfil sem passo manual, local e com deploy ensaiado</td></tr>
+<tr><td><b>1 · Mandato federal</b></td><td>INIT-02, INIT-06</td><td>Coletor do Senado, Regras da Rosie completas, perfil modelo B com fila de revisão</td><td>Todos os parlamentares com perfil; precisão dos 🟡 medida</td></tr>
+<tr><td><b>2 · Eleitoral</b></td><td>INIT-03</td><td>Coletor do TSE, Regra de Patrimônio, perfis de candidatos</td><td>Perfis de candidatos de todos os cargos</td></tr>
+<tr><td><b>3 · Dinheiro e empresas</b></td><td>INIT-04, INIT-05</td><td>Base CNPJ, CEIS/CNEP, emendas, Splink com Vínculos</td><td>Vínculos com probabilidade; regras de empresa rodando</td></tr>
+<tr><td><b>4 · Responsabilização</b></td><td>INIT-07</td><td>Job de LLM local, Denúncia aprovada no web, perfil modelo C</td><td>Primeira Denúncia protocolada (OKR-1, nível Passable)</td></tr>
+<tr><td><b>5 · Estadual</b></td><td>INIT-08</td><td>Coletores estaduais</td><td>—</td></tr>
+<tr><td><b>6 · Municipal</b></td><td>INIT-09</td><td>Querido Diário e extração de diários oficiais</td><td>—</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="deploy">
+<h2>Desenvolvimento e produção</h2>
+<p>O código é o mesmo nos dois lados. Muda só a URI base dos pacotes e onde os contêineres rodam.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1100 400" role="img" aria-label="Em desenvolvimento tudo roda no computador do autor com uma pasta local. Em produção o GitHub Actions constrói uma imagem por serviço, que roda numa VM com Docker ligada a um armazenamento S3 ou R2.">
+  <defs>
+    <marker id="bh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahead"/></marker>
+    <marker id="bha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahead-a"/></marker>
+  </defs>
+  <!-- dev -->
+  <text x="20" y="28" class="t-lbl" style="letter-spacing:.08em">AGORA · DESENVOLVIMENTO</text>
+  <rect x="20" y="40" width="300" height="330" rx="6" class="box"/>
+  <text x="36" y="66" class="t-title">Computador do autor</text>
+  <rect x="36" y="84" width="268" height="30" rx="3" class="soft"/><text x="48" y="104" class="t-item">ingestion · intelligence (Python)</text>
+  <rect x="36" y="122" width="268" height="30" rx="3" class="soft"/><text x="48" y="142" class="t-item">web (Vite dev) + Postgres</text>
+  <rect x="36" y="160" width="268" height="30" rx="3" class="soft"/><text x="48" y="180" class="t-item">job de LLM · Ollama</text>
+  <rect x="36" y="210" width="268" height="46" rx="3" class="pkg"/><text x="48" y="230" class="t-mono">file://…/packages/</text><text x="48" y="246" class="t-lbl">mesmo caminho dos buckets, sem emulador</text>
+  <text x="36" y="290" class="t-lbl">Nada sai da máquina. Nenhum dado no git (INV-7).</text>
+
+  <!-- prod -->
+  <text x="370" y="28" class="t-lbl" style="letter-spacing:.08em">DEPOIS · PRODUÇÃO (provedor em OQ-4, até US$ 20/mês)</text>
+  <rect x="370" y="40" width="190" height="130" rx="6" class="box"/>
+  <text x="385" y="64" class="t-title">GitHub</text>
+  <text x="385" y="86" class="t-item">um workflow por serviço</text>
+  <text x="385" y="106" class="t-item">filtro por pasta</text>
+  <text x="385" y="126" class="t-item">buf breaking · scan</text>
+  <text x="385" y="146" class="t-item">imagem por serviço (AD-8)</text>
+  <line x1="560" y1="105" x2="608" y2="105" class="arrow" marker-end="url(#bh)"/>
+  <text x="584" y="97" text-anchor="middle" class="t-lbl">deploy</text>
+
+  <rect x="610" y="40" width="270" height="230" rx="6" class="box"/>
+  <text x="625" y="64" class="t-title">VM com Docker (AD-6)</text>
+  <rect x="625" y="80" width="240" height="44" rx="3" class="pub"/><text x="637" y="99" class="t-item" style="font-weight:700">web · contêiner contínuo</text><text x="637" y="115" class="t-lbl">+ Postgres 18 do web</text>
+  <rect x="625" y="134" width="240" height="30" rx="3" class="soft"/><text x="637" y="154" class="t-item">ingestion · job agendado</text>
+  <rect x="625" y="172" width="240" height="30" rx="3" class="soft"/><text x="637" y="192" class="t-item">intelligence · job agendado</text>
+  <text x="625" y="228" class="t-lbl">agendador: cron, systemd ou outro (INIT-01)</text>
+
+  <rect x="610" y="300" width="270" height="70" rx="6" class="pkg"/>
+  <text x="625" y="326" class="t-item" style="font-weight:700">Armazenamento S3 ou R2</text>
+  <text x="625" y="346" class="t-lbl">buckets privados · pacotes versionados</text>
+  <line x1="745" y1="272" x2="745" y2="298" class="arrow" marker-end="url(#bh)" marker-start="url(#bh)"/>
+
+  <rect x="370" y="300" width="190" height="70" rx="6" class="box" style="stroke-dasharray:5 3"/>
+  <text x="385" y="326" class="t-item" style="font-weight:700">Computador do autor</text>
+  <text x="385" y="346" class="t-lbl">job de LLM · Ollama</text>
+  <line x1="562" y1="335" x2="608" y2="335" class="arrow" marker-end="url(#bh)" marker-start="url(#bh)"/>
+
+  <rect x="930" y="80" width="150" height="70" rx="6" class="soft"/>
+  <text x="1005" y="108" text-anchor="middle" class="t-item" style="font-weight:700">Internet</text>
+  <text x="1005" y="126" text-anchor="middle" class="t-lbl">público e revisores</text>
+  <line x1="928" y1="102" x2="867" y2="102" class="arrow-a" marker-end="url(#bha)"/>
+  <text x="898" y="94" text-anchor="middle" class="t-lbl">só o web</text>
+</svg>
+</div>
+<figcaption>Em produção, só o web recebe tráfego de fora. Os jobs e o LLM só leem e gravam pacotes no armazenamento. Trocar de provedor é trocar a VM e o endpoint S3 (AD-5).</figcaption>
+</figure>
+</section>
+
+<section id="contratos">
+<h2>Contratos entre serviços</h2>
+<div class="tbl"><table>
+<thead><tr><th>Contrato</th><th>Produtor → consumidor</th><th>O que carrega</th><th>Cadência</th></tr></thead>
+<tbody>
+<tr><td><code>collections</code></td><td>ingestion → intelligence</td><td>Uma Coleta por fonte: arquivo original + Parquet no schema da fonte, sem regra de negócio</td><td>Agenda de cada fonte</td></tr>
+<tr><td><code>publication</code></td><td>intelligence → web</td><td>Políticos, Indícios com evidências, dados de perfil, rascunhos de Denúncia</td><td>Cada rodada da inteligência</td></tr>
+<tr><td><code>review-decisions</code></td><td>web → intelligence</td><td>Decisões de revisão por id de Indício</td><td>Cada rodada da inteligência (snapshot completo)</td></tr>
+</tbody></table></div>
+<div class="cols">
+<div>
+<h3>Anatomia de um pacote</h3>
+<div class="tree">s3://&lt;bucket&gt;/intelligence/publication/
+├── v1/
+│   ├── 2026-12-15T03-00Z/      <span class="c">← um run_id</span>
+│   │   ├── politicians.parquet  <span class="c">← nomes ilustrativos</span>
+│   │   ├── indicios.parquet
+│   │   └── _manifest.json       <span class="c">run_id, produced_at, schema_version,</span>
+│   │                            <span class="c">linhas, hashes das entradas</span>
+│   └── _LATEST                  <span class="c">← gravado por último</span>
+└── v2/                          <span class="c">← só se houver quebra (AD-3)</span></div>
+</div>
+<div>
+<h3>Regras do contrato</h3>
+<ul>
+<li>Um arquivo proto3 por contrato em <code>contracts/</code>, com versão semver. Python e TypeScript geram seus tipos dele.</li>
+<li><code>buf breaking</code> no CI barra a mudança incompatível que não abre um novo <code>v&lt;major&gt;</code>.</li>
+<li>Na quebra, o produtor grava as duas versões até todo consumidor migrar.</li>
+<li>O consumidor só lê o <code>_LATEST</code> da versão maior que fixou.</li>
+<li>Teste de contrato no produtor: cada Parquet bate com sua mensagem proto.</li>
+<li>Dinheiro em centavos (<code>int64</code>). Data em texto <code>YYYY-MM-DD</code>.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section id="dominios">
+<h2>Quem é dono de cada dado</h2>
+<p>Cada serviço é dono do seu armazenamento. Nenhum serviço lê o banco de outro (INV-10).</p>
+<div class="tbl"><table>
+<thead><tr><th>Serviço</th><th>Sistema de registro de</th><th>Armazenamento próprio</th><th>Iniciativas</th></tr></thead>
+<tbody>
+<tr><td><b>ingestion</b></td><td>Coleta</td><td>Buckets <code>raw/</code> (originais, imutáveis) e <code>ingestion/</code></td><td>INIT-01; cada fonte (02, 03, 04, 05, 08, 09) soma um coletor</td></tr>
+<tr><td><b>intelligence</b></td><td>Pessoa, Empresa, Político, Vínculo, Regra, Indício, rascunho de Denúncia</td><td>DuckDB + Parquet do job; publica em <code>intelligence/</code></td><td>INIT-01; cada iniciativa soma modelos dbt e Regras</td></tr>
+<tr><td><b>web</b></td><td>Decisão de revisão, Denúncia aprovada, contas de revisor</td><td>Postgres próprio; publica em <code>web/</code></td><td>INIT-01, INIT-06, INIT-07</td></tr>
+</tbody></table></div>
+<p class="note">Buckets privados; o público só vê o que o web renderiza (INV-6, INV-12). O repositório público guarda só código e contratos (INV-7). Dados fora do Brasil são aceitos, com a região de São Paulo da AWS como opção.</p>
+</section>
+
+<section id="plataforma">
+<h2>Plataforma compartilhada</h2>
+<div class="tbl"><table>
+<thead><tr><th>Trilho</th><th>Decisão</th></tr></thead>
+<tbody>
+<tr><td>CI/CD</td><td>GitHub Actions, um workflow por serviço, disparado pela pasta dele e por <code>contracts/</code>. Testa, constrói a imagem e faz o deploy só daquele serviço.</td></tr>
+<tr><td>Segredos</td><td><code>.env</code> fora do git, segredos no cofre do CI, scanner de segredos em todo push (INV-7).</td></tr>
+<tr><td>Identidade</td><td>Perfil público só leitura, sem conta. Login só para revisores, dentro do web.</td></tr>
+<tr><td>Observabilidade</td><td>Logs JSON por serviço com o <code>run_id</code> como correlação. O <code>_manifest.json</code> é o registro de cada rodada.</td></tr>
+<tr><td>Medição de acesso</td><td>Nenhuma no começo. Revisitar antes do lançamento (OQ-8).</td></tr>
+<tr><td>IA generativa</td><td>Só modelos open-weight via Ollama, no computador do autor. Nenhum dado vai para provedor terceiro (INV-9, INV-12).</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="decisoes">
+<h2>Decisões</h2>
+<div class="ads">
+<article class="ad" id="AD-1"><h3><span class="id">AD-1</span>Um repositório, serviços independentes<span class="adopted">ADOTADA</span></h3><dl><dt>Vale para</dt><dd>todos</dd><dt>Regra</dt><dd><code>services/ingestion</code>, <code>services/intelligence</code>, <code>services/web</code>, <code>contracts/</code> e <code>infra/</code> num repositório. Cada serviço com dependências, imagem, filtro de CI e deploy próprios; entre si, só importam <code>contracts/</code>.</dd><dt>Por quê</dt><dd>Uma pessoa mantém; mudança de contrato vai num commit. Resolve OQ-7.</dd></dl></article>
+<article class="ad" id="AD-2"><h3><span class="id">AD-2</span>Troca por pacotes de arquivos<span class="adopted">ADOTADA</span></h3><dl><dt>Vale para</dt><dd>todos</dd><dt>Regra</dt><dd>Serviços trocam dados só por pacotes versionados em armazenamento S3. Nenhum chama a API ou o banco de outro.</dd><dt>Por quê</dt><dd>Carga em lote, custo quase zero, cumpre INV-10 e INV-11.</dd></dl></article>
+<article class="ad" id="AD-3"><h3><span class="id">AD-3</span>Versionamento de contrato</h3><dl><dt>Vale para</dt><dd>todos</dd><dt>Regra</dt><dd>Quebra de schema cria novo caminho <code>v&lt;major&gt;</code>. O produtor grava as duas versões até todos migrarem. O consumidor lê o <code>_LATEST</code> da versão fixada.</dd></dl></article>
+<article class="ad" id="AD-4"><h3><span class="id">AD-4</span>Identidade estável do Indício</h3><dl><dt>Vale para</dt><dd>INIT-02 a INIT-09</dd><dt>Regra</dt><dd>id = hash(id da Regra, id do Político, chaves de evidência ordenadas). A versão da Regra é atributo, fora do id.</dd><dt>Por quê</dt><dd>Mesma evidência mantém a decisão; nova versão da Regra marca "revisar de novo".</dd></dl></article>
+<article class="ad" id="AD-5"><h3><span class="id">AD-5</span>Portável entre nuvens</h3><dl><dt>Vale para</dt><dd>todos</dd><dt>Regra</dt><dd>Produção usa só contêineres OCI, API S3 e PostgreSQL. Nenhum serviço gerenciado proprietário no caminho obrigatório.</dd><dt>Por quê</dt><dd>Combinar free tiers de AWS, GCP e Magalu Cloud dentro de US$ 20/mês.</dd></dl></article>
+<article class="ad" id="AD-6"><h3><span class="id">AD-6</span>Topologia de produção<span class="adopted">ADOTADA</span></h3><dl><dt>Vale para</dt><dd>todos</dd><dt>Regra</dt><dd>Uma VM pequena com Docker. ingestion e intelligence como jobs agendados; web como contêiner contínuo; pacotes em armazenamento S3.</dd><dt>Por quê</dt><dd>Escolha do autor. Provedor exato em OQ-4.</dd></dl></article>
+<article class="ad" id="AD-7"><h3><span class="id">AD-7</span>IA generativa como job local</h3><dl><dt>Vale para</dt><dd>INIT-07, INIT-09</dd><dt>Regra</dt><dd>Tarefas de LLM rodam num job separado que lê e publica pacotes como qualquer produtor. Começa no computador do autor.</dd><dt>Por quê</dt><dd>Mudar onde o job roda não muda nenhum contrato.</dd></dl></article>
+<article class="ad" id="AD-8"><h3><span class="id">AD-8</span>Deploy por serviço</h3><dl><dt>Vale para</dt><dd>todos</dd><dt>Regra</dt><dd>Cada serviço é uma imagem com tag própria. Um deploy troca um serviço só.</dd></dl></article>
+<article class="ad" id="AD-9"><h3><span class="id">AD-9</span>Superfície pública só no web</h3><dl><dt>Vale para</dt><dd>todos</dd><dt>Regra</dt><dd>Só o web atende tráfego público. Buckets e inteligência ficam privados.</dd></dl></article>
+<article class="ad" id="AD-10"><h3><span class="id">AD-10</span>Web em React Router v8 sobre Vite</h3><dl><dt>Vale para</dt><dd>INIT-01, INIT-06, INIT-07</dd><dt>Regra</dt><dd>TypeScript em Node.js, React Router v8 em modo framework sobre Vite; os loaders renderizam cada página pública no servidor. Tipos gerados dos <code>.proto</code>.</dd><dt>Por quê</dt><dd>Preferência por Node/React e Vite; React Router escolhido sobre o TanStack Start pela maturidade. Perfil precisa aparecer no Google e na prévia do WhatsApp.</dd></dl></article>
+<article class="ad" id="AD-11"><h3><span class="id">AD-11</span>Contratos em Protobuf</h3><dl><dt>Vale para</dt><dd>todos</dd><dt>Regra</dt><dd><ul><li>proto3 em <code>contracts/</code>, tipos gerados por serviço</li><li><code>buf breaking</code> no CI</li><li>teste de contrato Parquet × proto no produtor</li><li>dinheiro <code>int64</code> em centavos, data <code>YYYY-MM-DD</code></li></ul></dd><dt>Por quê</dt><dd>Uma fonte para todas as linguagens e checagem de quebra automática.</dd></dl></article>
+<article class="ad" id="AD-12"><h3><span class="id">AD-12</span>Trilhos de segurança do web</h3><dl><dt>Vale para</dt><dd>INIT-01, INIT-06, INIT-07</dd><dt>Regra</dt><dd><ul><li>Renovate ou Dependabot; correção de segurança em até 7 dias</li><li>CI falha com vulnerabilidade alta ou crítica</li><li>Content Security Policy restritiva</li><li>login de revisor com 2º fator</li><li>limite por IP na busca e no login</li></ul></dd><dt>Por quê</dt><dd>Os dois frameworks tiveram falhas graves em 2026; a proteção vem do desenho e da atualização rápida.</dd></dl></article>
+</div>
+</section>
+
+<section id="stack">
+<h2>Stack</h2>
+<p>Versões verificadas em 14 e 15/12/2026; o patch exato fica no lockfile.</p>
+<div class="tbl"><table>
+<thead><tr><th>Tecnologia</th><th>Versão</th><th>Onde</th></tr></thead>
+<tbody>
+<tr><td>Python + uv</td><td>3.14 · lockfile por serviço</td><td>ingestion, intelligence</td></tr>
+<tr><td>DuckDB</td><td>2.0 LTS</td><td>intelligence</td></tr>
+<tr><td>dbt-duckdb</td><td>1.9</td><td>intelligence</td></tr>
+<tr><td>Splink</td><td>5.0</td><td>intelligence</td></tr>
+<tr><td>React Router (modo framework)</td><td>8</td><td>web</td></tr>
+<tr><td>Vite</td><td>7 ou maior</td><td>web</td></tr>
+<tr><td>PostgreSQL</td><td>18</td><td>web</td></tr>
+<tr><td>Formato de pacote</td><td>Parquet + <code>_manifest.json</code></td><td>todos</td></tr>
+<tr><td>Contratos</td><td>Protobuf (proto3) + buf</td><td>todos</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="adiadas">
+<h2>Decisões adiadas</h2>
+<div class="tbl"><table>
+<thead><tr><th>Decisão</th><th>Dono</th><th>Quando</th></tr></thead>
+<tbody>
+<tr><td>Layout interno de cada serviço, modelos dbt, tabelas do Postgres</td><td>INIT-01</td><td>Início da Onda 0</td></tr>
+<tr><td>Agendador dos jobs</td><td>INIT-01</td><td>Início da Onda 0</td></tr>
+<tr><td>Versão do Node.js (22 ou maior), gerenciador de pacotes, biblioteca de estilo, versão do buf</td><td>INIT-01</td><td>Início da Onda 0</td></tr>
+<tr><td>Campos de cada contrato</td><td>Iniciativa que cria o dataset</td><td>Quando o dataset nascer</td></tr>
+<tr><td>Modelo de match do Splink e limiares</td><td>INIT-04</td><td>Onda 3</td></tr>
+<tr><td>Formato e canal de envio da Denúncia</td><td>INIT-07</td><td>Onda 4</td></tr>
+<tr><td>Extração de diários oficiais</td><td>INIT-09</td><td>Onda 6</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="abertas">
+<h2>Perguntas abertas</h2>
+<ul class="oq">
+<li><b>OQ-4</b> · <strong>Provedor de produção.</strong> Qual combinação de free tiers (AWS, GCP, Magalu Cloud) e VM cabe em US$ 20/mês, e qual armazenamento: AWS S3 ou Cloudflare R2, que não cobra saída. Até lá, tudo roda local. Dono: autor com o arquiteto. Prazo: antes do primeiro deploy.</li>
+<li><b>OQ-8</b> · <strong>Medição de acesso.</strong> Qual ferramenta open source e sem rastreio usar para o OKR-2. Dono: autor. Prazo: antes do lançamento público.</li>
+</ul>
+<p class="note">Esta arquitetura substitui a nota "Postgres + Django" guardada no INIT-01 do PRD do programa: o web agora segue a AD-10.</p>
+</section>
+</div>
+
+<script>
+(function(){
+  var waves={
+    99:["Visão final: todas as ondas entregues","Os três serviços cobrindo esfera federal, eleitoral, empresas, emendas, denúncias, estados e municípios.","Lançamento público entra entre as ondas, depois da consulta jurídica (OQ-2) e da conversa com órgãos (OQ-3)."],
+    0:["Onda 0 · Fundação (INIT-01)","Os três serviços com a arquitetura final, contratos, CI e caminho de deploy. Uma Regra da CEAP atravessa os três.","Coleta → Indício → revisão → perfil sem passo manual, rodando local e com deploy ensaiado."],
+    1:["Onda 1 · Mandato federal (INIT-02, INIT-06)","CEAP da Câmara e CEAPS do Senado com as regras da Rosie; perfil modelo B com fila de revisão. Tudo local.","Todos os parlamentares com perfil; precisão dos 🟡 medida."],
+    2:["Onda 2 · Eleitoral (INIT-03)","Candidatos de todos os cargos, doações, despesas e bens de 2018 a 2026; Regra de Patrimônio.","Perfis de candidatos de todos os cargos."],
+    3:["Onda 3 · Dinheiro e empresas (INIT-04, INIT-05)","Base CNPJ, CEIS/CNEP, resolução de entidades com Splink e emendas parlamentares.","Vínculos com probabilidade; regras de empresa rodando."],
+    4:["Onda 4 · Responsabilização (INIT-07)","Rascunho de Denúncia por LLM local a partir de Indícios confirmados; perfil modelo C.","Primeira Denúncia protocolada (OKR-1, nível Passable)."],
+    5:["Onda 5 · Estadual (INIT-08)","Governadores e deputados estaduais, com as fontes estaduais que existirem.","—"],
+    6:["Onda 6 · Municipal (INIT-09)","Prefeitos e vereadores, com Querido Diário e extração de diários oficiais.","—"]
+  };
+  var btns=document.querySelectorAll('.stepper button');
+  var els=document.querySelectorAll('#ponta [data-w]');
+  function show(w){
+    els.forEach(function(el){
+      var n=+el.getAttribute('data-w');
+      el.classList.toggle('future', n>w);
+      el.classList.toggle('now', w!==99 && n===w);
+    });
+    btns.forEach(function(b){b.setAttribute('aria-pressed', String(+b.dataset.wave===w));});
+    var d=waves[w];
+    document.getElementById('wc-name').textContent=d[0];
+    document.getElementById('wc-ent').textContent=d[1];
+    document.getElementById('wc-gate').textContent=d[2];
+    try{localStorage.setItem('serenata-wave',String(w));}catch(e){}
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){show(+b.dataset.wave);});});
+  var saved=99; try{var s=localStorage.getItem('serenata-wave'); if(s!==null && waves[s]) saved=+s;}catch(e){}
+  show(saved);
+})();
+</script>
