@@ -1,0 +1,81 @@
+# Child initiatives of program-serenata-v2, in build order (PRD Initiative Map, verbatim).
+
+[[initiative]]
+id = 1
+slug = "initiative-data-platform"
+title = "INIT-01 — Plataforma de dados e rastreabilidade"
+description = "Os três serviços independentes rodam com a arquitetura final, contratos, CI e caminho de deploy, e uma Regra da CEAP atravessa os três."
+covers = ["INIT-01"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+
+[[initiative]]
+id = 2
+slug = "initiative-review-and-profile"
+title = "INIT-06 — Revisão e perfil público"
+description = "Fila de revisão humana, priorizador, busca e perfil por político (modelo B, depois C)."
+covers = ["INIT-06"]
+okrs = ["OKR-2", "OKR-3"]
+after = [{ initiative = 1, needs = "os três serviços, o pacote publication e o review-decisions" }]
+
+[[initiative]]
+id = 3
+slug = "initiative-mandate-spending"
+title = "INIT-02 — Gastos de mandato"
+description = "CEAP da Câmara e CEAPS do Senado com as regras herdadas da Rosie."
+covers = ["INIT-02"]
+okrs = ["OKR-1", "OKR-3"]
+after = [{ initiative = 1, needs = "o coletor base e o pipeline de Regras" }, { initiative = 2, needs = "a fila de revisão e o perfil modelo B" }]
+
+[[initiative]]
+id = 4
+slug = "initiative-electoral"
+title = "INIT-03 — Eleitoral (TSE)"
+description = "Candidatos de todos os cargos, doações, despesas de campanha e bens declarados, de 2018 a 2026."
+covers = ["INIT-03"]
+okrs = ["OKR-2"]
+after = [{ initiative = 1, needs = "o coletor base e o pipeline de Regras" }, { initiative = 2, needs = "o perfil público" }]
+
+[[initiative]]
+id = 5
+slug = "initiative-companies-and-links"
+title = "INIT-04 — Empresas e vínculos"
+description = "Base CNPJ da Receita, quadro societário, CEIS/CNEP e resolução de entidades (Splink)."
+covers = ["INIT-04"]
+okrs = ["OKR-1", "OKR-3"]
+after = [{ initiative = 3, needs = "fornecedores da CEAP" }, { initiative = 4, needs = "doadores do TSE" }]
+
+[[initiative]]
+id = 6
+slug = "initiative-parliamentary-amendments"
+title = "INIT-05 — Emendas parlamentares"
+description = "Favorecidos diretos das emendas de cada parlamentar (Portal da Transparência)."
+covers = ["INIT-05"]
+okrs = ["OKR-1"]
+after = [{ initiative = 4, needs = "doadores de campanha" }, { initiative = 5, needs = "Empresas canônicas e Vínculos" }]
+
+[[initiative]]
+id = 7
+slug = "initiative-complaints"
+title = "INIT-07 — Denúncias"
+description = "Rascunho de denúncia por LLM local a partir de Indícios confirmados."
+covers = ["INIT-07"]
+okrs = ["OKR-1"]
+after = [{ initiative = 2, needs = "Indícios confirmados pela revisão" }]
+
+[[initiative]]
+id = 8
+slug = "initiative-state-sphere"
+title = "INIT-08 — Esfera estadual"
+description = "Governadores e deputados estaduais, com as fontes estaduais que existirem."
+covers = ["INIT-08"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ initiative = 4, needs = "candidatos estaduais" }, { initiative = 5, needs = "Empresas e Vínculos" }]
+
+[[initiative]]
+id = 9
+slug = "initiative-municipal-sphere"
+title = "INIT-09 — Esfera municipal"
+description = "Prefeitos e vereadores, com Querido Diário e extração de diários oficiais."
+covers = ["INIT-09"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ initiative = 4, needs = "candidatos municipais" }, { initiative = 5, needs = "Empresas e Vínculos" }]
