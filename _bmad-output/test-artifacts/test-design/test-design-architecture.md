@@ -84,7 +84,7 @@ inputDocuments:
 
 1. **R-006: Parquet divergindo do proto.** Recomendação: teste de contrato em cada produtor, comparando o schema Arrow do arquivo gravado com o schema derivado do descriptor set, e `buf breaking` contra `main`. Quem aprova: autor (implementação no E01).
 2. **R-009: id do Indício instável.** Recomendação: testes unitários dbt da macro, com vetores fixos, e um teste de propriedade em Python que reimplementa a fórmula só como oráculo, dentro do teste. Quem aprova: autor (E02).
-3. **R-019: falso positivo da Regra.** Recomendação: tabela de casos de CNPJ e CPF, cobrindo válido, dígito errado, vazio, mascarado e formato com pontuação, antes da Regra existir. Documento ausente não vira Indício até o refinamento decidir [ASSUMPTION: documento vazio não conta como "inválido"; confirmar no refinamento do E02]. Quem aprova: autor (E02).
+3. **R-019: falso positivo da Regra.** Recomendação: tabela de casos de CNPJ e CPF, cobrindo válido, dígito errado, vazio, mascarado e formato com pontuação, antes da Regra existir. Documento ausente não vira Indício até o refinamento decidir (confirmado pelo autor em 2026-12-18: documento vazio ou mascarado não conta como "inválido"). Quem aprova: autor (E02).
 
 **What we need from team:** revisar e aprovar estas recomendações, ou sugerir mudanças.
 
@@ -105,7 +105,7 @@ inputDocuments:
    - Noturno: canário contra o site da Câmara e nova varredura OSV.
    - Semanal: ensaio de restauração do `pg_dump`.
 4. **Coverage:** ~32 cenários priorizados de P0 a P3, cada risco pontuado com uma linha rastreável.
-5. **Quality gates:** P0 com 100% de aprovação, P1 com pelo menos 95%, nenhum risco ≥6 sem mitigação no gate da Onda 0 e cobertura de linha ≥80% nos núcleos Python e no `app/server` [ASSUMPTION: alvo de cobertura proposto pelo Murat; o autor confirma].
+5. **Quality gates:** P0 com 100% de aprovação, P1 com pelo menos 95%, nenhum risco ≥6 sem mitigação no gate da Onda 0 e cobertura de linha ≥80% nos núcleos Python e no `app/server` (confirmado pelo autor em 2026-12-18).
 
 **What we need from team:** só revisar e dar ciência.
 
@@ -176,7 +176,7 @@ A ordem dos IDs segue a primeira aparição da lacuna nas fontes: o radar de aco
 | Security | TOTP obrigatório; nenhuma rota de cadastro; CSP com nonce em toda resposta; rate limit por IP no login e na busca; CI falha em vulnerabilidade alta ou crítica; correção em até 7 dias (AD-12, AD-22) | Supported | Números do rate limit: UNKNOWN | Testes de API do web, relatório gitleaks e OSV no CI, varredura de portas no ensaio |
 | Performance | Sem SLO antes do lançamento. Gatilhos de decisão: rodada completa acima de 30 minutos, armazenamento acima de 5 GB | Partial | Latência do perfil: UNKNOWN (fora da Onda 0 por decisão) | Duração da rodada nos logs JSON (`run_id`), tamanho do bucket |
 | Reliability | Jobs idempotentes; código de saída 0 ou 1; nenhum pacote parcial com `_LATEST`; troca transacional; `pg_dump` noturno (RPO de 24 h implícito) | Supported | RTO: UNKNOWN; restauração do backup sem ensaio previsto nas fontes | Testes de integração, ensaio de restauração semanal |
-| Maintainability | Lint, type check e testes por pasta (AD-24); logs JSON com `run_id`; `just` com verbos iguais por serviço (AD-13) | Supported | Alvo de cobertura: UNKNOWN (proposto 80%) | Relatório de cobertura no CI, Ruff, mypy, Biome, tsc |
+| Maintainability | Lint, type check e testes por pasta (AD-24); logs JSON com `run_id`; `just` com verbos iguais por serviço (AD-13) | Supported | Alvo de cobertura: 80% (confirmado) | Relatório de cobertura no CI, Ruff, mypy, Biome, tsc |
 
 **Unknown thresholds:**
 
@@ -381,7 +381,7 @@ Isso é aceitável para a Onda 0 e precisa ser revisto antes do lançamento púb
 
 1. Tabela de casos de CNPJ e CPF: válido, dígito verificador errado, vazio, mascarado, com e sem pontuação, só zeros e tamanho errado.
 2. Teste unitário dbt da Regra com essa tabela, escrito antes da Regra.
-3. Documento vazio ou mascarado fica fora da Regra até o refinamento do E02 decidir.
+3. Documento vazio ou mascarado fica fora da Regra (confirmado pelo autor em 2026-12-18).
 
 **Owner:** Autor
 **Timeline:** E02
@@ -418,8 +418,8 @@ Isso é aceitável para a Onda 0 e precisa ser revisto antes do lançamento púb
 
 #### Assumptions
 
-1. Documento de fornecedor vazio ou mascarado não conta como "inválido" na Regra `ceap_invalid_supplier_document` até o refinamento do E02 decidir.
-2. Alvo de cobertura de linha de 80% nos núcleos Python e no `app/server` do web. O autor confirma.
+1. Documento de fornecedor vazio ou mascarado não conta como "inválido" na Regra `ceap_invalid_supplier_document` (confirmado pelo autor em 2026-12-18).
+2. Alvo de cobertura de linha de 80% nos núcleos Python e no `app/server` do web. Confirmado pelo autor em 2026-12-18.
 3. Rate limit de teste configurável por variável. Os números de produção ficam como item de esclarecimento (UNKNOWN).
 4. Não existe QA dedicado: o autor escreve os testes junto com cada história.
 

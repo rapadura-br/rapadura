@@ -76,7 +76,7 @@ Este documento leva o test design do INIT-01 do Rapadura para o refinamento e o 
 - P0-005 (R-009): When the same Coleta is processed again, the intelligence service shall produce the same Indício ids.
 - P0-009 (R-019): If a supplier CNPJ or CPF has a wrong check digit, then the rule `ceap_invalid_supplier_document` shall output a candidate Indício.
 - P0-009 (R-019): If a supplier CNPJ or CPF is valid, with or without punctuation, then the rule shall output no candidate Indício.
-- P0-009 (R-019): If a supplier document is empty or masked, then the rule shall output no candidate Indício [ASSUMPTION: confirmar no refinamento do E02].
+- P0-009 (R-019): If a supplier document is empty or masked, then the rule shall output no candidate Indício (confirmado pelo autor em 2026-12-18).
 - P1-001 (R-004): If a review decision's rule version is lower than the current rule version, then the intelligence service shall publish the Indício with `needs_rereview = true`.
 
 **E03 — O revisor decide e o perfil mostra**

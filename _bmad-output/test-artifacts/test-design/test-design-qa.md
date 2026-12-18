@@ -168,7 +168,7 @@ test('@P0 @API @Security decision without reviewer session is rejected', async (
 | Reliability | Jobs idempotentes, código 0 ou 1, nenhum `_LATEST` parcial, troca transacional, `pg_dump` noturno | P0-001, P1-002, P1-003, P2-006 | pytest, Vitest com Postgres real | Relatórios JUnit do CI; registro do ensaio de restauração | P0 |
 | Maintainability | Lint, type check e testes por pasta; cobertura proposta de 80% | P2-004 e o pipeline do AD-24 | Ruff, mypy, Biome, tsc, coverage.py, Vitest coverage | Relatório de cobertura por serviço | P2 |
 
-**Missing thresholds or evidence sources:** números do rate limit (UNKNOWN), alvo de cobertura (proposto 80%, a confirmar), RTO (UNKNOWN), ensaio de restauração (proposto semanal, a confirmar).
+**Missing thresholds or evidence sources:** números do rate limit (UNKNOWN), alvo de cobertura (80%, confirmado), RTO (UNKNOWN), ensaio de restauração (proposto semanal, a confirmar).
 
 ---
 
@@ -190,7 +190,7 @@ test('@P0 @API @Security decision without reviewer session is rejected', async (
 - [ ] Todos os testes P0 do épico passam
 - [ ] Os testes P1 passam ou cada falha tem triagem e aceite do autor
 - [ ] Nenhum risco ≥6 do épico está sem mitigação
-- [ ] A cobertura de linha dos núcleos Python e do `app/server` está em 80% ou mais (a confirmar)
+- [ ] A cobertura de linha dos núcleos Python e do `app/server` está em 80% ou mais
 - [ ] Nenhum `.only`, `skip` sem motivo ou espera fixa entrou no branch
 - [ ] O E2E do caminho dourado (P0-012) está verde no fechamento do E03 e do E04
 
