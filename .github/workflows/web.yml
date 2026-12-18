@@ -78,7 +78,8 @@ jobs:
           PW_PROJECT: ${{ matrix.project }}
           PW_SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: |
-          discovered=$(pnpm exec playwright test --list --project="$PW_PROJECT" --shard="$PW_SHARD" | grep -cE '^\s+\[')
+          # grep -c exits 1 on zero matches (an empty shard); the count is still printed.
+          discovered=$(pnpm exec playwright test --list --project="$PW_PROJECT" --shard="$PW_SHARD" | { grep -cE '^\s+\[' || true; })
           python3 ../../scripts/ci/junit_reconcile.py test-results/junit-playwright.xml "$discovered"
       - name: Upload Playwright report and traces
         if: ${{ !cancelled() }}
