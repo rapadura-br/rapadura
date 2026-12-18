@@ -106,6 +106,7 @@ flowchart LR
 - **Rule:** `buf generate` writes TypeScript code (protobuf-es, local plugin from the pnpm workspace) to `contracts/gen/ts`.
 - **Rule:** Each row message maps to an Arrow schema through one function in the contracts library. Producers write Parquet only with that schema.
 - **Rule:** The type map is fixed: `string`→utf8, `int64`→int64, `int32`→int32, `bool`→bool, `double`→float64, enum→utf8 holding the value name, `repeated`→list, nested message→struct. Contracts use no `Timestamp`, `Any`, `map`, or `oneof`.
+- **Rule:** A proto3 `optional` scalar maps to a nullable Arrow column; every other field maps to a non-nullable column (E01 AD-29).
 - **Why:** os Parquet nunca carregam Protobuf em execução (AD-11); o mapa fixo é a ponte única. Gerar no build é escolha do autor; o descriptor set evita gerador Python e mantém o build simples.
 
 ### AD-15 — Protocolo de pacote
@@ -174,7 +175,7 @@ flowchart LR
 ### AD-23 — Imagens, compose e redes
 - **Binds:** E01, E04
 - **Prevents:** deploy de um serviço exigir outro (INV-10); jobs ou Postgres expostos à internet (AD-9).
-- **Rule:** Each service builds one image `ghcr.io/rapadura-br/<service>:<git-sha>`. Python images use `python:3.14-slim` with uv. The web image uses `node:26-slim`.
+- **Rule:** Each service builds one image `ghcr.io/rapadura-br/<service>:<git-sha>`. Python images use `python:3.15-slim` with uv; the intelligence image uses `python:3.14-slim` until dbt supports Python 3.15. The web image uses `node:26-slim`.
 - **Rule:** `infra/compose.yaml` defines all services. `infra/compose.dev.yaml` and `infra/compose.prod.yaml` override per environment.
 - **Rule:** Only the web container joins the public network, behind Caddy for TLS. Postgres and jobs stay on an internal network.
 - **Rule:** A nightly job copies a `pg_dump` of the web database to object storage, unless OQ-4 picks a managed Postgres with its own backups.
@@ -205,14 +206,14 @@ flowchart LR
 | Idioma do código | Inglês em código, commits e identificadores (INV-13) |
 
 ## Stack
-Versões conferidas na web em 2026-12-18. O patch exato fica no lockfile.
+Versões conferidas na web em 2026-12-18 e atualizadas no mesmo dia para as estáveis mais novas (decisão do autor, registrada no [E01](../tickets/epic-ceap-collection-package/epic-ceap-collection-package.md)). O patch exato fica no lockfile.
 
 | Name | Version |
 |---|---|
-| Python | 3.14 |
+| Python | 3.15 (o `intelligence` fica no 3.14 até o dbt suportar o 3.15) |
 | uv | lockfile por serviço |
 | DuckDB (Python e Node) | 2.0 LTS |
-| dbt-duckdb | 1.9 |
+| dbt-duckdb | 1.12 |
 | Node.js | 26 LTS |
 | pnpm | 12 |
 | React Router (modo framework) | 8 |
@@ -220,7 +221,7 @@ Versões conferidas na web em 2026-12-18. O patch exato fica no lockfile.
 | Tailwind CSS | 4.3 |
 | Drizzle ORM | 0.45 (estável; 1.0 ainda em RC) |
 | Better Auth | 1.x estável, com plugin de 2FA |
-| PostgreSQL | 18 |
+| PostgreSQL | 19 |
 | buf CLI | 1.76 |
 | protobuf-es | 2 |
 | Caddy | 2 |
@@ -274,8 +275,8 @@ erDiagram
 ## Contract index
 | Contract | Status | Owning epic | Canonical path |
 |---|---|---|---|
-| `rapadura.package.v1.Manifest` | a criar | E01 | `contracts/proto/rapadura/package/v1/manifest.proto` |
-| `rapadura.collections_ceap.v1` | a criar | E01 | `contracts/proto/rapadura/collections_ceap/v1/` |
+| `rapadura.package.v1.Manifest` | campos fechados ([E01 arch-epic](../tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md)) | E01 | `contracts/proto/rapadura/package/v1/manifest.proto` |
+| `rapadura.collections_ceap.v1` | campos fechados ([E01 arch-epic](../tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md)) | E01 | `contracts/proto/rapadura/collections_ceap/v1/` |
 | `rapadura.publication.v1` | a criar | E02 | `contracts/proto/rapadura/publication/v1/` |
 | `rapadura.review_decisions.v1` | a criar | E03 | `contracts/proto/rapadura/review_decisions/v1/` |
 | Tabelas do Postgres do web | a criar | E03 | `services/web/drizzle/` |
@@ -293,7 +294,6 @@ Os campos de cada contrato ficam com o épico dono (Explicitly deferred decision
 ## Explicitly deferred decisions
 | Decisão | Dono | Quando revisitar |
 |---|---|---|
-| Campos de `collections_ceap` e do manifesto | E01 | Ao refinar o E01 |
 | Campos de `publication` e de `review_decisions` | E02, E03 | Ao refinar cada épico |
 | Tabelas e colunas do Postgres | E03 | Ao refinar o E03 |
 | Retenção de runs antigos nos buckets | E04 | Quando o armazenamento passar de 5 GB |
