@@ -137,6 +137,18 @@ th{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mu
 <figcaption>Setas laranja tocam o web. A decisão do revisor aparece no perfil na hora, porque o web é o dono das decisões (AD-21). A inteligência só lê o snapshot para marcar "revisar de novo" quando a Regra muda de versão (AD-20).</figcaption></figure>
 </section>
 
+<section id="camadas">
+<h2>Camadas raw → trusted → refined</h2>
+<div class="tbl"><table>
+<thead><tr><th>Camada</th><th>Onde mora</th><th>Dono</th></tr></thead>
+<tbody>
+<tr><td><b>raw</b></td><td>Bucket <code>rapadura-raw</code>: arquivo original, imutável, endereçado por hash (AD-16)</td><td>ingestion</td></tr>
+<tr><td><b>trusted</b></td><td>Pacote <code>collections_ceap</code> e os modelos dbt <code>trusted/</code></td><td>ingestion, intelligence</td></tr>
+<tr><td><b>refined</b></td><td>Modelos dbt <code>refined/</code> e o pacote <code>publication</code></td><td>intelligence</td></tr>
+</tbody></table></div>
+<p class="note">Fica para depois: trocar o protocolo de pacote pelo DuckLake (catálogo em Postgres, dados em Parquet) quando precisarmos de histórico incremental, e decidir na OQ-4 entre Postgres em contêiner e gerenciado (por exemplo AWS RDS), que é a preferência do autor.</p>
+</section>
+
 <section id="pacote">
 <h2>Protocolo de pacote</h2>
 <p>A ordem de gravação garante que ninguém leia um pacote pela metade (AD-15).</p>
@@ -219,7 +231,7 @@ th{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mu
 <article class="ad"><h3><span class="id">AD-17</span>Contrato de Indício</h3><ul><li>Regra, versão, gravidade, político, evidências, <code>match_basis</code></li><li>Evidência: dataset, chave raw, chave do registro</li><li><code>SURNAME_ONLY</code> nunca entra na publicação (INV-4)</li></ul></article>
 <article class="ad"><h3><span class="id">AD-18</span>Jobs independentes</h3><ul><li>Sem entrada nova, sai com 0 e não grava</li><li>Timers: ingestão diária, inteligência por hora, loader a cada 15 min</li><li>Dev: <code>just run-pipeline</code></li></ul></article>
 <article class="ad"><h3><span class="id">AD-19</span>Id do Indício</h3><ul><li><code>sha256(rule_id|politician_id|k1,k2,…)</code>, chaves ordenadas por byte</li><li>Uma macro dbt; nenhum outro código calcula</li></ul></article>
-<article class="ad"><h3><span class="id">AD-20</span>Camadas dbt</h3><ul><li><code>staging → intermediate → rules → marts</code></li><li>Regra declara <code>rule_id</code>, <code>version</code>, <code>severity</code> no <code>meta</code></li><li>Recalcula tudo; versão nova da Regra marca <code>needs_rereview</code></li></ul></article>
+<article class="ad"><h3><span class="id">AD-20</span>Camadas dbt</h3><ul><li><code>trusted/staging → trusted/intermediate → rules → refined</code></li><li>Regra declara <code>rule_id</code>, <code>version</code>, <code>severity</code> no <code>meta</code></li><li>Recalcula tudo; versão nova da Regra marca <code>needs_rereview</code></li></ul></article>
 <article class="ad"><h3><span class="id">AD-21</span>Internos do web</h3><ul><li>Postgres só via Drizzle; migrações pelo Drizzle Kit</li><li>Loader com DuckDB para Node, troca numa transação</li><li>Decisão aparece na hora; snapshot exportado no máximo a cada 15 min</li></ul></article>
 <article class="ad"><h3><span class="id">AD-22</span>Login e proteção</h3><ul><li>Better Auth com senha + TOTP obrigatório</li><li>Sem cadastro público: comando <code>create-reviewer</code></li><li>Limite por IP no login e na busca; CSP com nonce</li></ul></article>
 <article class="ad"><h3><span class="id">AD-23</span>Imagens e redes</h3><ul><li><code>ghcr.io/rapadura-br/&lt;serviço&gt;:&lt;sha&gt;</code></li><li>Compose base + dev + prod; só o web na rede pública, atrás do Caddy</li><li><code>pg_dump</code> noturno para o armazenamento</li></ul></article>

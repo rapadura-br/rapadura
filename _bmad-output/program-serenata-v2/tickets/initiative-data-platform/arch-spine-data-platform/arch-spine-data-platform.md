@@ -57,6 +57,14 @@ Constrói a [iniciativa INIT-01](../initiative-data-platform.md) sob a [arquitet
 | Sobrenome nunca gera Indício público (INV-4) | INIT-04 | Campo `match_basis` já existe no contrato de Indício desde a Onda 0 [ASSUMPTION: o campo nasce agora para evitar quebra de contrato no INIT-04] |
 
 ## Design paradigm and boundaries
+Camadas de dados (nomenclatura do autor): **raw → trusted → refined**.
+
+| Camada | Onde mora | Dono |
+|---|---|---|
+| **raw** | Bucket `rapadura-raw`, arquivo original imutável (AD-16) | ingestion |
+| **trusted** | Pacote `collections_ceap` e os modelos dbt `trusted/` | ingestion, intelligence |
+| **refined** | Modelos dbt `refined/` e o pacote `publication` | intelligence |
+
 Paradigma: **pipeline em lote orientado a pacotes**. Cada serviço é um programa independente que lê o `_LATEST` de pacotes de entrada e grava um pacote novo. Só o web tem processo contínuo. Dentro de cada serviço, núcleo funcional e bordas finas: leitura/escrita de pacote e I/O ficam nas bordas, regras e transformações no meio.
 
 | Serviço | Módulos (Onda 0) | Dono de | Lê | Grava |
@@ -141,7 +149,7 @@ flowchart LR
 ### AD-20 — Inteligência em camadas dbt e leitura das decisões
 - **Binds:** E02, E03
 - **Prevents:** Regras espalhadas fora do dbt; decisões de revisão lidas de jeitos diferentes.
-- **Rule:** The dbt project uses the layers `staging` (`stg_<source>__<entity>`), `intermediate` (`int_<topic>`), `rules` (`rule_<rule_id>`), and `marts` (`politicians`, `indicios`).
+- **Rule:** The dbt project uses the folders `trusted/staging` (`stg_<source>__<entity>`), `trusted/intermediate` (`int_<topic>`), `rules` (`rule_<rule_id>`), and `refined` (`politicians`, `indicios`).
 - **Rule:** Each rule model declares `rule_id`, `version`, and `severity` in its dbt `meta`. A rule model outputs one row per candidate Indício.
 - **Rule:** The intelligence service rebuilds all models from the input packages on each run. The DuckDB file is a scratch file, not a store.
 - **Rule:** The intelligence service reads the `review_decisions` snapshot as a dbt source. IF a decision's rule version is lower than the current rule version, THEN the Indício gets `needs_rereview = true` in the publication.
@@ -169,7 +177,7 @@ flowchart LR
 - **Rule:** Each service builds one image `ghcr.io/rapadura-br/<service>:<git-sha>`. Python images use `python:3.14-slim` with uv. The web image uses `node:26-slim`.
 - **Rule:** `infra/compose.yaml` defines all services. `infra/compose.dev.yaml` and `infra/compose.prod.yaml` override per environment.
 - **Rule:** Only the web container joins the public network, behind Caddy for TLS. Postgres and jobs stay on an internal network.
-- **Rule:** A nightly job copies a `pg_dump` of the web database to object storage.
+- **Rule:** A nightly job copies a `pg_dump` of the web database to object storage, unless OQ-4 picks a managed Postgres with its own backups.
 
 ### AD-24 — Verificação antes do merge
 - **Binds:** all
@@ -182,6 +190,7 @@ flowchart LR
 ## Consistency conventions
 | Concern | Convention |
 |---|---|
+| Camadas de dados | `raw`, `trusted`, `refined` em pastas, nomes de modelo e documentação |
 | Nome do projeto no código | `rapadura` (pacotes Python `rapadura_<service>`, pacote JS `@rapadura/<name>`) |
 | Datasets | snake_case, com fonte quando houver: `collections_ceap`, `publication`, `review_decisions` |
 | Arquivos Parquet | Um por mensagem de linha, snake_case plural: `politicians.parquet`, `indicios.parquet` |
@@ -290,6 +299,8 @@ Os campos de cada contrato ficam com o épico dono (Explicitly deferred decision
 | Retenção de runs antigos nos buckets | E04 | Quando o armazenamento passar de 5 GB |
 | Cache persistente do DuckDB entre rodadas | INIT-02 ou INIT-04 | Quando a rodada completa passar de 30 minutos |
 | Busca por nome (Postgres FTS com `unaccent` ou outra) | INIT-06 | Refinamento do INIT-06 |
+| DuckLake (catálogo em Postgres, dados em Parquet) no lugar do protocolo de pacote | Winston | Quando precisarmos de histórico incremental ou volta no tempo, provável no INIT-03 ou INIT-04 |
+| Postgres do web em contêiner na VM ou gerenciado (por exemplo AWS RDS) | Autor com Winston, em OQ-4 | Gate da Onda 0; o autor prefere banco gerenciado a Postgres na VM |
 | Componentes de UI e identidade visual | Sally, antes da Onda 1 | `ux-system` do web |
 | Layout do job de LLM | INIT-07 | Onda 4 |
 | Estratégia de testes detalhada | Murat | Antes da primeira história |
