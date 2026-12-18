@@ -8,7 +8,7 @@ inputDocuments:
 sourceWorkflow: 'testarch-test-design'
 generatedBy: 'TEA Master Test Architect'
 generatedAt: '2026-12-18'
-projectName: 'serenata-do-amor-v2'
+projectName: 'rapadura'
 ---
 
 # TEA → BMAD Integration Handoff

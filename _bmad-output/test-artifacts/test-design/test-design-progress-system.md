@@ -38,5 +38,5 @@ NFR unknowns: rate-limit numbers, coverage threshold, RTO, perf SLO (none before
 32 scenario rows (P0 12, P1 12, P2 6, P3 2), ~91 tests. Each of the 22 risks has exactly one coverage row. PR / Nightly (Câmara canary, OSV, e2e on main) / Weekly (pg_dump restore).
 
 ## Step 5 — Outputs (mode: sequential)
-- test-design-architecture.md, test-design-qa.md, serenata-do-amor-v2-handoff.md
+- test-design-architecture.md, test-design-qa.md, rapadura-handoff.md
 - Validated: 22 unique risk IDs, P×I correct, no orphan or duplicate risk coverage, handoff scores match.
