@@ -1,0 +1,21 @@
+# AD-20: trusted/staging (stg_<source>__<entity>), trusted/intermediate (int_<topic>), rules (rule_<rule_id>),
+# refined (politicians, indicios). The DuckDB file is scratch, rebuilt from input packages on every run.
+name: rapadura_intelligence
+version: "1.0.0"
+config-version: 2
+profile: rapadura_intelligence
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: ["target"]
+
+models:
+  rapadura_intelligence:
+    trusted:
+      +materialized: view
+    rules:
+      +materialized: table
+    refined:
+      +materialized: table

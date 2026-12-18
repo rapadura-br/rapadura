@@ -1,0 +1,7 @@
+rapadura_intelligence:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('RAPADURA_DBT_DUCKDB_PATH', 'target/scratch.duckdb') }}"
+      threads: 4

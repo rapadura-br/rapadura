@@ -1,0 +1,35 @@
+# contracts/ — proto schemas (AD-14) plus the package protocol libraries in Python and TypeScript (AD-15).
+
+mod python 'python'
+mod ts 'ts'
+
+# buf is pinned through the contracts/ts lockfile (npm @bufbuild/buf) and always runs from contracts/.
+buf := justfile_directory() / "ts/node_modules/.bin/buf"
+
+# buf refuses an empty module; until E01 adds the first .proto, proto checks report and skip.
+has_proto := `find proto -name '*.proto' -print -quit 2>/dev/null`
+
+setup:
+    just python::setup
+
+gen:
+    {{ if has_proto == "" { "echo 'gen: no .proto files yet (E01 adds the first contract)'" } else { "mkdir -p gen && " + buf + " build -o gen/rapadura.binpb && " + buf + " generate" } }}
+
+proto-lint:
+    {{ if has_proto == "" { "echo 'buf lint: no .proto files yet'" } else { buf + " lint" } }}
+
+# P0-003: fails when a proto change breaks compatibility with main.
+proto-breaking against="../.git#ref=origin/main,subdir=contracts":
+    {{ if has_proto == "" { "echo 'buf breaking: no .proto files yet'" } else { buf + " breaking --against '" + against + "'" } }}
+
+lint: proto-lint
+    just python::lint
+    just ts::lint
+
+test: gen
+    just python::test
+    just ts::test
+
+ci: proto-lint gen
+    just python::ci
+    just ts::ci

@@ -1,0 +1,47 @@
+# Reusable: Biome, tsc and Vitest (with coverage gate) for one pnpm workspace package.
+name: node-package
+
+on:
+  workflow_call:
+    inputs:
+      project:
+        description: Package folder, e.g. services/web (data, never a command)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.59.0
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Lint, type check and unit tests
+        working-directory: ${{ inputs.project }}
+        run: just ci
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-results-${{ hashFiles(format('{0}/package.json', inputs.project)) }}
+          path: |
+            ${{ inputs.project }}/test-results/
+            ${{ inputs.project }}/coverage/
+          if-no-files-found: warn
+          retention-days: 14

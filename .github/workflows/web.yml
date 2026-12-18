@@ -1,0 +1,140 @@
+# web: unit (Vitest), API and E2E (Playwright + playwright-utils), burn-in of changed specs, image build.
+name: web
+
+on:
+  pull_request:
+    paths: &paths
+      - "services/web/**"
+      - "fixtures/ceap/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - "biome.json"
+      - "contracts/**"
+      - "infra/compose.test.yaml"
+      - "justfile"
+      - ".github/workflows/_python-service.yml"
+      - ".github/workflows/_node-package.yml"
+      - "scripts/ci/junit_reconcile.py"
+      - ".github/workflows/web.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+
+jobs:
+  unit:
+    uses: ./.github/workflows/_node-package.yml
+    with:
+      project: services/web
+
+  playwright:
+    name: playwright (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Raise `shards` (and list the indexes) when the suite grows past ~10 minutes per shard.
+        include:
+          - { project: api, shard: 1, shards: 1 }
+          - { project: e2e, shard: 1, shards: 2 }
+          - { project: e2e, shard: 2, shards: 2 }
+    defaults:
+      run:
+        working-directory: services/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        if: matrix.project == 'e2e'
+        run: pnpm exec playwright install --with-deps chromium
+      # TODO(E03): start Postgres + the web service under test (compose.test.yaml + webServer) before this step.
+      - name: Run Playwright (${{ matrix.project }})
+        env:
+          PW_PROJECT: ${{ matrix.project }}
+          PW_SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: pnpm exec playwright test --project="$PW_PROJECT" --shard="$PW_SHARD"
+      - name: Reconcile executed vs discovered tests
+        env:
+          PW_PROJECT: ${{ matrix.project }}
+          PW_SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: |
+          discovered=$(pnpm exec playwright test --list --project="$PW_PROJECT" --shard="$PW_SHARD" | grep -cE '^\s+\[')
+          python3 ../../scripts/ci/junit_reconcile.py test-results/junit-playwright.xml "$discovered"
+      - name: Upload Playwright report and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-${{ matrix.project }}-${{ matrix.shard }}
+          path: |
+            services/web/playwright-report/
+            services/web/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  burn-in:
+    if: github.event_name == 'pull_request'
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: services/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # diff against main
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Burn in changed specs (5x, no retries)
+        env:
+          BURN_IN_BASE_BRANCH: origin/${{ github.base_ref }}
+        run: node scripts/burn-in-changed.ts
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check for a Dockerfile
+        id: dockerfile
+        run: |
+          if [ -f services/web/Dockerfile ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::services/web has no Dockerfile yet (E03/E04)"; fi
+      - if: steps.dockerfile.outputs.present == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: steps.dockerfile.outputs.present == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: services/web/Dockerfile
+          push: false
+          tags: ghcr.io/rapadura-br/web:${{ github.sha }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web

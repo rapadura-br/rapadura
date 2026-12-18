@@ -1,0 +1,47 @@
+# commits: the PR title must be a Conventional Commit. With squash merge, the PR title becomes the commit on main,
+# which is what release-please reads to version each component.
+name: commits
+
+on:
+  pull_request: # `edited` re-runs the check when only the title changes
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            test
+            build
+            ci
+            chore
+            revert
+            style
+          scopes: |
+            contracts
+            ingestion
+            intelligence
+            web
+            infra
+            ci
+            deps
+            docs
+            release
+            bmad
+          requireScope: false
+          subjectPattern: ^(?![A-Z]).+$
+          subjectPatternError: |
+            The subject "{subject}" in "{title}" must start with a lowercase letter (Conventional Commits, INV-13: English).
