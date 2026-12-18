@@ -9,6 +9,7 @@ sources:
   - _bmad-output/program-serenata-v2/prd-program-serenata-v2/prd-program-serenata-v2.md
 companions:
   - _bmad-output/program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md
+  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md
 after: []
 risk: high
 ---
@@ -29,6 +30,7 @@ Uma Coleta nova vira Indício no perfil sem passo manual, rodando local, e o dep
 
 ## References
 
+- arch-spine — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md
 - prd-program — _bmad-output/program-serenata-v2/prd-program-serenata-v2/prd-program-serenata-v2.md, section Initiative map
 - arch-enterprise — _bmad-output/program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md
 - roadmap — _bmad-output/program-serenata-v2/roadmap.md

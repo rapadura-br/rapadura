@@ -1,0 +1,273 @@
+<title>Rapadura — Fundação</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: coluna única de leitura, diagramas largos com rolagem própria; cartões só nas decisões */
+:root{
+  --bg:#f6f5f1; --surface:#ffffff; --fg:#1d1a16; --muted:#6b645a; --line:#d6d0c4;
+  --accent:#9a5b12; --accent-soft:#f6e7d2; --ok:#2f6b3a;
+  --font-ui: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-head: "Avenir Next Condensed", "Arial Narrow", "Avenir Next", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15130f; --surface:#1e1b16; --fg:#ece6db; --muted:#a39a8c; --line:#3a352d;
+  --accent:#e0a050; --accent-soft:#3a2a15; --ok:#7cc48a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15130f; --surface:#1e1b16; --fg:#ece6db; --muted:#a39a8c; --line:#3a352d;
+  --accent:#e0a050; --accent-soft:#3a2a15; --ok:#7cc48a; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:15px;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+h1,h2,h3{font-family:var(--font-head);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:2.3rem}
+h2{font-size:1.55rem;margin-top:52px;margin-bottom:12px;padding-top:14px;border-top:2px solid var(--fg)}
+h3{font-size:1.05rem}
+p{max-width:70ch;margin:8px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;color:var(--muted);font-size:.9rem}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--accent);color:var(--bg)}
+code{font-family:var(--font-mono);font-size:.86em}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:18px;font-size:.9rem}
+nav.toc a{text-decoration:none}
+.scroll{overflow-x:auto;margin:16px 0;border:1px solid var(--line);background:var(--surface);border-radius:6px}
+.scroll svg{display:block;min-width:860px;width:100%;height:auto}
+figure{margin:0}
+figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:80ch}
+svg text{fill:currentColor;font-family:var(--font-ui)}
+svg .t-title{font-family:var(--font-head);font-weight:700;font-size:15px}
+svg .t-item{font-size:12.5px}
+svg .t-lbl{font-size:11px;fill:var(--muted)}
+svg .t-mono{font-family:var(--font-mono);font-size:11.5px}
+svg .box{fill:var(--surface);stroke:var(--fg);stroke-width:1.3}
+svg .soft{fill:var(--bg);stroke:var(--line)}
+svg .pkg{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.1}
+svg .lane{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+svg .arrow{stroke:var(--fg);stroke-width:1.4;fill:none}
+svg .arrow-a{stroke:var(--accent);stroke-width:1.8;fill:none}
+svg .ah{fill:var(--fg)} svg .ah-a{fill:var(--accent)}
+svg .tick{fill:var(--accent)}
+.tbl{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1.5px solid var(--fg)}
+.ads{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:12px}
+.ad{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
+.ad h3{display:flex;gap:10px;align-items:baseline}
+.ad .id{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);font-weight:700}
+.ad ul{margin:8px 0 0;padding-left:18px;font-size:.88rem}
+.ad .why{font-size:.85rem;color:var(--muted);margin-top:6px}
+.tree{font-family:var(--font-mono);font-size:.84rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;overflow-x:auto;white-space:pre;line-height:1.6}
+.tree .c{color:var(--muted)}
+.note{font-size:.9rem;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.done{color:var(--ok);font-weight:700}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Rapadura · INIT-01 · Arquitetura da fundação</div>
+  <h1>Rapadura — Fundação</h1>
+  <div class="meta"><span class="pill">FINAL</span><span>18/12/2026</span><span>Herda AD-1 a AD-12 da arquitetura do programa · novas: AD-13 a AD-24</span></div>
+  <p>Pipeline em lote orientado a pacotes: cada serviço olha o <code>_LATEST</code> das entradas, sai sem fazer nada se nada mudou, ou grava um pacote novo. Só o web fica ligado o tempo todo.</p>
+  <nav class="toc" aria-label="Seções"><a href="#fluxo">Fluxo e agenda</a><a href="#pacote">Protocolo de pacote</a><a href="#contratos">Contratos</a><a href="#repo">Repositório</a><a href="#decisoes">Decisões</a><a href="#stack">Stack</a><a href="#epicos">Épicos</a><a href="#adiadas">Adiadas e resolvidas</a></nav>
+</header>
+
+<section id="fluxo">
+<h2>Fluxo e agenda</h2>
+<p>Ninguém orquestra os jobs. Cada timer dispara um job, e o job decide sozinho comparando os <code>run_id</code> de entrada do último manifesto com o <code>_LATEST</code> atual (AD-18).</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 1080 380" role="img" aria-label="Timers do systemd disparam ingestão diária, inteligência de hora em hora e carga do web a cada 15 minutos; cada um lê e grava pacotes; o revisor grava decisões direto no Postgres do web">
+  <defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-a"/></marker>
+  </defs>
+  <text x="20" y="28" class="t-lbl" style="letter-spacing:.08em">TIMERS (systemd na VM · em dev: just run-pipeline)</text>
+  <rect x="20" y="40" width="200" height="40" rx="4" class="soft"/><text x="32" y="65" class="t-item">diário 03:00</text>
+  <rect x="380" y="40" width="200" height="40" rx="4" class="soft"/><text x="392" y="65" class="t-item">de hora em hora</text>
+  <rect x="740" y="40" width="200" height="40" rx="4" class="soft"/><text x="752" y="65" class="t-item">a cada 15 min</text>
+  <line x1="120" y1="80" x2="120" y2="108" class="arrow" marker-end="url(#a1)"/>
+  <line x1="480" y1="80" x2="480" y2="108" class="arrow" marker-end="url(#a1)"/>
+  <line x1="840" y1="80" x2="840" y2="108" class="arrow" marker-end="url(#a1)"/>
+
+  <rect x="20" y="110" width="200" height="90" rx="5" class="box"/>
+  <text x="34" y="134" class="t-title">ingestion</text>
+  <text x="34" y="154" class="t-item">baixa a CEAP</text>
+  <text x="34" y="172" class="t-item">raw por hash (AD-16)</text>
+  <text x="34" y="190" class="t-lbl">sai se o arquivo não mudou</text>
+
+  <rect x="380" y="110" width="200" height="90" rx="5" class="box"/>
+  <text x="394" y="134" class="t-title">intelligence</text>
+  <text x="394" y="154" class="t-item">dbt recalcula tudo</text>
+  <text x="394" y="172" class="t-item">Regra + id estável</text>
+  <text x="394" y="190" class="t-lbl">sai se nenhuma entrada mudou</text>
+
+  <rect x="740" y="110" width="200" height="90" rx="5" class="box" style="stroke:var(--accent);stroke-width:2.2"/>
+  <text x="754" y="134" class="t-title">web loader</text>
+  <text x="754" y="154" class="t-item">Parquet → Postgres</text>
+  <text x="754" y="172" class="t-item">troca numa transação</text>
+  <text x="754" y="190" class="t-lbl">exporta decisões (snapshot)</text>
+
+  <rect x="20" y="250" width="1040" height="110" rx="6" class="soft" style="stroke-dasharray:5 4"/>
+  <text x="34" y="272" class="t-lbl" style="letter-spacing:.06em">RAPADURA_STORAGE_URI · file://.data em dev · s3:// em produção</text>
+  <rect x="34" y="290" width="150" height="50" rx="3" class="pkg"/><text x="109" y="312" text-anchor="middle" class="t-mono">rapadura-raw</text><text x="109" y="328" text-anchor="middle" class="t-lbl">&lt;fonte&gt;/&lt;sha256&gt;</text>
+  <rect x="200" y="290" width="190" height="50" rx="3" class="pkg"/><text x="295" y="312" text-anchor="middle" class="t-mono">collections_ceap/v1</text><text x="295" y="328" text-anchor="middle" class="t-lbl">ingestion/</text>
+  <rect x="560" y="290" width="170" height="50" rx="3" class="pkg"/><text x="645" y="312" text-anchor="middle" class="t-mono">publication/v1</text><text x="645" y="328" text-anchor="middle" class="t-lbl">intelligence/</text>
+  <rect x="860" y="290" width="185" height="50" rx="3" class="pkg"/><text x="952" y="312" text-anchor="middle" class="t-mono">review_decisions/v1</text><text x="952" y="328" text-anchor="middle" class="t-lbl">web/</text>
+
+  <line x1="90" y1="200" x2="90" y2="288" class="arrow" marker-end="url(#a1)"/>
+  <line x1="180" y1="200" x2="270" y2="288" class="arrow" marker-end="url(#a1)"/>
+  <text x="200" y="240" class="t-lbl">grava</text>
+  <line x1="330" y1="288" x2="420" y2="202" class="arrow" marker-end="url(#a1)"/>
+  <text x="340" y="240" class="t-lbl">lê _LATEST</text>
+  <line x1="520" y1="200" x2="610" y2="288" class="arrow" marker-end="url(#a1)"/>
+  <text x="540" y="240" class="t-lbl">publica</text>
+  <line x1="690" y1="288" x2="780" y2="202" class="arrow-a" marker-end="url(#a2)"/>
+  <text x="700" y="240" class="t-lbl">carrega</text>
+  <line x1="900" y1="200" x2="940" y2="288" class="arrow-a" marker-end="url(#a2)"/>
+  <polyline points="860,330 840,330 840,368 560,368 560,202" class="arrow" marker-end="url(#a1)" style="opacity:.0"/>
+  <path d="M 860 300 C 800 230, 620 230, 575 202" class="arrow" marker-end="url(#a1)" style="stroke-dasharray:4 3"/>
+  <text x="700" y="222" class="t-lbl">snapshot lido como fonte dbt</text>
+
+  <rect x="975" y="110" width="90" height="90" rx="5" class="soft"/>
+  <text x="1020" y="140" text-anchor="middle" class="t-item" style="font-weight:700">Revisor</text>
+  <text x="1020" y="158" text-anchor="middle" class="t-lbl">TOTP</text>
+  <text x="1020" y="176" text-anchor="middle" class="t-lbl">vê na hora</text>
+  <line x1="973" y1="155" x2="942" y2="155" class="arrow-a" marker-end="url(#a2)"/>
+</svg></div>
+<figcaption>Setas laranja tocam o web. A decisão do revisor aparece no perfil na hora, porque o web é o dono das decisões (AD-21). A inteligência só lê o snapshot para marcar "revisar de novo" quando a Regra muda de versão (AD-20).</figcaption></figure>
+</section>
+
+<section id="pacote">
+<h2>Protocolo de pacote</h2>
+<p>A ordem de gravação garante que ninguém leia um pacote pela metade (AD-15).</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 1000 250" role="img" aria-label="O produtor grava os Parquet, depois o manifesto, depois o _LATEST; o leitor resolve o _LATEST e lê só os arquivos do manifesto">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+  <text x="20" y="30" class="t-lbl" style="letter-spacing:.08em">PRODUTOR</text>
+  <line x1="20" y1="80" x2="980" y2="80" class="lane"/>
+  <circle cx="120" cy="80" r="7" class="tick"/><text x="120" y="60" text-anchor="middle" class="t-item">1 · *.parquet</text><text x="120" y="106" text-anchor="middle" class="t-lbl">schema do proto (AD-14)</text>
+  <circle cx="420" cy="80" r="7" class="tick"/><text x="420" y="60" text-anchor="middle" class="t-item">2 · _manifest.json</text><text x="420" y="106" text-anchor="middle" class="t-lbl">linhas, SHA-256, entradas</text>
+  <circle cx="720" cy="80" r="7" class="tick"/><text x="720" y="60" text-anchor="middle" class="t-item">3 · _LATEST</text><text x="720" y="106" text-anchor="middle" class="t-lbl">só o run_id, por último</text>
+  <text x="20" y="160" class="t-lbl" style="letter-spacing:.08em">LEITOR</text>
+  <line x1="20" y1="200" x2="980" y2="200" class="lane"/>
+  <circle cx="720" cy="200" r="7" class="tick"/><text x="720" y="228" text-anchor="middle" class="t-lbl">resolve _LATEST</text>
+  <circle cx="420" cy="200" r="7" class="tick"/><text x="420" y="228" text-anchor="middle" class="t-lbl">lê o manifesto</text>
+  <circle cx="120" cy="200" r="7" class="tick"/><text x="120" y="228" text-anchor="middle" class="t-lbl">lê só os arquivos listados</text>
+  <line x1="710" y1="200" x2="432" y2="200" class="arrow" marker-end="url(#a3)"/>
+  <line x1="410" y1="200" x2="132" y2="200" class="arrow" marker-end="url(#a3)"/>
+  <line x1="720" y1="90" x2="720" y2="190" class="arrow" marker-end="url(#a3)" style="stroke-dasharray:4 3"/>
+</svg></div>
+<figcaption>O leitor percorre o caminho inverso do produtor. Pasta de run sem manifesto é ignorada. O <code>run_id</code> é a hora UTC mais 4 hex, por exemplo <code>20261218T030000Z-a1b2</code>.</figcaption></figure>
+<div class="tree">rapadura-packages/intelligence/publication/v1/
+├── 20261218T040000Z-7f3c/
+│   ├── politicians.parquet
+│   ├── indicios.parquet
+│   └── _manifest.json   <span class="c">rapadura.package.v1.Manifest em proto3 JSON</span>
+└── _LATEST              <span class="c">20261218T040000Z-7f3c</span></div>
+</section>
+
+<section id="contratos">
+<h2>Contratos</h2>
+<div class="tbl"><table>
+<thead><tr><th>Contrato</th><th>Épico dono</th><th>Caminho</th></tr></thead>
+<tbody>
+<tr><td><code>rapadura.package.v1.Manifest</code></td><td>E01</td><td><code>contracts/proto/rapadura/package/v1/</code></td></tr>
+<tr><td><code>rapadura.collections_ceap.v1</code></td><td>E01</td><td><code>contracts/proto/rapadura/collections_ceap/v1/</code></td></tr>
+<tr><td><code>rapadura.publication.v1</code></td><td>E02</td><td><code>contracts/proto/rapadura/publication/v1/</code></td></tr>
+<tr><td><code>rapadura.review_decisions.v1</code></td><td>E03</td><td><code>contracts/proto/rapadura/review_decisions/v1/</code></td></tr>
+<tr><td>Tabelas do Postgres</td><td>E03</td><td><code>services/web/drizzle/</code></td></tr>
+</tbody></table></div>
+<div class="tbl"><table>
+<thead><tr><th>Proto</th><th>Parquet (Arrow)</th></tr></thead>
+<tbody>
+<tr><td><code>string</code> · <code>int64</code> · <code>int32</code> · <code>bool</code> · <code>double</code></td><td>utf8 · int64 · int32 · bool · float64</td></tr>
+<tr><td>enum</td><td>utf8 com o nome do valor</td></tr>
+<tr><td><code>repeated</code> · mensagem aninhada</td><td>list · struct</td></tr>
+<tr><td><code>Timestamp</code>, <code>Any</code>, <code>map</code>, <code>oneof</code></td><td>proibidos</td></tr>
+</tbody></table></div>
+<p class="note">O código gerado é saída de build, fora do git. Python lê as mensagens do descriptor set <code>contracts/gen/rapadura.binpb</code> (sem classes geradas); TypeScript usa protobuf-es. <code>just gen</code> em dev, um estágio <code>bufbuild/buf</code> no CI e em cada Dockerfile.</p>
+</section>
+
+<section id="repo">
+<h2>Repositório</h2>
+<div class="tree">rapadura/
+├── justfile                <span class="c">dev · test · lint · gen · run-pipeline</span>
+├── .env.example
+├── contracts/
+│   ├── buf.yaml  buf.gen.yaml
+│   ├── proto/rapadura/{package,collections_ceap,publication,review_decisions}/v1/
+│   ├── gen/                <span class="c">gerado no build, fora do git</span>
+│   ├── python/rapadura_contracts/   <span class="c">protocolo de pacote + proto→Arrow</span>
+│   └── ts/                 <span class="c">protocolo de pacote para o web</span>
+├── services/
+│   ├── ingestion/          <span class="c">src/rapadura_ingestion · tests · Dockerfile</span>
+│   ├── intelligence/       <span class="c">src/rapadura_intelligence · dbt/ · tests</span>
+│   └── web/                <span class="c">app/{routes,server} · scripts · drizzle · tests</span>
+├── infra/                  <span class="c">compose.yaml (+dev, +prod) · caddy · systemd timers</span>
+├── fixtures/ceap/          <span class="c">amostra para testes e o e2e</span>
+├── .data/                  <span class="c">storage local em dev, fora do git</span>
+└── .github/workflows/{contracts,ingestion,intelligence,web}.yml</div>
+</section>
+
+<section id="decisoes">
+<h2>Decisões</h2>
+<div class="ads">
+<article class="ad"><h3><span class="id">AD-13</span>Layout e tarefas</h3><ul><li>Layout acima; <code>pyproject.toml</code> e <code>uv.lock</code> por serviço Python; web num workspace pnpm</li><li><code>justfile</code> com os mesmos verbos na raiz e em cada serviço</li><li>Código de outra pasta só via <code>contracts/</code></li></ul></article>
+<article class="ad"><h3><span class="id">AD-14</span>Proto, geração e ponte com Parquet</h3><ul><li>Pacote proto <code>rapadura.&lt;dataset&gt;.v&lt;major&gt;</code>, <code>buf lint</code> STANDARD</li><li>Geração no build, fora do git</li><li>Mapa fixo proto → Arrow numa função só</li></ul><div class="why">Gerar no build foi escolha do autor; o descriptor set evita gerador Python.</div></article>
+<article class="ad"><h3><span class="id">AD-15</span>Protocolo de pacote</h3><ul><li>Raiz por <code>RAPADURA_STORAGE_URI</code></li><li>Ordem: Parquet → manifesto → <code>_LATEST</code></li><li>Leitor ignora run sem manifesto; retenção decidida depois</li></ul></article>
+<article class="ad"><h3><span class="id">AD-16</span>Raw por conteúdo</h3><ul><li><code>rapadura-raw/&lt;fonte&gt;/&lt;sha256&gt;.&lt;ext&gt;</code></li><li>Grava só se não existe; no S3, <code>If-None-Match: *</code></li><li>O pacote lista as chaves raw e as URLs de origem</li></ul></article>
+<article class="ad"><h3><span class="id">AD-17</span>Contrato de Indício</h3><ul><li>Regra, versão, gravidade, político, evidências, <code>match_basis</code></li><li>Evidência: dataset, chave raw, chave do registro</li><li><code>SURNAME_ONLY</code> nunca entra na publicação (INV-4)</li></ul></article>
+<article class="ad"><h3><span class="id">AD-18</span>Jobs independentes</h3><ul><li>Sem entrada nova, sai com 0 e não grava</li><li>Timers: ingestão diária, inteligência por hora, loader a cada 15 min</li><li>Dev: <code>just run-pipeline</code></li></ul></article>
+<article class="ad"><h3><span class="id">AD-19</span>Id do Indício</h3><ul><li><code>sha256(rule_id|politician_id|k1,k2,…)</code>, chaves ordenadas por byte</li><li>Uma macro dbt; nenhum outro código calcula</li></ul></article>
+<article class="ad"><h3><span class="id">AD-20</span>Camadas dbt</h3><ul><li><code>staging → intermediate → rules → marts</code></li><li>Regra declara <code>rule_id</code>, <code>version</code>, <code>severity</code> no <code>meta</code></li><li>Recalcula tudo; versão nova da Regra marca <code>needs_rereview</code></li></ul></article>
+<article class="ad"><h3><span class="id">AD-21</span>Internos do web</h3><ul><li>Postgres só via Drizzle; migrações pelo Drizzle Kit</li><li>Loader com DuckDB para Node, troca numa transação</li><li>Decisão aparece na hora; snapshot exportado no máximo a cada 15 min</li></ul></article>
+<article class="ad"><h3><span class="id">AD-22</span>Login e proteção</h3><ul><li>Better Auth com senha + TOTP obrigatório</li><li>Sem cadastro público: comando <code>create-reviewer</code></li><li>Limite por IP no login e na busca; CSP com nonce</li></ul></article>
+<article class="ad"><h3><span class="id">AD-23</span>Imagens e redes</h3><ul><li><code>ghcr.io/rapadura-br/&lt;serviço&gt;:&lt;sha&gt;</code></li><li>Compose base + dev + prod; só o web na rede pública, atrás do Caddy</li><li><code>pg_dump</code> noturno para o armazenamento</li></ul></article>
+<article class="ad"><h3><span class="id">AD-24</span>Verificação antes do merge</h3><ul><li>Lint, tipos, unidade, contrato e build por pasta</li><li>gitleaks e OSV-Scanner; falha em alta ou crítica</li><li>Um e2e: fixture CEAP até o perfil, visto pelo Playwright</li></ul></article>
+</div>
+</section>
+
+<section id="stack">
+<h2>Stack</h2>
+<div class="tbl"><table>
+<thead><tr><th>Tecnologia</th><th>Versão</th></tr></thead>
+<tbody>
+<tr><td>Python + uv</td><td>3.14</td></tr>
+<tr><td>DuckDB (Python e Node) · dbt-duckdb</td><td>2.0 LTS · 1.9</td></tr>
+<tr><td>Node.js · pnpm</td><td>26 LTS · 12</td></tr>
+<tr><td>React Router (framework) · Vite · Tailwind CSS</td><td>8 · 7+ · 4.3</td></tr>
+<tr><td>Drizzle ORM · Better Auth</td><td>0.45 · 1.x com 2FA</td></tr>
+<tr><td>PostgreSQL · Caddy</td><td>18 · 2</td></tr>
+<tr><td>buf CLI · protobuf-es</td><td>1.76 · 2</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="epicos">
+<h2>Épicos e onde cada um mora</h2>
+<div class="tbl"><table>
+<thead><tr><th>Épico</th><th>Onde</th><th>Decisões</th></tr></thead>
+<tbody>
+<tr><td>E01 · Uma Coleta da CEAP vira pacote</td><td><code>contracts/</code>, ingestion, CI</td><td>AD-13 a AD-16, AD-23, AD-24</td></tr>
+<tr><td>E02 · Um Indício da CEAP é publicado</td><td>intelligence</td><td>AD-14, AD-15, AD-17 a AD-20</td></tr>
+<tr><td>E03 · O revisor decide e o perfil mostra</td><td>web</td><td>AD-17, AD-20 a AD-22</td></tr>
+<tr><td>E04 · Roda sozinho e o deploy foi ensaiado</td><td><code>infra/</code>, CI</td><td>AD-18, AD-22 a AD-24</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="adiadas">
+<h2>Adiadas e resolvidas</h2>
+<div class="tbl"><table>
+<thead><tr><th>Decisão</th><th>Dono</th><th>Quando</th></tr></thead>
+<tbody>
+<tr><td>Campos de cada contrato</td><td>E01, E02, E03</td><td>No refinamento de cada épico</td></tr>
+<tr><td>Tabelas e colunas do Postgres</td><td>E03</td><td>No refinamento do E03</td></tr>
+<tr><td>Retenção de runs antigos</td><td>E04</td><td>Armazenamento acima de 5 GB</td></tr>
+<tr><td>Cache persistente do DuckDB</td><td>INIT-02 ou INIT-04</td><td>Rodada acima de 30 minutos</td></tr>
+<tr><td>Busca por nome</td><td>INIT-06</td><td>Refinamento do INIT-06</td></tr>
+<tr><td>Componentes de UI e identidade</td><td>Sally</td><td>Antes da Onda 1</td></tr>
+<tr><td>Estratégia de testes detalhada</td><td>Murat</td><td>Antes da primeira história</td></tr>
+<tr><td>Provedor (OQ-4)</td><td>Autor + Winston</td><td>Gate da Onda 0</td></tr>
+</tbody></table></div>
+<p><span class="done">Resolvidas em 18/12:</span> a Regra da Onda 0 é <code>ceap_invalid_supplier_document</code> (fornecedor com CNPJ ou CPF inválido), e a decisão do revisor aparece no perfil na hora, pela camada de dados do web.</p>
+</section>
+</div>
