@@ -23,3 +23,26 @@ build/
 # Tool state
 .omc/
 .DS_Store
+
+# Local dev storage (AD-15) and generated contracts (AD-14)
+.data/
+contracts/gen/
+
+# Test and tool output
+coverage/
+.coverage
+coverage.xml
+test-results/
+playwright-report/
+blob-report/
+.auth/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+services/intelligence/dbt/target/
+services/intelligence/dbt/logs/
+services/intelligence/dbt/.user.yml
+
+# Shared sample packages are test fixtures, not local data (R-003)
+!contracts/testdata/packages/

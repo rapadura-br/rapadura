@@ -1,0 +1,17 @@
+# contracts/python — package protocol library (AD-15) and shared pytest plugin.
+
+setup:
+    uv sync --locked --all-groups
+
+lint:
+    uv run --locked ruff check .
+    uv run --locked ruff format --check .
+    uv run --locked mypy rapadura_contracts rapadura_testing
+
+test *args:
+    uv run --locked pytest -n auto --cov --cov-report=term {{args}}
+
+# CI entry point: same commands, plus machine-readable reports.
+ci:
+    just lint
+    uv run --locked pytest -n auto --cov --cov-report=xml:test-results/coverage.xml --junitxml=test-results/junit.xml

@@ -1,0 +1,25 @@
+# services/web — public profile + reviewer area (TypeScript, pnpm workspace package @rapadura/web).
+
+lint:
+    pnpm exec biome check .
+    pnpm exec tsc --noEmit
+
+# Unit tests (Vitest) with the 80% line gate on app/server.
+test *args:
+    pnpm exec vitest run --coverage {{args}}
+
+# Playwright API project (no browser).
+test-api *args:
+    pnpm exec playwright test --project=api {{args}}
+
+# Playwright E2E project (Chromium). Needs `pnpm exec playwright install chromium` once.
+test-e2e *args:
+    pnpm exec playwright test --project=e2e {{args}}
+
+# Repeat changed specs to catch flakiness before merge.
+burn-in:
+    node scripts/burn-in-changed.ts
+
+ci:
+    just lint
+    CI=true pnpm exec vitest run --coverage

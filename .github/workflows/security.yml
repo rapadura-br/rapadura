@@ -1,0 +1,75 @@
+# security: gitleaks on every push (INV-7) and OSV-Scanner on every lockfile, failing on CVSS >= 7.0 (AD-12, P0-008).
+# Nightly re-scan catches vulnerabilities published after merge.
+name: security
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # scan the full history, not only the tip
+      - name: gitleaks (full history)
+        # Container instead of gitleaks-action: the action needs a paid licence for organisation repos.
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git --redact --no-banner --exit-code 1 --report-format sarif --report-path /repo/gitleaks.sarif .
+      - name: Upload report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitleaks-report
+          path: gitleaks.sarif
+          retention-days: 7
+
+  osv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: OSV-Scanner (every lockfile)
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/src" -w /src ghcr.io/google/osv-scanner:v2.8.0 \
+            scan source -r --format json --output-file /src/osv.json .
+          code=$?
+          set -e
+          # 0 = clean, 1 = vulnerabilities found (judged by the gate below), anything else = scanner error.
+          if [ "$code" -gt 1 ]; then echo "::error::osv-scanner failed with exit code $code"; exit "$code"; fi
+      - name: Severity gate (block CVSS >= 7.0 or unscored)
+        run: python3 scripts/ci/osv_gate.py osv.json
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: osv-report
+          path: osv.json
+          retention-days: 14
+
+  tooling:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tests for the CI gate scripts
+        run: pipx run --python python3 --spec pytest==9.2.0 pytest -q scripts/ci/tests

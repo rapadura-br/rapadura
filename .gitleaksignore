@@ -1,0 +1,4 @@
+# Reviewed false positives only, by exact fingerprint (never by folder). Format: commit:file:rule:line or file:rule:line.
+# .agents/skills/bmod-tea/knowledge/api-testing-patterns.md:693 is a documentation example token in a vendored BMAD skill.
+.agents/skills/bmod-tea/knowledge/api-testing-patterns.md:generic-api-key:693
+7cc8bf3fe28b5239bb03ca8871b673ed13d1b82a:.agents/skills/bmod-tea/knowledge/api-testing-patterns.md:generic-api-key:693

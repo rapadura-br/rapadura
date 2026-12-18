@@ -1,0 +1,33 @@
+# Test dependencies only. The real stack (compose.yaml + dev/prod overrides) arrives with E01/E04 (AD-23).
+# Same file locally and in CI: `just services-up` / `docker compose -f infra/compose.test.yaml up -d --wait s3`.
+name: rapadura-test
+
+services:
+  s3:
+    # Open-source S3 gateway that honours conditional puts (If-None-Match: *) — verified 2026-12-18 for B-2.
+    image: versity/versitygw:v1.12.0
+    command: ["--port", ":7070", "posix", "/data"]
+    environment:
+      ROOT_ACCESS_KEY: rapadura-test
+      ROOT_SECRET_KEY: rapadura-test-only
+    ports:
+      - "7070:7070"
+    tmpfs:
+      - /data
+
+  postgres:
+    # Web database for API/E2E tests (E03). Not started by default: `just services-up s3 postgres`.
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_USER: rapadura
+      POSTGRES_PASSWORD: rapadura-test-only
+      POSTGRES_DB: rapadura_template
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rapadura -d rapadura_template"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

@@ -1,0 +1,17 @@
+# services/ingestion — same verbs as every other service (AD-13).
+
+setup:
+    uv sync --locked --all-groups
+
+lint:
+    uv run --locked ruff check .
+    uv run --locked ruff format --check .
+    uv run --locked mypy src
+
+# Unit + integration. S3 tests skip locally unless RAPADURA_TEST_S3_ENDPOINT is exported (`just services-up`).
+test *args:
+    uv run --locked pytest -n auto --cov --cov-report=term {{args}}
+
+ci:
+    just lint
+    uv run --locked pytest -n auto --cov --cov-report=xml:test-results/coverage.xml --junitxml=test-results/junit.xml

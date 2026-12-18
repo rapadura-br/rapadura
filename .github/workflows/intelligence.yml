@@ -1,0 +1,33 @@
+# intelligence: AD-24 checks for services/intelligence. contracts/** triggers this workflow too (B-4, R-013).
+name: intelligence
+
+on:
+  pull_request:
+    paths: &paths
+      - "services/intelligence/**"
+      - "fixtures/ceap/**"
+      - "contracts/**"
+      - "infra/compose.test.yaml"
+      - "justfile"
+      - ".github/workflows/_python-service.yml"
+      - ".github/workflows/_node-package.yml"
+      - ".github/workflows/intelligence.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  intelligence:
+    uses: ./.github/workflows/_python-service.yml
+    with:
+      project: services/intelligence
+      needs-s3: false
+      image: "intelligence"

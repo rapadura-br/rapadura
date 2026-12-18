@@ -1,0 +1,9 @@
+# AD-14: TypeScript via the protobuf-es plugin from the pnpm workspace. Python reads gen/rapadura.binpb only.
+version: v2
+inputs:
+  - directory: proto
+plugins:
+  - local: ["pnpm", "--dir", "ts", "exec", "protoc-gen-es"]
+    out: gen/ts
+    opt:
+      - target=ts

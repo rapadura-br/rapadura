@@ -1,0 +1,10 @@
+# AD-14: one module, STANDARD lint, FILE-level breaking checks against main (P0-003, R-006).
+version: v2
+modules:
+  - path: proto
+lint:
+  use:
+    - STANDARD
+breaking:
+  use:
+    - FILE
