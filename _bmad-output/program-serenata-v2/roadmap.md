@@ -20,7 +20,7 @@ Lançamento público entra entre as ondas, só depois das etapas da última linh
 
 | Quando | Etapa | Quem | Habilita |
 |---|---|---|---|
-| Onda 0, antes do código | Nome do projeto (OQ-1) com checagem no INPI, domínios e GitHub; depois o repositório remoto | Autor com Clio (`bmad-creative-agent-director`) e `bmad-deep-recon` | Nomes de pacote, imagem, bucket e repositório |
+| ✅ Feito em 2026-12-18: **Rapadura** | Nome do projeto (OQ-1) com checagem no INPI, domínios e GitHub; depois o repositório remoto | Autor com Clio (`bmad-creative-agent-director`) e `bmad-deep-recon` | Nomes de pacote, imagem, bucket e repositório |
 | Onda 0, antes do código | `arch-spine` do INIT-01: layout dos serviços, agendador, Node, gerenciador de pacotes, biblioteca de estilo, versão do buf | Winston (`bmad-agent-architect`) | Épicos do INIT-01 |
 | Onda 0, antes da 1ª história | Test design e framework/CI de testes | Murat (`bmad-tea`) | Primeira história |
 | Onda 0, antes do gate | Provedor e armazenamento (OQ-4); revisão de segurança e de prontidão para produção | Autor com Winston | Deploy ensaiado (gate da Onda 0) |

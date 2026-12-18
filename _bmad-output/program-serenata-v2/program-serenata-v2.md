@@ -1,6 +1,6 @@
 ---
 type: program
-title: "Serenata v2"
+title: "Rapadura (Serenata v2)"
 okrs: [OKR-1, OKR-2, OKR-3]
 sources:
   - _bmad-output/program-serenata-v2/prd-program-serenata-v2/prd-program-serenata-v2.md
@@ -11,7 +11,7 @@ companions:
 risk: high
 ---
 
-# Serenata v2
+# Rapadura (Serenata v2)
 
 ## Description
 
@@ -94,7 +94,7 @@ Contramétricas: precisão dos 🟡 (parcela de "não verificado" que a revisão
 - Decision (2026-12-15): OQ-4 (provedor) entra na Onda 0, porque o gate da Onda 0 exige deploy ensaiado; antes a arquitetura dizia "antes do primeiro deploy".
 - Decision (2026-12-15): a AD-10 da arquitetura substitui a nota "Postgres + Django" salva no INIT-01 do PRD.
 - Decision (2026-12-15): OQ-7 (repositórios) resolvida pela AD-1: um repositório com serviços independentes.
-- Open question: OQ-1 — nome do projeto. Dono: autor. Prazo: antes do código da Onda 0.
+- Decision (2026-12-18): OQ-1 fechada. Nome do projeto: **Rapadura** ("é doce, mas não é mole não"), chamada "puxa a ficha". Domínio `rapadura.org.br` (livre em 2026-12-18), organização GitHub `rapadura-br`, forma no código `rapadura`. Checagem de marca no INPI (classes 42 e 45) fica com a consulta jurídica (OQ-2).
 - Open question: OQ-2 — consulta jurídica (LGPD, difamação, direito eleitoral). Dono: autor. Prazo: antes do lançamento público.
 - Open question: OQ-3 — conversa com a Receita Federal e outros órgãos. Dono: autor. Prazo: antes do lançamento público.
 - Open question: OQ-4 — provedor de produção e armazenamento (S3 ou R2). Dono: autor com Winston. Prazo: gate da Onda 0.
