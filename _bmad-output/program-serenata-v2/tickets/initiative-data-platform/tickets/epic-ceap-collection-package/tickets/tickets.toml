@@ -32,8 +32,8 @@ id = 2
 type = "story"
 title = "A Coleta resiste a falha, repetição e mudança de formato"
 description = "O leitor de pacote ignora run sem manifesto, fica no run anterior quando a escrita cai antes do _LATEST e recusa hash divergente; o job sai com 0 sem gravar quando nada mudou e para com schema_mismatch quando o formato da CEAP muda. Usa o job e a biblioteca da história 1."
-verify = "Os testes de integração de P0-001 (lado Python), P1-002, P1-008 e P1-012 passam em `just ingestion::ci` e `just contracts::ci`, e dois downloads reais da CEAP em dias diferentes mostram se o CSV repete os bytes (AD-25)."
-covers = ["E01-REQ-11", "E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-15", "E01-REQ-16", "E01-REQ-21"]
+verify = "Os testes de integração de P0-001 (lado Python), P1-002, P1-008 e P1-012 passam em `just ingestion::ci` e `just contracts::ci`. Evidência manual, fora do CI: dois downloads reais da CEAP em dias diferentes mostram se o CSV repete os bytes (AD-25)."
+covers = ["E01-REQ-11", "E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-15", "E01-REQ-16", "E01-REQ-21", "E01-REQ-23"]
 invariants = ["INV-8", "INV-11", "INV-13"]
 context = [
   "_bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md",

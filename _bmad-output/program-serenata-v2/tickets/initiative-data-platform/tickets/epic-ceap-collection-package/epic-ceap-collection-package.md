@@ -59,7 +59,7 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 - **E01-REQ-04 — Pacote da Coleta:** QUANDO a Coleta termina, o serviço de ingestão deve gravar o pacote `collections_ceap/v1/<run_id>/` (AD-15).
 - **E01-REQ-05 — Ordem de escrita:** O produtor deve gravar todos os Parquet, depois `_manifest.json`, depois `_LATEST` contendo só o run id (AD-15).
 - **E01-REQ-06 — Run id:** A biblioteca de protocolo deve formar o run id com o início em UTC e 4 hex, por relógio e gerador injetáveis (AD-15, B-1).
-- **E01-REQ-07 — Manifesto:** O produtor deve gravar `_manifest.json` como `rapadura.package.v1.Manifest`, com contagem de linhas e SHA-256 por arquivo (AD-15).
+- **E01-REQ-07 — Manifesto:** O produtor deve gravar `_manifest.json` como `rapadura.package.v1.Manifest`, com todos os campos do arch-epic, seção Story seam contracts (AD-15).
 - **E01-REQ-08 — Origem:** O pacote `collections_ceap` deve listar as chaves raw e as URLs de origem da Coleta (AD-16, P1-012).
 - **E01-REQ-09 — Dinheiro em centavos:** O serviço de ingestão deve converter em `int64` centavos, sem perda, valores com ponto decimal de até duas casas, negativos ou vazios (AD-28, P1-011).
 - **E01-REQ-10 — Schema do contrato:** O produtor deve gravar cada Parquet com o schema Arrow derivado do descriptor set pelo mapa de tipos fixo (AD-14, P0-003).
@@ -70,23 +70,24 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 - **E01-REQ-15 — Arquivo novo:** QUANDO um arquivo da fonte muda, o job deve gravar um run id novo sem alterar os runs anteriores (INV-8, P1-012).
 - **E01-REQ-16 — Formato mudou:** SE o arquivo da CEAP muda de colunas ou codificação, ENTÃO o job deve registrar `schema_mismatch`, sair com 1 e manter o `_LATEST` (P1-008).
 - **E01-REQ-17 — Leitura em duas linguagens:** As bibliotecas de protocolo em Python e TypeScript devem resolver o mesmo run dos mesmos pacotes de exemplo (P0-001).
-- **E01-REQ-18 — Contrato quebrado no CI:** QUANDO um PR muda `contracts/`, o CI deve rodar os workflows de todos os serviços e falhar em `buf breaking` (B-4, P1-007).
+- **E01-REQ-18 — Contrato quebrado no CI:** QUANDO um PR muda `contracts/`, o CI deve rodar os workflows de todos os serviços e falhar se `buf breaking` acusar incompatibilidade (B-4, P1-007).
 - **E01-REQ-19 — Logs com run id:** O job de ingestão deve registrar logs JSON por linha com `run_id` (Consistency conventions).
 - **E01-REQ-20 — Imagem da ingestão:** O CI deve construir a imagem `ghcr.io/rapadura-br/ingestion:<git-sha>` a cada mudança em `services/ingestion` (AD-23, AD-24).
 - **E01-REQ-21 — Dinheiro fora do formato:** SE um valor de dinheiro da CEAP foge do formato aceito, ENTÃO o job deve registrar `schema_mismatch`, sair com 1 e manter o `_LATEST` (AD-28).
 - **E01-REQ-22 — Dado pessoal fora do pacote:** O pacote `collections_ceap` não deve conter as colunas `cpf` e `txtPassageiro` da fonte (AD-27, INV-6).
+- **E01-REQ-23 — Primeira rodada:** SE não existe pacote anterior, ENTÃO o job deve coletar e gravar o primeiro pacote (AD-18).
 
 ## Done when
 
 - O job de ingestão grava um pacote `collections_ceap/v1/<run_id>/` dos últimos 4 anos da CEAP, com `_manifest.json` e `_LATEST` escrito por último (AD-15, AD-16).
 - Rodar o job de novo sem arquivo novo sai com 0 e não grava pacote; um arquivo novo gera um run id novo e não altera a Coleta já gravada (AD-18, INV-8).
-- O CI roda só o workflow da pasta alterada, executa `buf breaking` e o scanner de segredos, e um PR de prova que muda `contracts/` fica vermelho em todos os consumidores (AD-24, INV-7, B-4).
+- O CI roda só o workflow da pasta alterada, exceto em `contracts/`, que roda os de todos os serviços; executa `buf breaking` e o scanner de segredos, e um PR de prova que quebra `contracts/` fica vermelho em todos os consumidores (AD-24, INV-7, B-4).
 - O teste de contrato confirma que o Parquet gravado bate com a mensagem proto do `collections_ceap` (AD-14).
-- P0-001, P0-003, P0-004 e P0-008 do test design estão verdes, e B-1, B-2 e B-4 estão resolvidos.
+- P0-001, P0-003, P0-004, P0-008, P1-002, P1-007, P1-008, P1-011 e P1-012 do test design estão verdes, e B-1, B-2 e B-4 estão resolvidos.
 
 ## Boundaries
 
-- Non-goal: regras de negócio sobre os dados; a ingestão só coleta (contrato `collections`).
+- Non-goal: regras de negócio sobre os dados; a ingestão só coleta (contrato `collections_ceap`).
 - Non-goal: CEAPS do Senado e outras fontes (INIT-02 em diante).
 - Non-goal: anos da CEAP anteriores aos últimos 4 (Parked, abaixo).
 - Touch point: `contracts/` — define o primeiro contrato; os épicos 2 e 3 acrescentam os seus.
