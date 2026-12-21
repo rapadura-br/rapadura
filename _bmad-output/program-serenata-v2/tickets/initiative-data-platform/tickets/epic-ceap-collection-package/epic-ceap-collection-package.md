@@ -115,5 +115,7 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 - Decision (2026-12-18): o `arch-epic` do Winston fechou os campos do `collections_ceap` e do `Manifest`; o REQ-09 segue a AD-28, e o REQ-21 e o REQ-22 vêm da AD-28 e da AD-27 (autor).
 - Source conflict: o P1-011 do test design ainda pede vírgula decimal e milhar, que a AD-28 recusa. Correção: Murat troca os casos pelo formato real.
 - Decision (2026-12-18): o Murat trocou os casos do P1-011 pelo formato real e pela recusa da AD-28; o conflito acima está resolvido.
+- Decision (2026-12-21): a chave de registro (AD-26) deixa `cpf` e `txtPassageiro` fora do hash, para que ninguém descubra o CPF por tentativa (autor).
+- Decision (2026-12-21): a fixture da CEAP troca CPFs e nomes de pessoas físicas por valores fictícios (autor).
 - Decision (2026-12-18): três histórias em ordem 1→2→3, todas no mesmo caminho de código (`contracts/python` e `services/ingestion`): (1) a Coleta da CEAP vira pacote; (2) a Coleta resiste a falha, repetição e mudança de formato; (3) o TypeScript lê o mesmo pacote e o CI barra contrato quebrado. Escolha da Sofia, aceita pelo autor ao delegar a cadeia de agentes.
 - Decision (2026-12-18): a história 1 leva `plan_checkpoint` porque cria o contrato, a biblioteca de protocolo e o job ao mesmo tempo (Sofia).

@@ -1,0 +1,36 @@
+"""P2-005: RAPADURA_* variables are validated at startup."""
+
+import pytest
+from pydantic import ValidationError
+
+from rapadura_ingestion.settings import Settings
+
+pytestmark = [pytest.mark.unit, pytest.mark.p2]
+
+
+@pytest.fixture(autouse=True)
+def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("RAPADURA_CEAP_BASE_URL", raising=False)
+    monkeypatch.delenv("RAPADURA_CEAP_YEARS", raising=False)
+
+
+def test_defaults_point_at_the_camara_and_four_years(storage_uri: str) -> None:
+    settings = Settings()
+    assert settings.storage_uri == storage_uri
+    assert settings.ceap_base_url == "https://www.camara.leg.br/cotas"
+    assert settings.ceap_years == 4
+
+
+@pytest.mark.parametrize(
+    ("variable", "value"),
+    [
+        ("RAPADURA_STORAGE_URI", "/plain/path"),
+        ("RAPADURA_CEAP_BASE_URL", "file:///etc"),
+        ("RAPADURA_CEAP_YEARS", "0"),
+    ],
+)
+def test_invalid_values_are_refused(monkeypatch: pytest.MonkeyPatch, variable: str, value: str) -> None:
+    monkeypatch.setenv(variable, value)
+    with pytest.raises(ValidationError) as rejected:
+        Settings()
+    assert rejected.value.errors()[0]["loc"] == (variable.removeprefix("RAPADURA_").lower(),)
