@@ -13,6 +13,10 @@ on:
         description: Start the local S3 emulator for integration tests
         type: boolean
         default: false
+      needs-descriptor-set:
+        description: Build contracts/gen/rapadura.binpb before the tests (AD-14)
+        type: boolean
+        default: false
       image:
         description: Service name for the image build (empty = no image, e.g. contracts)
         type: string
@@ -48,6 +52,14 @@ jobs:
         run: |
           docker compose -f infra/compose.test.yaml up -d --wait s3
           echo "RAPADURA_TEST_S3_ENDPOINT=http://localhost:7070" >> "$GITHUB_ENV"
+      - name: Build the descriptor set (AD-14)
+        if: inputs.needs-descriptor-set
+        working-directory: contracts
+        run: |
+          mkdir -p gen
+          docker run --rm --user "$(id -u):$(id -g)" -e BUF_CACHE_DIR=/tmp/buf -v "$PWD:/workspace" -w /workspace \
+            bufbuild/buf:1.76.0@sha256:d81ef436d89faaffda2f5241ebccc9e4a5a9c3aed626a2dab1a54086b01487ed \
+            build -o gen/rapadura.binpb
       - name: Install (locked)
         run: uv sync --locked --all-groups
       - name: Lint, type check and tests

@@ -4,7 +4,8 @@ mod python 'python'
 mod ts 'ts'
 
 # buf is pinned through the contracts/ts lockfile (npm @bufbuild/buf) and always runs from contracts/.
-buf := justfile_directory() / "ts/node_modules/.bin/buf"
+# module_directory(), not justfile_directory(): the latter is the repository root when run as `just contracts::…`.
+buf := module_directory() / "ts/node_modules/.bin/buf"
 
 # buf refuses an empty module; until E01 adds the first .proto, proto checks report and skip.
 has_proto := `find proto -name '*.proto' -print -quit 2>/dev/null`
@@ -18,9 +19,17 @@ gen:
 proto-lint:
     {{ if has_proto == "" { "echo 'buf lint: no .proto files yet'" } else { buf + " lint" } }}
 
-# P0-003: fails when a proto change breaks compatibility with main.
-proto-breaking against="../.git#ref=origin/main,subdir=contracts":
-    {{ if has_proto == "" { "echo 'buf breaking: no .proto files yet'" } else { buf + " breaking --against '" + against + "'" } }}
+# P0-003: fails when a proto change breaks compatibility with main. buf refuses an empty baseline, so the check
+# reports and skips while `ref` has no .proto; an unknown ref is still an error.
+proto-breaking ref="origin/main":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    baseline="$(git ls-tree -r --name-only '{{ref}}' -- proto)"
+    if ! grep -q '\.proto$' <<<"$baseline"; then
+      echo "buf breaking: {{ref}} has no .proto files yet, nothing to compare"
+      exit 0
+    fi
+    {{buf}} breaking --against '../.git#ref={{ref}},subdir=contracts'
 
 lint: proto-lint
     just python::lint

@@ -4,7 +4,10 @@ dynamic = ["version"]
 description = "Collects public sources (CEAP first) into the raw store and the collections_ceap package."
 requires-python = ">=3.15"
 dependencies = [
+  "pyarrow>=26",
+  "pydantic-settings>=2.16",
   "rapadura-contracts",
+  "structlog>=26.1",
 ]
 
 [dependency-groups]
@@ -15,6 +18,7 @@ dev = [
   "hypothesis>=6.177",
   "ruff>=0.17.8",
   "mypy>=2.5",
+  "pyarrow-stubs>=26.0.1.20261216",
 ]
 
 [tool.hatch.version]
