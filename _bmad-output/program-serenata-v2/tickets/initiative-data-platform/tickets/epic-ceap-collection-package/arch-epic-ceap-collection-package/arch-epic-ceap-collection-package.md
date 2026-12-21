@@ -53,7 +53,7 @@ Desenho do [épico E01](../epic-ceap-collection-package.md) sob o [arch-spine do
 | Regeração | `Last-Modified` de 2023 é 2026-12-18 06:37 GMT; o zip traz a data da geração | O hash do zip muda todo dia; o hash do CSV não (AD-25) |
 | Dinheiro | Ponto decimal, 0 a 2 casas (`49.9`), negativo (`-3393.53`), vazio; nenhuma vírgula nem milhar nos 4 anos | Conversão estrita (AD-28) |
 | `ideDocumento` | `0` em 3.034 linhas e vazio em 16 só em 2026; 301 repetições de (documento, parcela, deputado) | Não serve como chave de registro (AD-26) |
-| `txtCNPJCPF` | Máscara torta: `085.324.290/0013-1` (CNPJ) e `346.769.613/91  -` (CPF) | Texto guardado como veio; validar é regra do E02 |
+| `txtCNPJCPF` | Máscara torta: `085.324.290/0013-1` (CNPJ) e `123.456.789/09  -`, exemplo fictício (CPF) | Texto guardado como veio; validar é regra do E02 |
 | Dado pessoal | `cpf` do deputado em quase toda linha; `txtPassageiro` com nome de terceiros | Fora do pacote (AD-27) |
 | Lideranças | Linhas de liderança sem `cpf` nem `ideCadastro` (698 em 2026) | `ideCadastro` vazio é válido |
 
