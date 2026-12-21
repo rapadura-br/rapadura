@@ -1,0 +1,24 @@
+// collections_ceap package: one row per CEAP source file collected in the run (E01-REQ-08).
+syntax = "proto3";
+
+package rapadura.collections_ceap.v1;
+
+// Written to source_files.parquet.
+message SourceFile {
+  // Year of the source file.
+  int32 year = 1;
+  // URL of the downloaded zip.
+  string source_url = 2;
+  // rapadura-raw/ceap/<sha256>.csv
+  string raw_key = 3;
+  // Lowercase hex SHA-256 of the extracted CSV.
+  string sha256 = 4;
+  // Size of the extracted CSV in bytes.
+  int64 size_bytes = 5;
+  // Data rows, header excluded.
+  int64 row_count = 6;
+  // UTC ISO 8601 with Z of the download.
+  string fetched_at = 7;
+  // First run whose package records this raw key, carried over from the previous package. Never empty.
+  string first_seen_run_id = 8;
+}

@@ -8,10 +8,17 @@ lint:
     uv run --locked ruff format --check .
     uv run --locked mypy src
 
+descriptor_set := module_directory() / "../../contracts/gen/rapadura.binpb"
+
+# The proto -> Arrow bridge reads contracts/gen/rapadura.binpb (AD-14); CI builds it in its own step.
+gen:
+    just --justfile ../../contracts/justfile gen
+
 # Unit + integration. S3 tests skip locally unless RAPADURA_TEST_S3_ENDPOINT is exported (`just services-up`).
-test *args:
+test *args: gen
     uv run --locked pytest -n auto --cov --cov-report=term {{args}}
 
 ci:
+    {{ if env("CI", "") == "" { "just gen" } else { "test -f " + descriptor_set } }}
     just lint
     uv run --locked pytest -n auto --cov --cov-report=xml:test-results/coverage.xml --junitxml=test-results/junit.xml

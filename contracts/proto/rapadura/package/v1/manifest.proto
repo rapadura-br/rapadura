@@ -1,0 +1,47 @@
+// Package protocol manifest (AD-15). Written once per run as proto3 JSON at <run_id>/_manifest.json (AD-30).
+syntax = "proto3";
+
+package rapadura.package.v1;
+
+// One run of one producer for one dataset.
+message Manifest {
+  // UTC start time plus 4 hex characters, e.g. 20261218T030000Z-a1b2.
+  string run_id = 1;
+  // Service name: ingestion, intelligence or web.
+  string producer = 2;
+  // release-please version of the producer.
+  string producer_version = 3;
+  // Dataset name, e.g. collections_ceap.
+  string dataset = 4;
+  // Major version of the dataset proto package.
+  int32 schema_version = 5;
+  // UTC ISO 8601 with Z.
+  string started_at = 6;
+  // UTC ISO 8601 with Z, set before the manifest is written.
+  string finished_at = 7;
+  // One entry per Parquet file of the run.
+  repeated File files = 8;
+  // Packages read by the run; empty for ingestion.
+  repeated Input inputs = 9;
+}
+
+// A Parquet file of the run.
+message File {
+  // Path relative to the run folder, e.g. expenses.parquet.
+  string path = 1;
+  // Full name of the row message, e.g. rapadura.collections_ceap.v1.Expense.
+  string message = 2;
+  int64 row_count = 3;
+  int64 size_bytes = 4;
+  // Lowercase hex SHA-256 of the stored bytes.
+  string sha256 = 5;
+}
+
+// A package the run read.
+message Input {
+  string dataset = 1;
+  string producer = 2;
+  string run_id = 3;
+  // Lowercase hex SHA-256 of the input's _manifest.json as stored.
+  string manifest_sha256 = 4;
+}
