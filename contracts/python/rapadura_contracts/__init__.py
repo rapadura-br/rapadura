@@ -5,4 +5,4 @@ row messages to Arrow, `package` writes runs, resolves `_LATEST` and stores raw 
 lives in `rapadura_testing`.
 """
 
-__version__ = "0.0.0"  # x-release-please-version
+__version__ = "0.1.0"  # x-release-please-version
