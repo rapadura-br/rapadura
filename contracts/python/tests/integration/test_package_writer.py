@@ -14,6 +14,7 @@ import pytest
 from rapadura_contracts.package import (
     PackageNotFoundError,
     PackageWriter,
+    RunExistsError,
     TableSchemaError,
     file_name_for,
     new_run_id,
@@ -40,6 +41,10 @@ class RecordingStorage(FileStorage):
     def write(self, key: str, data: bytes) -> None:
         self.writes.append(key)
         super().write(key, data)
+
+    def put_if_absent(self, key: str, data: bytes) -> bool:
+        self.writes.append(key)
+        return super().put_if_absent(key, data)
 
 
 def _source_files(rows: int) -> pa.Table:
@@ -179,6 +184,27 @@ def test_writer_refuses_misuse(
         writer.write_table(EXPENSE, pa.Table.from_pylist([], schema=arrow_schema(EXPENSE)))
     with pytest.raises(RuntimeError, match="already committed"):
         writer.commit(finished_at=fixed_clock())
+
+
+def test_a_reused_run_id_keeps_the_stored_run(
+    tmp_path: Path, fixed_clock: Callable[[], datetime], hex_source: Callable[[int], str]
+) -> None:
+    # E01-REQ-15: two producers that start in the same second may draw the same run id
+    storage = FileStorage(tmp_path)
+    first = _writer(storage, fixed_clock, hex_source)
+    second = PackageWriter(storage, "ingestion", "collections_ceap", "0.1.0", first.run_id, fixed_clock())
+    second.write_table(EXPENSE, pa.Table.from_pylist([], schema=arrow_schema(EXPENSE)))
+    first.write_table(SOURCE_FILE, _source_files(2))
+    first.commit(finished_at=fixed_clock())
+    before = {key: storage.read(key) for key in storage.list("")}
+
+    # The same table, and the manifest when the tables differ
+    with pytest.raises(RunExistsError, match=r"source_files\.parquet"):
+        second.write_table(SOURCE_FILE, _source_files(3))
+    with pytest.raises(RunExistsError, match=r"_manifest\.json"):
+        second.commit(finished_at=fixed_clock())
+
+    assert {key: storage.read(key) for key in storage.list("")} == before
 
 
 def test_file_names_are_snake_case_plural() -> None:

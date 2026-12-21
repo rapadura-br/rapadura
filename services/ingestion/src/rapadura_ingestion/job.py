@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 import pyarrow as pa
 from rapadura_contracts.package import (
     Package,
+    PackageIntegrityError,
     PackageNotFoundError,
     PackageWriter,
     put_raw_if_absent,
@@ -72,8 +73,19 @@ def _previous_source_files(storage: Storage) -> list[dict[str, object]]:
         latest = read_latest(storage, PRODUCER, DATASET)
     except PackageNotFoundError:
         return []
+    # The reader checks the files a manifest lists; only this job knows which ones the dataset must have.
+    missing = {EXPENSE_MESSAGE, SOURCE_FILE_MESSAGE} - {entry.message for entry in latest.files}
+    if missing:
+        raise PackageIntegrityError(f"run {latest.run_id} does not list {', '.join(sorted(missing))}")
     rows: list[dict[str, object]] = latest.read_table(SOURCE_FILE_MESSAGE).to_pylist()
     return rows
+
+
+def _read_raw(storage: Storage, key: str, sha256: str) -> bytes:
+    data = storage.read(key)
+    if hashlib.sha256(data).hexdigest() != sha256:
+        raise RawIntegrityError(f"stored bytes of {key} do not match their hash")
+    return data
 
 
 def _fetch_year(
@@ -92,6 +104,9 @@ def _fetch_year(
     log.info("source_fetched", year=year, url=url, size_bytes=len(data), sha256=sha256)
     # Raw first: a file that fails to parse is the evidence needed to study the format change (AD-28).
     written = put_raw_if_absent(storage, SOURCE, sha256, "csv", data)
+    if not written:
+        # An existing key keeps its stored bytes: check them on every run, also when nothing changed.
+        _read_raw(storage, key, sha256)
     log.info("raw_stored" if written else "raw_already_present", year=year, raw_key=key)
     return FetchedFile(year, url, key, sha256, len(data), fetched_at)
 
@@ -116,10 +131,7 @@ def _fetch_all(
 
 
 def _parse(file: FetchedFile, storage: Storage, log: Logger) -> pa.Table:
-    data = storage.read(file.raw_key)
-    # An existing raw key keeps its stored bytes: damaged ones must not reach a package that lists the good hash.
-    if hashlib.sha256(data).hexdigest() != file.sha256:
-        raise RawIntegrityError(f"stored bytes of {file.raw_key} do not match their hash")
+    data = _read_raw(storage, file.raw_key, file.sha256)
     try:
         parsed = parse_expenses(data, file.raw_key)
     except SchemaMismatch as error:

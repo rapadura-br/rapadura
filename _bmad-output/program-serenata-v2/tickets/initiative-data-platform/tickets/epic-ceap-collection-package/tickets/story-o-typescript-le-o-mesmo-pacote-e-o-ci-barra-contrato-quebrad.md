@@ -52,4 +52,5 @@ Verify: o PR de prova aparece vermelho no GitHub com os quatro workflows listado
 
 ## Notes
 
+- `readLatest` também recusa manifesto cujo `runId`, `producer`, `dataset` ou `schemaVersion` difere do pedido, como o `read_latest`. Os pacotes de exemplo não cobrem esses casos: teste à parte.
 - `hitl`: o autor abre o PR de prova no GitHub, confere os workflows vermelhos e fecha o PR sem merge.

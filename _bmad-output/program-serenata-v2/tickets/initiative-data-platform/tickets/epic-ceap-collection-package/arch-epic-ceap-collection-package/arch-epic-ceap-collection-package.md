@@ -2,7 +2,7 @@
 title: "Uma Coleta da CEAP vira pacote — desenho técnico (E01)"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.3.0
+version: 1.3.1
 status: final
 created: "2026-12-18"
 updated: "2026-12-21"
@@ -144,7 +144,7 @@ Fora do pacote, só no raw: `cpf` e `txtPassageiro` (AD-27). Números que a font
 | Resolver o último run | `read_latest(storage, producer, dataset)` → `Package` | `readLatest(...)` | testes de contrato, E02, E03 |
 | Gravar raw | `put_raw_if_absent(storage, source, sha256, ext, bytes)` | — | ingestion |
 
-`commit` grava o manifesto e depois o `_LATEST`; não existe outro caminho de escrita. `read_latest` lê o `_LATEST`, verifica o SHA-256 de cada arquivo listado e recusa o pacote em divergência (REQ-11 a REQ-13).
+`commit` grava o manifesto e depois o `_LATEST`; não existe outro caminho de escrita. A pasta de um run é criada uma vez: run id repetido é recusado, sem trocar arquivo (REQ-15). `read_latest` lê o `_LATEST`, confere se `runId`, `producer`, `dataset` e `schemaVersion` do manifesto são os pedidos, verifica o SHA-256 de cada arquivo listado e recusa o pacote em divergência (REQ-11 a REQ-13). Quais arquivos o dataset exige é checagem de quem consome: o job da ingestão recusa um pacote anterior sem `expenses.parquet` ou `source_files.parquet`.
 
 ## Component and state flows
 ```mermaid
@@ -176,7 +176,9 @@ sequenceDiagram
 | HTTP 404 no ano corrente, ainda não publicado | Download | Log `year_not_published`, coleta os 4 anos anteriores e segue (AD-31) |
 | `_LATEST` aponta para run sem manifesto, ou hash divergente | Leitura | Erro de integridade, exit 1, sem voltar a um run anterior |
 | Cabeçalho, BOM ou formato de valor diferente | Parse | Log `schema_mismatch` com ano e coluna, exit 1, `_LATEST` intacto (REQ-16) |
-| Chave raw já existe | `put_raw_if_absent` | Mantém os bytes; segue (REQ-03) |
+| Chave raw já existe | `put_raw_if_absent` | Mantém os bytes, confere o hash deles e segue (REQ-03) |
+| Bytes do raw não batem com a chave | Download ou parse | Log `run_failed` (`RawIntegrityError`), exit 1, `_LATEST` intacto, mesmo sem mudança na fonte |
+| Run id já usado | Gravação | Log `run_failed` (`RunExistsError`), exit 1, run anterior intacto (REQ-15) |
 | Queda entre Parquet e `_LATEST` | Gravação | Pasta de run fica órfã; leitor continua no run anterior (REQ-12) |
 
 Todo log é JSON por linha com `run_id` desde a partida (REQ-19); o run id nasce antes do primeiro download.
