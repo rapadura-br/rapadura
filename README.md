@@ -1,5 +1,7 @@
 # Rapadura
 
+![Rapadura é doce, mas não dá mole.](assets/brand/banner.svg)
+
 Qualquer brasileiro digita o nome de um político, de presidente a vereador, e vê os fatos e indícios que os dados públicos mostram, **com fonte** e com o rótulo de revisão humana. Indício não é culpa: é algo a checar. Indícios confirmados só viram denúncia depois de aprovação humana.
 
 Rapadura é a segunda versão da [Serenata de Amor](https://serenata.ai/), construída só com ferramentas open source e fontes públicas gratuitas.
@@ -22,6 +24,7 @@ fontes públicas ──► ingestion ──► raw imutável (S3) ──► inte
 | `infra/` | Serviços locais de teste (S3 compatível e Postgres) |
 | `fixtures/` | Recortes pequenos de dados reais para os testes |
 | `docs/` | Guias de testes e CI |
+| `assets/brand/` | [Identidade visual](assets/brand/README.md): logo, mascote, favicon e paleta |
 | `_bmad-output/` | Planejamento: PRD, arquitetura, tickets e test design |
 
 ## Começando
