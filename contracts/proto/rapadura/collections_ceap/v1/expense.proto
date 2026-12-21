@@ -1,0 +1,76 @@
+// collections_ceap package: one row per CEAP CSV row, source columns in source order (E01 arch-epic).
+// The source columns cpf and txtPassageiro stay out of the package (AD-27, INV-6); the raw CSV keeps them.
+// Money is int64 cents (AD-28). An optional field maps to a nullable Arrow column (AD-29).
+syntax = "proto3";
+
+package rapadura.collections_ceap.v1;
+
+// Written to expenses.parquet.
+message Expense {
+  // ceap:<sha256 of the 30 published source fields joined by \x1f>:<n>, without cpf and txtPassageiro (AD-26).
+  string record_key = 1;
+  // Raw file the row came from.
+  string raw_key = 2;
+  // Line in the CSV, 1 = first data row.
+  int64 source_line = 3;
+  // txNomeParlamentar
+  string deputy_name = 4;
+  // ideCadastro; empty on leadership rows.
+  string deputy_registration_id = 5;
+  // nuCarteiraParlamentar
+  string parliamentary_card_number = 6;
+  // nuLegislatura
+  int32 legislature_year = 7;
+  // sgUF
+  string state = 8;
+  // sgPartido
+  string party = 9;
+  // codLegislatura
+  int32 legislature_code = 10;
+  // numSubCota
+  int32 subquota_number = 11;
+  // txtDescricao
+  string subquota_description = 12;
+  // numEspecificacaoSubCota
+  int32 subquota_specification_number = 13;
+  // txtDescricaoEspecificacao
+  string subquota_specification_description = 14;
+  // txtFornecedor
+  string supplier_name = 15;
+  // txtCNPJCPF, exact text.
+  string supplier_document = 16;
+  // txtNumero
+  string document_number = 17;
+  // indTipoDocumento, code as published.
+  int32 document_type = 18;
+  // datEmissao as YYYY-MM-DD.
+  optional string issue_date = 19;
+  // vlrDocumento
+  int64 document_value_cents = 20;
+  // vlrGlosa
+  optional int64 disallowed_value_cents = 21;
+  // vlrLiquido
+  int64 net_value_cents = 22;
+  // numMes
+  int32 month = 23;
+  // numAno
+  int32 year = 24;
+  // numParcela
+  int32 installment = 25;
+  // txtTrecho
+  string route = 26;
+  // numLote
+  string batch_number = 27;
+  // numRessarcimento
+  string refund_request_number = 28;
+  // datPagamentoRestituicao as YYYY-MM-DD.
+  optional string refund_payment_date = 29;
+  // vlrRestituicao
+  optional int64 refund_value_cents = 30;
+  // nuDeputadoId
+  string deputy_id = 31;
+  // ideDocumento
+  string document_id = 32;
+  // urlDocumento
+  string document_url = 33;
+}

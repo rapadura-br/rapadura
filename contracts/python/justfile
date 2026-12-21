@@ -8,10 +8,17 @@ lint:
     uv run --locked ruff format --check .
     uv run --locked mypy rapadura_contracts rapadura_testing
 
-test *args:
+descriptor_set := module_directory() / "../gen/rapadura.binpb"
+
+# Tests read the descriptor set (AD-14); CI builds it in its own step.
+gen:
+    just --justfile ../justfile gen
+
+test *args: gen
     uv run --locked pytest -n auto --cov --cov-report=term {{args}}
 
 # CI entry point: same commands, plus machine-readable reports.
 ci:
+    {{ if env("CI", "") == "" { "just gen" } else { "test -f " + descriptor_set } }}
     just lint
     uv run --locked pytest -n auto --cov --cov-report=xml:test-results/coverage.xml --junitxml=test-results/junit.xml

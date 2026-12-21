@@ -3,7 +3,13 @@ name = "rapadura-contracts"
 dynamic = ["version"]
 description = "Package protocol (AD-15) and proto->Arrow bridge (AD-14) shared by the Rapadura Python services."
 requires-python = ">=3.14"
-dependencies = []
+# AD-14 (descriptor set -> Arrow), AD-15 (Parquet packages), AD-16 (S3 conditional put). All Apache-2.0/BSD (INV-9).
+# protobuf stays open to 6.x because dbt-adapters (services/intelligence) requires protobuf<7.
+dependencies = [
+  "boto3>=1.45",
+  "protobuf>=6.30",
+  "pyarrow>=26",
+]
 
 [project.optional-dependencies]
 # Shared pytest plugin and data factories. Services add `rapadura-contracts[testing]` to their dev group.
@@ -22,6 +28,8 @@ dev = [
   "ruff>=0.17.8",
   "mypy>=2.5",
   "boto3-stubs[s3]>=1.45",
+  "types-protobuf>=7.37.0.20261218",
+  "pyarrow-stubs>=26.0.1.20261216",
 ]
 
 [tool.hatch.version]

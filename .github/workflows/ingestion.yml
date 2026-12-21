@@ -30,4 +30,5 @@ jobs:
     with:
       project: services/ingestion
       needs-s3: true
+      needs-descriptor-set: true
       image: "ingestion"

@@ -1,0 +1,16 @@
+# BuildKit reads this file instead of the root .dockerignore for this Dockerfile. Allowlist: nothing else,
+# local secrets included, reaches the build context (INV-7).
+*
+!contracts/buf.yaml
+!contracts/proto
+!contracts/python
+!services/ingestion/pyproject.toml
+!services/ingestion/uv.lock
+!services/ingestion/src
+**/.venv
+**/.env*
+**/__pycache__
+**/.*_cache
+**/test-results
+**/.coverage
+contracts/python/tests
