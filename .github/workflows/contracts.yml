@@ -57,6 +57,7 @@ jobs:
     with:
       project: contracts/python
       needs-s3: true
+      needs-descriptor-set: true
 
   ts:
     uses: ./.github/workflows/_node-package.yml

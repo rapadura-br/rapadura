@@ -2,10 +2,10 @@
 title: "Uma Coleta da CEAP vira pacote — desenho técnico (E01)"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.0
+version: 1.2.0
 status: final
 created: "2026-12-18"
-updated: "2026-12-18"
+updated: "2026-12-21"
 sources:
   - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/epic-ceap-collection-package.md
   - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md
@@ -53,7 +53,7 @@ Desenho do [épico E01](../epic-ceap-collection-package.md) sob o [arch-spine do
 | Regeração | `Last-Modified` de 2023 é 2026-12-18 06:37 GMT; o zip traz a data da geração | O hash do zip muda todo dia; o hash do CSV não (AD-25) |
 | Dinheiro | Ponto decimal, 0 a 2 casas (`49.9`), negativo (`-3393.53`), vazio; nenhuma vírgula nem milhar nos 4 anos | Conversão estrita (AD-28) |
 | `ideDocumento` | `0` em 3.034 linhas e vazio em 16 só em 2026; 301 repetições de (documento, parcela, deputado) | Não serve como chave de registro (AD-26) |
-| `txtCNPJCPF` | Máscara torta: `085.324.290/0013-1` (CNPJ) e `346.769.613/91  -` (CPF) | Texto guardado como veio; validar é regra do E02 |
+| `txtCNPJCPF` | Máscara torta: `085.324.290/0013-1` (CNPJ) e `123.456.789/09  -`, exemplo fictício (CPF) | Texto guardado como veio; validar é regra do E02 |
 | Dado pessoal | `cpf` do deputado em quase toda linha; `txtPassageiro` com nome de terceiros | Fora do pacote (AD-27) |
 | Lideranças | Linhas de liderança sem `cpf` nem `ideCadastro` (698 em 2026) | `ideCadastro` vazio é válido |
 
@@ -188,9 +188,9 @@ Todo log é JSON por linha com `run_id` desde a partida (REQ-19); o run id nasce
 ### AD-26 — Chave de registro da despesa
 - **Binds:** E01, E02, E03
 - **Prevents:** id de Indício (AD-19) mudar quando a Câmara republica o arquivo; colisão de chave entre linhas.
-- **Rule:** `record_key` is `ceap:` plus the lowercase hex SHA-256 of the 32 source column values of the row, joined with the unit separator `\x1f`, plus `:<n>`, where `n` counts earlier identical rows in the same file, starting at 0.
+- **Rule:** `record_key` is `ceap:` plus the lowercase hex SHA-256 of the 30 source column values of the row that the package publishes (every source column except `cpf` and `txtPassageiro`, AD-27), joined with the unit separator `\x1f`, plus `:<n>`, where `n` counts earlier identical rows in the same file, starting at 0.
 - **Rule:** The hash input is the UTF-8 text of each field after CSV unquoting, in source column order, without the BOM and without trimming.
-- **Why:** `ideDocumento` é `0` em 3.034 linhas; linha do arquivo muda quando entra despesa nova. Uma correção da Câmara numa linha gera chave nova e, por consequência, Indício novo para revisar. Decisão do autor em 2026-12-18.
+- **Why:** `ideDocumento` é `0` em 3.034 linhas; linha do arquivo muda quando entra despesa nova. Uma correção da Câmara numa linha gera chave nova e, por consequência, Indício novo para revisar. Decisão do autor em 2026-12-18. Em 2026-12-21 o autor tirou `cpf` e `txtPassageiro` do cálculo: com as outras 30 colunas publicadas, um hash com o CPF permitiria descobri-lo por tentativa. Linhas que só diferem nessas duas colunas ficam separadas pelo contador.
 
 ### AD-27 — Dado pessoal fora do pacote
 - **Binds:** E01, E02

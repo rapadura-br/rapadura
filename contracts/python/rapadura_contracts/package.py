@@ -1,0 +1,250 @@
+"""Package protocol (AD-15, AD-16, AD-30): run id, writer, latest-run reader and raw put.
+
+Layout under the storage root:
+
+- `<producer>/<dataset>/v<major>/<run_id>/{<rows>.parquet, _manifest.json}` and `<producer>/<dataset>/v<major>/_LATEST`
+- `rapadura-raw/<source>/<sha256>.<ext>` for original files, written once (INV-8)
+
+A producer writes every Parquet file, then `_manifest.json`, then `_LATEST`. `PackageWriter.commit` is the only
+code path that writes the last two.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+from google.protobuf import json_format, message_factory
+
+from rapadura_contracts.schema import arrow_schema, message_descriptor
+from rapadura_contracts.storage import Storage
+
+MANIFEST_FILE = "_manifest.json"
+LATEST_FILE = "_LATEST"
+MANIFEST_MESSAGE = "rapadura.package.v1.Manifest"
+RAW_ROOT = "rapadura-raw"
+
+_HEX = re.compile(r"[0-9a-f]+")
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+_NAME = re.compile(r"[a-z][a-z0-9_]*")
+
+
+class TableSchemaError(ValueError):
+    """A table handed to the writer does not have the schema of its row message (AD-14)."""
+
+
+class PackageNotFoundError(LookupError):
+    """The dataset has no `_LATEST` yet."""
+
+
+def utc_timestamp(moment: datetime) -> str:
+    """UTC ISO 8601 with `Z`, second precision: `2026-12-18T03:00:00Z`."""
+    if moment.tzinfo is None:
+        raise ValueError("timestamps must be timezone-aware")
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def new_run_id(clock: Callable[[], datetime], hex_source: Callable[[int], str]) -> str:
+    """UTC start time plus 4 random hex characters, e.g. `20261218T030000Z-a1b2` (AD-15, B-1)."""
+    suffix = hex_source(4)
+    if len(suffix) != 4 or not _HEX.fullmatch(suffix):
+        raise ValueError(f"hex_source(4) must return 4 lowercase hex characters, got {suffix!r}")
+    moment = clock()
+    if moment.tzinfo is None:
+        raise ValueError("the clock must return timezone-aware datetimes")
+    return f"{moment.astimezone(UTC):%Y%m%dT%H%M%SZ}-{suffix}"
+
+
+def dataset_prefix(producer: str, dataset: str, schema_version: int = 1) -> str:
+    for name in (producer, dataset):
+        if not _NAME.fullmatch(name):
+            raise ValueError(f"invalid producer or dataset name: {name!r}")
+    return f"{producer}/{dataset}/v{schema_version}"
+
+
+def file_name_for(message_name: str) -> str:
+    """Parquet file of a row message: snake_case plural, e.g. `SourceFile` -> `source_files.parquet`."""
+    short = message_name.rsplit(".", 1)[-1]
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", short).lower() + "s.parquet"
+
+
+def raw_key(source: str, sha256: str, ext: str) -> str:
+    """`rapadura-raw/<source>/<sha256>.<ext>` (AD-16)."""
+    if not _NAME.fullmatch(source) or not _SHA256.fullmatch(sha256) or not _NAME.fullmatch(ext):
+        raise ValueError(f"invalid raw key parts: {source!r}, {sha256!r}, {ext!r}")
+    return f"{RAW_ROOT}/{source}/{sha256}.{ext}"
+
+
+def put_raw_if_absent(storage: Storage, source: str, sha256: str, ext: str, data: bytes) -> bool:
+    """Store an original file by content. Return False, keeping the stored bytes, when the key exists (INV-8)."""
+    if hashlib.sha256(data).hexdigest() != sha256:
+        raise ValueError("sha256 does not match the raw bytes")
+    return storage.put_if_absent(raw_key(source, sha256, ext), data)
+
+
+@dataclass(frozen=True, slots=True)
+class PackageFile:
+    """One `File` entry of a manifest."""
+
+    path: str
+    message: str
+    row_count: int
+    size_bytes: int
+    sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class Package:
+    """A committed run, resolved through `_LATEST`."""
+
+    storage: Storage
+    prefix: str
+    run_id: str
+    manifest: dict[str, object]
+    manifest_sha256: str
+    files: tuple[PackageFile, ...]
+
+    def read_table(self, message_name: str) -> pa.Table:
+        """Read the Parquet file of a row message listed in the manifest."""
+        for entry in self.files:
+            if entry.message == message_name:
+                data = self.storage.read(f"{self.prefix}/{self.run_id}/{entry.path}")
+                return pq.read_table(io.BytesIO(data))
+        raise KeyError(f"{message_name} is not in run {self.run_id}")
+
+
+def _manifest_bytes(manifest: dict[str, object]) -> bytes:
+    """proto3 JSON of `rapadura.package.v1.Manifest`, built from the descriptor set (AD-30)."""
+    message_class = message_factory.GetMessageClass(message_descriptor(MANIFEST_MESSAGE))
+    message = json_format.ParseDict(manifest, message_class())
+    return (json_format.MessageToJson(message, indent=2) + "\n").encode("utf-8")
+
+
+def _parse_manifest(data: bytes) -> dict[str, object]:
+    message_class = message_factory.GetMessageClass(message_descriptor(MANIFEST_MESSAGE))
+    message = json_format.Parse(data.decode("utf-8"), message_class())
+    return json_format.MessageToDict(message, always_print_fields_with_no_presence=True)
+
+
+@dataclass
+class PackageWriter:
+    """Writes one run: `write_table` for each row message, then `commit` (AD-15)."""
+
+    storage: Storage
+    producer: str
+    dataset: str
+    producer_version: str
+    run_id: str
+    started_at: datetime
+    schema_version: int = 1
+    _files: list[PackageFile] = field(default_factory=list, init=False)
+    _committed: bool = field(default=False, init=False)
+
+    @property
+    def prefix(self) -> str:
+        return dataset_prefix(self.producer, self.dataset, self.schema_version)
+
+    @property
+    def run_prefix(self) -> str:
+        return f"{self.prefix}/{self.run_id}"
+
+    def write_table(self, message_name: str, table: pa.Table) -> PackageFile:
+        """Write `table` as the Parquet file of `message_name`; refuse any schema but `arrow_schema(message_name)`."""
+        if self._committed:
+            raise RuntimeError("the run is already committed")
+        expected = arrow_schema(message_name)
+        if not table.schema.equals(expected, check_metadata=False):
+            raise TableSchemaError(f"table schema differs from {message_name}:\n{table.schema}\nexpected:\n{expected}")
+        path = file_name_for(message_name)
+        if any(entry.path == path for entry in self._files):
+            raise ValueError(f"{path} is already written in run {self.run_id}")
+        buffer = io.BytesIO()
+        pq.write_table(table, buffer)
+        data = buffer.getvalue()
+        self.storage.write(f"{self.run_prefix}/{path}", data)
+        entry = PackageFile(
+            path=path,
+            message=message_name,
+            row_count=table.num_rows,
+            size_bytes=len(data),
+            sha256=hashlib.sha256(data).hexdigest(),
+        )
+        self._files.append(entry)
+        return entry
+
+    def commit(self, finished_at: datetime) -> Package:
+        """Write `_manifest.json`, then `_LATEST`. Nothing is visible to readers before this call."""
+        if self._committed:
+            raise RuntimeError("the run is already committed")
+        if not self._files:
+            raise RuntimeError("a run needs at least one Parquet file")
+        manifest: dict[str, object] = {
+            "runId": self.run_id,
+            "producer": self.producer,
+            "producerVersion": self.producer_version,
+            "dataset": self.dataset,
+            "schemaVersion": self.schema_version,
+            "startedAt": utc_timestamp(self.started_at),
+            "finishedAt": utc_timestamp(finished_at),
+            "files": [
+                {
+                    "path": entry.path,
+                    "message": entry.message,
+                    "rowCount": str(entry.row_count),
+                    "sizeBytes": str(entry.size_bytes),
+                    "sha256": entry.sha256,
+                }
+                for entry in self._files
+            ],
+            "inputs": [],
+        }
+        data = _manifest_bytes(manifest)
+        self.storage.write(f"{self.run_prefix}/{MANIFEST_FILE}", data)
+        self.storage.write(f"{self.prefix}/{LATEST_FILE}", self.run_id.encode("ascii"))
+        self._committed = True
+        return Package(
+            storage=self.storage,
+            prefix=self.prefix,
+            run_id=self.run_id,
+            manifest=_parse_manifest(data),
+            manifest_sha256=hashlib.sha256(data).hexdigest(),
+            files=tuple(self._files),
+        )
+
+
+def read_latest(storage: Storage, producer: str, dataset: str, schema_version: int = 1) -> Package:
+    """Resolve `_LATEST` and its manifest. Hash checks and rejection paths arrive with story 1.2 (REQ-11 to REQ-13)."""
+    prefix = dataset_prefix(producer, dataset, schema_version)
+    try:
+        run_id = storage.read(f"{prefix}/{LATEST_FILE}").decode("ascii").strip()
+    except FileNotFoundError as error:
+        raise PackageNotFoundError(f"{prefix} has no {LATEST_FILE}") from error
+    data = storage.read(f"{prefix}/{run_id}/{MANIFEST_FILE}")
+    manifest = _parse_manifest(data)
+    raw_files = manifest.get("files")
+    if not isinstance(raw_files, list):
+        raise ValueError(f"manifest of run {run_id} has no file list")
+    files = tuple(
+        PackageFile(
+            path=str(item["path"]),
+            message=str(item["message"]),
+            row_count=int(item["rowCount"]),
+            size_bytes=int(item["sizeBytes"]),
+            sha256=str(item["sha256"]),
+        )
+        for item in raw_files
+    )
+    return Package(
+        storage=storage,
+        prefix=prefix,
+        run_id=run_id,
+        manifest=manifest,
+        manifest_sha256=hashlib.sha256(data).hexdigest(),
+        files=files,
+    )
