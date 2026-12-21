@@ -28,4 +28,5 @@ Lançamento público entra entre as ondas, só depois das etapas da última linh
 | Antes da Onda 1 | Identidade visual e `ux-system` do web | Sally (`bmad-agent-ux-designer`) | INIT-06 |
 | Fim da Onda 1 | Limite de descarte dos 🟡 (OQ-6) | Autor | Gatilho de rollback |
 | Fim da Onda 2 | Data de lançamento (OQ-5) | Autor | Lançamento público |
+| Antes de tornar o repositório público (obrigatório) | Tirar do histórico do git o CPF real de um fornecedor, que entrou como exemplo de formato pelo PR #4 (INV-6). Duas saídas: publicar a partir de um repositório novo, ou reescrever a `main` e pedir ao suporte do GitHub a remoção dos commits dos PRs antigos | Autor | Repositório público |
 | Antes do lançamento público | Consulta jurídica (OQ-2), conversa com órgãos (OQ-3), medição de acesso (OQ-8) | Autor | Lançamento público |
