@@ -87,7 +87,7 @@ inputDocuments:
 ### QA Infrastructure Setup (Pre-Implementation)
 
 1. **Test Data Factories** - autor
-   - `fixtures/ceap/`: amostra pequena da CEAP real, versionada. Inclui um fornecedor com CNPJ válido, um com dígito errado, um vazio e um mascarado. Inclui também valores com vírgula decimal e milhar.
+   - `fixtures/ceap/`: amostra pequena da CEAP real, versionada. Inclui um fornecedor com CNPJ válido, um com dígito errado, um vazio e um mascarado. Inclui também os formatos reais de valor (AD-28 do E01): ponto decimal com 0 a 2 casas, negativo e vazio.
    - Fábricas de linhas proto (Python e TS) com dados sintéticos e ids únicos por teste.
    - Revisor de teste criado por `create-reviewer`, com e-mail único por worker.
    - Nenhum dado pessoal real fora do que a CEAP já publica.
@@ -241,7 +241,7 @@ Cada risco pontuado aparece em uma única linha, no nível onde a falha fica obs
 | **P1-008** | Arquivo da CEAP com coluna faltando, coluna nova ou codificação diferente gera `schema_mismatch`, código 1 e nenhum `_LATEST` novo | Integration | R-021 | 3 | Mecanismo: o parser lê o arquivo da fonte. Fronteira: arquivo, logo Integration. Consequência: Coleta com lixo. Contorno: o último pacote bom continua valendo. O canário noturno é evidência complementar. |
 | **P1-009** | Login e busca devolvem 429 depois do limite por IP (AD-22) | API | - | 2 | Os números de produção são UNKNOWN; o teste usa limites por variável. |
 | **P1-010** | Depois de um lote de decisões, o web exporta o snapshot completo `review_decisions/v1` com manifesto válido (AD-21) | Integration | - | 2 | O disparo é feito por comando, sem esperar 15 minutos. |
-| **P1-011** | Valores da CEAP viram `int64` em centavos sem perda: vírgula decimal, milhar, negativo (estorno) e zero (AD-11) | Unit | - | 5 | Função pura do núcleo da ingestão. |
+| **P1-011** | Valores da CEAP viram `int64` em centavos sem perda: `49.9`, `-3393.53` (estorno), `0` e vazio (null em campo `optional`); `1,50`, `1.234,56`, `1.505` e vazio em campo obrigatório geram `schema_mismatch` (AD-11, AD-28 do E01) | Unit | - | 5 | Função pura do núcleo da ingestão. Formato medido na fonte real em 2026-12-18. |
 | **P1-012** | O pacote `collections_ceap` lista as chaves raw e as URLs de origem; nova rodada com arquivo novo gera novo `run_id` (AD-16, E01) | Integration | - | 2 | Exigido pelo "pronto" do E01. |
 
 **Total P1:** ~30 tests
