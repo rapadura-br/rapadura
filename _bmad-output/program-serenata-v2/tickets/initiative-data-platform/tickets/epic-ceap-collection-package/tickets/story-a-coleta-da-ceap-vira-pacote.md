@@ -48,7 +48,7 @@ O job de ingestão baixa os últimos 4 anos da CEAP, guarda cada CSV no raw por 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | REQ-01, 04, 05, 08 | Fixture dos 4 anos servida por HTTP local, S3 local | Run novo com `expenses.parquet`, `source_files.parquet` (4 linhas), `_manifest.json`, `_LATEST` = run id | Teste de integração em `services/ingestion` |
-| REQ-02, 03 | Mesma chave raw gravada duas vezes com bytes diferentes | Bytes da primeira gravação, em `file://` e em S3 | P0-004 (hoje `skip`) |
+| REQ-02, 03 | Mesma chave raw gravada duas vezes com bytes diferentes | Bytes da primeira gravação, em `file://` e em S3 | P0-004, nos dois backends |
 | REQ-06 | `fixed_clock` 2026-12-18T03:00:00Z, `hex_source` fixo | `20261218T030000Z-<4 hex>` | Teste unitário |
 | REQ-07 | Pacote gravado | Manifesto lido como `Manifest`; hash e linhas de cada `File` batem | Teste de integração |
 | REQ-09 | `49.9`, `-3393.53`, `0`, `""` em `vlrGlosa` | 4990, -339353, 0, null | P1-011, teste unitário |
