@@ -66,10 +66,11 @@ _FIELD_SEPARATOR = "\x1f"
 
 
 class SchemaMismatch(ValueError):
-    """The source file is not in the format the contract was built for (R-021). Story 1.2 maps it to exit 1."""
+    """The source file is not in the format the contract was built for (R-021). The job logs `schema_mismatch`."""
 
     def __init__(self, message: str, *, column: str | None = None, line: int | None = None) -> None:
         super().__init__(message)
+        self.year: int | None = None  # set by the job, which knows the file
         self.column = column
         self.line = line
 
@@ -192,11 +193,18 @@ def _decode(data: bytes) -> str:
 def _check_header(header: Sequence[str]) -> None:
     if tuple(header) == EXPECTED_HEADER:
         return
+    missing = [column for column in EXPECTED_HEADER if column not in header]
+    if missing:
+        raise SchemaMismatch(f"CEAP header has no column {missing[0]}", column=missing[0])
+    added = [column for column in header if column not in EXPECTED_HEADER]
+    if added:
+        raise SchemaMismatch(f"CEAP header has an unexpected column {added[0]}", column=added[0])
+    # Same names, but repeated or in another order.
     for position, expected in enumerate(EXPECTED_HEADER):
         if position >= len(header) or header[position] != expected:
             raise SchemaMismatch(f"CEAP header differs at column {expected}", column=expected)
     extra = header[len(EXPECTED_HEADER)]
-    raise SchemaMismatch(f"CEAP header has an unexpected column {extra}", column=extra)
+    raise SchemaMismatch(f"CEAP header repeats column {extra}", column=extra)
 
 
 def parse_expenses(data: bytes, raw_key: str) -> ParsedExpenses:
@@ -206,6 +214,8 @@ def parse_expenses(data: bytes, raw_key: str) -> ParsedExpenses:
         header = next(reader)
     except StopIteration as error:
         raise SchemaMismatch("CEAP file is empty") from error
+    except csv.Error as error:
+        raise SchemaMismatch("CSV syntax error in the header") from error
     _check_header(header)
     # cpf and txtPassageiro stay out: hashed next to 30 published fields, they could be found by brute force.
     hashed = [position for position, column in enumerate(EXPECTED_HEADER) if column not in PERSONAL_DATA_COLUMNS]

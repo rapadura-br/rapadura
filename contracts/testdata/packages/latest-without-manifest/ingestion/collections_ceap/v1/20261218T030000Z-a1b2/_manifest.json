@@ -1,0 +1,18 @@
+{
+  "runId": "20261218T030000Z-a1b2",
+  "producer": "ingestion",
+  "producerVersion": "0.1.0",
+  "dataset": "collections_ceap",
+  "schemaVersion": 1,
+  "startedAt": "2026-12-18T03:00:00Z",
+  "finishedAt": "2026-12-18T03:05:00Z",
+  "files": [
+    {
+      "path": "source_files.parquet",
+      "message": "rapadura.collections_ceap.v1.SourceFile",
+      "rowCount": "2",
+      "sizeBytes": "3184",
+      "sha256": "7ed2ed6613a4f30b7fec1dfdb2c52e4782e2873ecdc47d7e1b425a423aee6328"
+    }
+  ]
+}

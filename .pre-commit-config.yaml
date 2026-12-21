@@ -29,8 +29,9 @@ repos:
       - id: check-toml
         exclude: *vendored
       - id: end-of-file-fixer
-        exclude: *vendored
+        # Sample packages are hashed byte for byte, and `_LATEST` has no final newline (AD-15, AD-30).
+        exclude: &byte_exact ^(\.agents/|\.claude/skills/|_bmad/|_bmad-output/|contracts/testdata/packages/[^/]+/)
       - id: trailing-whitespace
-        exclude: *vendored
+        exclude: *byte_exact
       - id: check-added-large-files
         args: [--maxkb=1024] # data never goes in git (INV-7); fixtures stay small

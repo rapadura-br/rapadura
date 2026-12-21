@@ -1,0 +1,304 @@
+"""Repeated, changed and broken sources: P1-002, P1-008, P1-012 and the new year (AD-18, AD-28, AD-30, AD-31)."""
+
+import hashlib
+import json
+import os
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+import pytest
+from rapadura_contracts.package import read_latest
+from rapadura_contracts.storage import Storage, storage_from_uri
+
+from rapadura_ingestion.__main__ import main
+from rapadura_ingestion.sources.ceap import EXPECTED_HEADER, SOURCE_FILE_MESSAGE, UTF8_BOM
+from tests.conftest import CeapSite
+
+pytestmark = [pytest.mark.integration, pytest.mark.p1, pytest.mark.usefixtures("ceap_server")]
+
+PREFIX = "ingestion/collections_ceap/v1"
+FIRST = "20261218T030000Z-aaaa"
+
+Events = list[dict[str, object]]
+Job = Callable[..., tuple[int, Events]]
+
+
+@pytest.fixture(params=["file", pytest.param("s3", marks=pytest.mark.s3)])
+def storage(request: pytest.FixtureRequest) -> Storage:
+    if request.param == "s3":
+        request.getfixturevalue("s3_storage_uri")
+        return storage_from_uri(os.environ["RAPADURA_STORAGE_URI"], request.getfixturevalue("s3_client"))
+    return storage_from_uri(os.environ["RAPADURA_STORAGE_URI"])
+
+
+@pytest.fixture
+def job(storage: Storage, capsys: pytest.CaptureFixture[str]) -> Job:
+    """Run the job at a moment; return the exit code and the logged events."""
+
+    def run(suffix: str = "bbbb", at: tuple[int, int, int] = (2026, 12, 19), **kwargs: object) -> tuple[int, Events]:
+        capsys.readouterr()
+        moment = datetime(*at, 3, tzinfo=UTC)
+        code = main(clock=lambda: moment, hex_source=lambda _size: suffix, storage=storage, **kwargs)  # type: ignore[arg-type]
+        return code, [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+
+    return run
+
+
+@pytest.fixture
+def published(job: Job) -> str:
+    """A first package, so that `_LATEST` has a value to keep."""
+    code, events = job("aaaa", at=(2026, 12, 18))
+    assert code == 0
+    assert "package_written" in _names(events)
+    assert "nothing_changed" not in _names(events)  # REQ-23
+    return FIRST
+
+
+def _names(events: Events) -> list[object]:
+    return [event["event"] for event in events]
+
+
+def _snapshot(storage: Storage, prefix: str = "") -> dict[str, bytes]:
+    return {key: storage.read(key) for key in storage.list(prefix)}
+
+
+def _years(storage: Storage) -> list[int]:
+    package = read_latest(storage, "ingestion", "collections_ceap")
+    years: list[int] = package.read_table(SOURCE_FILE_MESSAGE).column("year").to_pylist()
+    return years
+
+
+def _with_value(csv: bytes, column: str, value: str) -> bytes:
+    """Replace `column` in the first data row."""
+    lines = csv.splitlines(keepends=True)
+    ending = lines[1][len(lines[1].rstrip(b"\r\n")) :]
+    fields = lines[1].rstrip(b"\r\n").split(b";")
+    assert len(fields) == len(EXPECTED_HEADER)
+    fields[EXPECTED_HEADER.index(column)] = f'"{value}"'.encode()
+    return b"".join([lines[0], b";".join(fields) + ending, *lines[2:]])
+
+
+def _with_header(csv: bytes, old: bytes, new: bytes) -> bytes:
+    header, rest = csv.split(b"\n", 1)
+    assert old in header
+    return header.replace(old, new, 1) + b"\n" + rest
+
+
+def test_a_repeated_run_writes_nothing(published: str, storage: Storage, job: Job) -> None:
+    # The second run has its own clock and run id: a rewritten package could not go unnoticed
+    before = _snapshot(storage)
+
+    code, events = job("bbbb")
+
+    assert code == 0
+    assert "nothing_changed" in _names(events)
+    assert "package_written" not in _names(events)
+    assert _snapshot(storage) == before
+
+
+def test_a_changed_year_writes_a_new_run_and_keeps_the_old_one(
+    published: str, storage: Storage, job: Job, ceap_site: CeapSite
+) -> None:
+    before = _snapshot(storage)
+    ceap_site.publish(2026, _with_value(ceap_site.read(2026), "txtFornecedor", "OUTRO FORNECEDOR"))
+
+    code, events = job("bbbb")
+
+    assert (code, "package_written" in _names(events)) == (0, True)
+    after = _snapshot(storage)
+    latest = f"{PREFIX}/_LATEST"
+    assert after[latest] == b"20261219T030000Z-bbbb"
+    assert {key: after[key] for key in before if key != latest} == {k: v for k, v in before.items() if k != latest}
+    # Only the new 2026 file starts at the new run
+    rows = read_latest(storage, "ingestion", "collections_ceap").read_table(SOURCE_FILE_MESSAGE).to_pylist()
+    first_seen = {row["year"]: row["first_seen_run_id"] for row in rows}
+    assert first_seen == {2023: FIRST, 2024: FIRST, 2025: FIRST, 2026: "20261219T030000Z-bbbb"}
+
+
+def _latin1(csv: bytes) -> bytes:
+    """Keep the BOM, so the file fails on its encoding and not on the missing BOM."""
+    return UTF8_BOM + _with_value(csv, "txtFornecedor", "PÃO")[len(UTF8_BOM) :].decode().encode("latin-1", "replace")
+
+
+@pytest.mark.parametrize(
+    ("change", "column", "error"),
+    [
+        pytest.param(lambda csv: _with_header(csv, b'"sgUF";', b""), "sgUF", "no column", id="missing-column"),
+        pytest.param(
+            lambda csv: _with_header(csv, b'"sgUF";', b'"sgUF";"nova";'), "nova", "unexpected", id="added-column"
+        ),
+        pytest.param(lambda csv: csv.removeprefix(UTF8_BOM), None, "BOM", id="no-bom"),
+        pytest.param(_latin1, None, "not valid UTF-8", id="latin-1"),
+        *(
+            pytest.param(lambda csv, v=value: _with_value(csv, "vlrLiquido", v), "vlrLiquido", "vlrLiquido", id=name)
+            for name, value in [("comma", "1,50"), ("thousands", "1.234,56"), ("three-places", "1.505"), ("empty", "")]
+        ),
+    ],
+)
+def test_another_format_is_a_schema_mismatch(
+    published: str,
+    storage: Storage,
+    job: Job,
+    ceap_site: CeapSite,
+    change: Callable[[bytes], bytes],
+    column: str | None,
+    error: str,
+) -> None:
+    before = _snapshot(storage, PREFIX)
+    ceap_site.publish(2025, change(ceap_site.read(2025)))
+
+    code, events = job()
+
+    assert code == 1
+    last = events[-1]
+    assert (last["level"], last["event"], last["year"], last["column"]) == ("error", "schema_mismatch", 2025, column)
+    assert error in str(last["error"])
+    assert "run_failed" not in _names(events)
+    assert _snapshot(storage, PREFIX) == before
+
+
+def test_a_download_that_is_not_a_zip_names_the_year(job: Job, ceap_site: CeapSite) -> None:
+    (ceap_site.root / "Ano-2024.csv.zip").write_bytes(b"<html>maintenance</html>")
+    code, events = job()
+    assert (code, events[-1]["event"], events[-1]["year"]) == (1, "schema_mismatch", 2024)
+
+
+@pytest.mark.parametrize("year", [2024, 2026])
+def test_http_500_on_empty_storage_is_download_failed(
+    storage: Storage, job: Job, ceap_site: CeapSite, year: int
+) -> None:
+    ceap_site.failures[year] = 500
+
+    code, events = job()
+
+    assert code == 1
+    assert (events[-1]["event"], events[-1]["year"], events[-1]["status"]) == ("download_failed", year, 500)
+    assert "run_failed" not in _names(events)
+    assert storage.list(PREFIX) == []
+
+
+def test_http_500_after_a_package_keeps_it(published: str, storage: Storage, job: Job, ceap_site: CeapSite) -> None:
+    before = _snapshot(storage, PREFIX)
+    ceap_site.failures[2024] = 500
+    code, events = job()
+    assert (code, events[-1]["event"]) == (1, "download_failed")
+    assert _snapshot(storage, PREFIX) == before
+
+
+def test_a_network_failure_is_download_failed(storage: Storage, job: Job, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RAPADURA_CEAP_BASE_URL", "http://127.0.0.1:1")  # nothing listens on port 1
+    code, events = job()
+    assert (code, events[-1]["event"], events[-1]["year"]) == (1, "download_failed", 2026)
+    assert events[-1]["status"] is None
+    assert storage.list(PREFIX) == []
+
+
+def test_a_network_failure_after_a_package_keeps_it(
+    published: str, storage: Storage, job: Job, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = _snapshot(storage)
+    monkeypatch.setenv("RAPADURA_CEAP_BASE_URL", "http://127.0.0.1:1")
+    code, events = job()
+    assert (code, events[-1]["event"]) == (1, "download_failed")
+    assert _snapshot(storage) == before
+
+
+def test_damaged_raw_bytes_never_reach_a_package(
+    published: str, storage: Storage, job: Job, ceap_site: CeapSite
+) -> None:
+    # Given a new 2026 file, and a raw object of 2023 that still parses but lost its original bytes
+    good = ceap_site.read(2023)
+    key = f"rapadura-raw/ceap/{hashlib.sha256(good).hexdigest()}.csv"
+    storage.write(key, _with_value(good, "vlrLiquido", "1"))
+    ceap_site.publish(2026, _with_value(ceap_site.read(2026), "txtFornecedor", "OUTRO FORNECEDOR"))
+    before = _snapshot(storage, PREFIX)
+
+    code, events = job()
+
+    assert (code, events[-1]["event"], events[-1]["error_type"]) == (1, "run_failed", "RawIntegrityError")
+    assert key in str(events[-1]["error"])
+    assert _snapshot(storage, PREFIX) == before
+
+
+def test_a_damaged_previous_package_stops_the_run(published: str, storage: Storage, job: Job) -> None:
+    storage.write(f"{PREFIX}/{published}/expenses.parquet", b"damaged")
+    before = _snapshot(storage)
+
+    code, events = job()
+
+    assert (code, events[-1]["event"], events[-1]["error_type"]) == (1, "run_failed", "PackageIntegrityError")
+    assert _snapshot(storage) == before
+
+
+def test_an_unpublished_new_year_keeps_the_last_four_years(published: str, storage: Storage, job: Job) -> None:
+    before = _snapshot(storage)
+
+    code, events = job(at=(2027, 1, 1))
+
+    assert code == 0
+    [warning] = [event for event in events if event["event"] == "year_not_published"]
+    assert (warning["level"], warning["year"]) == ("warning", 2027)
+    assert "nothing_changed" in _names(events)
+    assert _snapshot(storage) == before
+
+
+def test_an_old_year_that_changes_in_january_is_still_collected(
+    published: str, storage: Storage, job: Job, ceap_site: CeapSite
+) -> None:
+    ceap_site.publish(2026, _with_value(ceap_site.read(2026), "txtFornecedor", "OUTRO FORNECEDOR"))
+
+    code, events = job(at=(2027, 1, 2))
+
+    assert (code, "package_written" in _names(events)) == (0, True)
+    assert _years(storage) == [2023, 2024, 2025, 2026]
+
+
+def test_the_new_year_enters_the_window_once_published(
+    published: str, storage: Storage, job: Job, ceap_site: CeapSite
+) -> None:
+    ceap_site.publish(2027, _with_value(ceap_site.read(2026), "numAno", "2027"))
+
+    code, events = job(at=(2027, 2, 1))
+
+    assert code == 0
+    assert "year_not_published" not in _names(events)
+    assert _years(storage) == [2024, 2025, 2026, 2027]
+
+    # A published year that disappears is a failure, not a new year
+    ceap_site.withdraw(2027)
+    before = _snapshot(storage)
+    code, events = job("cccc", at=(2027, 3, 1))
+    assert (code, events[-1]["event"], events[-1]["year"]) == (1, "download_failed", 2027)
+    assert _snapshot(storage) == before
+
+
+@pytest.mark.parametrize(
+    ("at", "failures", "year"),
+    [
+        pytest.param((2027, 4, 1), {}, 2027, id="missing-after-march"),
+        pytest.param((2027, 1, 1), {2027: 500}, 2027, id="server-error"),
+        pytest.param((2027, 1, 1), {2024: 404}, 2024, id="older-year"),
+        pytest.param((2027, 1, 1), {2026: 404}, 2026, id="two-years-missing"),
+    ],
+)
+def test_other_missing_files_are_not_tolerated(
+    published: str,
+    storage: Storage,
+    job: Job,
+    ceap_site: CeapSite,
+    at: tuple[int, int, int],
+    failures: dict[int, int],
+    year: int,
+) -> None:
+    before = _snapshot(storage)
+    ceap_site.failures.update(failures)
+
+    code, events = job(at=at)
+
+    assert (code, events[-1]["event"], events[-1]["year"]) == (1, "download_failed", year)
+    assert _snapshot(storage) == before
+
+
+def test_march_still_tolerates_the_missing_year(published: str, job: Job) -> None:
+    code, events = job(at=(2027, 3, 31))
+    assert (code, "year_not_published" in _names(events)) == (0, True)

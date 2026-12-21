@@ -2,7 +2,7 @@
 title: "Uma Coleta da CEAP vira pacote — desenho técnico (E01)"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.2.0
+version: 1.3.0
 status: final
 created: "2026-12-18"
 updated: "2026-12-21"
@@ -22,7 +22,7 @@ sources:
 - [Codebase grounding](#codebase-grounding) — o que o repositório e o arquivo real já fixam
 - [Story seam contracts](#story-seam-contracts) — campos do `Manifest` e do `collections_ceap`
 - [Component and state flows](#component-and-state-flows) — rodada da ingestão, caminhos de falha
-- [Invariants and decisions](#invariants-and-decisions) — AD-25 a AD-30
+- [Invariants and decisions](#invariants-and-decisions) — AD-25 a AD-31
 - [Spine impact and deferred](#spine-impact-and-deferred) — o que muda no arch-spine e no ticket
 - [Open questions](#open-questions)
 
@@ -90,7 +90,7 @@ O canônico é o `.proto` em `contracts/proto/rapadura/`; as tabelas abaixo são
 | 5 | `size_bytes` | int64 | Tamanho do CSV |
 | 6 | `row_count` | int64 | Linhas de dados (sem cabeçalho) |
 | 7 | `fetched_at` | string | UTC ISO 8601 do download |
-| 8 | `first_seen_run_id` | string | Run que gravou essa chave raw pela primeira vez |
+| 8 | `first_seen_run_id` | string | Primeiro run da sequência atual, sem interrupção, em que a chave raw aparece |
 
 `Expense` → `expenses.parquet`, uma linha por linha do CSV, colunas da fonte na ordem dela:
 
@@ -156,12 +156,13 @@ sequenceDiagram
   J->>P: read_latest (source_files do último run)
   loop cada ano dos últimos 4
     J->>C: GET Ano-<ano>.csv.zip
-    J->>J: extrai CSV, sha256, confere cabeçalho e BOM
+    J->>J: extrai CSV, sha256
     J->>R: put_raw_if_absent (If-None-Match: *)
   end
   alt conjunto de sha256 igual ao do último run
     J-->>J: log nothing_changed, exit 0
   else algum CSV novo
+    J->>R: lê um CSV por vez, confere cabeçalho e BOM, converte
     J->>P: expenses.parquet, source_files.parquet
     J->>P: _manifest.json
     J->>P: _LATEST
@@ -172,6 +173,8 @@ sequenceDiagram
 | Falha | Onde | Comportamento |
 |---|---|---|
 | Rede ou HTTP ≠ 200 | Download | Log `download_failed`, exit 1, nada gravado no pacote |
+| HTTP 404 no ano corrente, ainda não publicado | Download | Log `year_not_published`, coleta os 4 anos anteriores e segue (AD-31) |
+| `_LATEST` aponta para run sem manifesto, ou hash divergente | Leitura | Erro de integridade, exit 1, sem voltar a um run anterior |
 | Cabeçalho, BOM ou formato de valor diferente | Parse | Log `schema_mismatch` com ano e coluna, exit 1, `_LATEST` intacto (REQ-16) |
 | Chave raw já existe | `put_raw_if_absent` | Mantém os bytes; segue (REQ-03) |
 | Queda entre Parquet e `_LATEST` | Gravação | Pasta de run fica órfã; leitor continua no run anterior (REQ-12) |
@@ -215,6 +218,13 @@ Todo log é JSON por linha com `run_id` desde a partida (REQ-19); o run id nasce
 - **Prevents:** Python e TypeScript calcularem hashes diferentes do mesmo manifesto.
 - **Rule:** The producer writes `_manifest.json` once, as proto3 JSON with default field names (lowerCamelCase) and UTF-8. `manifest_sha256` is the SHA-256 of the stored bytes. A reader never hashes a re-serialized manifest.
 - **Rule:** The ingestion job decides "nothing changed" by comparing the set of CSV `sha256` values with `source_files.parquet` of the current `_LATEST` run.
+
+### AD-31 — Virada do ano
+- **Binds:** E01
+- **Prevents:** a Coleta parar todo dia em janeiro porque a Câmara ainda não publicou o arquivo do ano novo.
+- **Rule:** IF the file of the clock year answers HTTP 404, AND the clock month is January to March, AND the current `_LATEST` package has no file of that year, THEN the job logs `year_not_published` and collects the 4 years before the clock year.
+- **Rule:** Any other download failure, in any year, raises `download_failed`.
+- **Why:** o site responde 404 para ano não publicado (medido em 2026-12-21 com 2027 e 2030). O limite de março e a checagem do pacote anterior impedem que uma URL trocada ou um arquivo retirado passe em silêncio. O autor pediu o tratamento automático em 2026-12-21; o limite de março é proposta da implementação.
 
 ## Spine impact and deferred
 **arch-spine (aplicado nesta branch):**

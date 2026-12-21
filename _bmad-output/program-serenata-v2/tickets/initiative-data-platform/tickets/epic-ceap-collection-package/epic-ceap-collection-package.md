@@ -117,5 +117,8 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 - Decision (2026-12-18): o Murat trocou os casos do P1-011 pelo formato real e pela recusa da AD-28; o conflito acima está resolvido.
 - Decision (2026-12-21): a chave de registro (AD-26) deixa `cpf` e `txtPassageiro` fora do hash, para que ninguém descubra o CPF por tentativa (autor).
 - Decision (2026-12-21): a fixture da CEAP troca CPFs e nomes de pessoas físicas por valores fictícios (autor).
+- Decision (2026-12-21): na virada do ano, o job segue sozinho com os 4 anos já publicados enquanto a Câmara não publica o ano novo (AD-31, autor). É a exceção ao `download_failed` da história 2.
+- Source conflict: o test design (arquitetura) chama de `nothing_to_do` o evento que o arch-epic e o código chamam de `nothing_changed`; vale `nothing_changed`. Correção: Murat ajusta o test design.
+- Decision (2026-12-21): os pacotes de exemplo passam a ser cinco, com `latest-without-manifest/` (autor).
 - Decision (2026-12-18): três histórias em ordem 1→2→3, todas no mesmo caminho de código (`contracts/python` e `services/ingestion`): (1) a Coleta da CEAP vira pacote; (2) a Coleta resiste a falha, repetição e mudança de formato; (3) o TypeScript lê o mesmo pacote e o CI barra contrato quebrado. Escolha da Sofia, aceita pelo autor ao delegar a cadeia de agentes.
 - Decision (2026-12-18): a história 1 leva `plan_checkpoint` porque cria o contrato, a biblioteca de protocolo e o job ao mesmo tempo (Sofia).
