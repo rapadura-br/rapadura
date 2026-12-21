@@ -4,9 +4,11 @@ import threading
 import zipfile
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 
@@ -16,9 +18,42 @@ class _QuietHandler(SimpleHTTPRequestHandler):
         return
 
 
+@dataclass
+class CeapSite:
+    """The served folder: rewrite a year's CSV, withdraw it, or make it answer another HTTP status."""
+
+    root: Path
+    failures: dict[int, int] = field(default_factory=dict)
+
+    def _zip(self, year: int) -> Path:
+        return self.root / f"Ano-{year}.csv.zip"
+
+    def read(self, year: int) -> bytes:
+        with zipfile.ZipFile(self._zip(year)) as bundle:
+            return bundle.read(f"Ano-{year}.csv")
+
+    def publish(self, year: int, csv: bytes) -> None:
+        with zipfile.ZipFile(self._zip(year), "w", zipfile.ZIP_DEFLATED) as bundle:
+            bundle.writestr(f"Ano-{year}.csv", csv)
+
+    def withdraw(self, year: int) -> None:
+        self._zip(year).unlink()
+
+
 class _AnyYearHandler(_QuietHandler):
     def do_GET(self) -> None:
         self.path = "/Ano-2026.csv.zip"
+        super().do_GET()
+
+
+class _SiteHandler(_QuietHandler):
+    failures: ClassVar[dict[int, int]] = {}
+
+    def do_GET(self) -> None:
+        for year, status in self.failures.items():
+            if self.path == f"/Ano-{year}.csv.zip":
+                self.send_error(status)
+                return
         super().do_GET()
 
 
@@ -33,6 +68,14 @@ def _serve(handler: type[_QuietHandler], site: Path) -> Iterator[str]:
 
 
 @pytest.fixture
+def ceap_site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CeapSite:
+    """Handle on what `ceap_server` serves; request both."""
+    site = CeapSite(tmp_path / "site")
+    monkeypatch.setattr(_SiteHandler, "failures", site.failures)
+    return site
+
+
+@pytest.fixture
 def ceap_server(ceap_fixture_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     """Serve `Ano-<year>.csv.zip` as the Câmara does; export and return RAPADURA_CEAP_BASE_URL."""
     site = tmp_path / "site"
@@ -40,7 +83,7 @@ def ceap_server(ceap_fixture_dir: Path, tmp_path: Path, monkeypatch: pytest.Monk
     for source in ceap_fixture_dir.glob("Ano-*.csv"):
         with zipfile.ZipFile(site / f"{source.name}.zip", "w", zipfile.ZIP_DEFLATED) as bundle:
             bundle.write(source, source.name)
-    with _serve(_QuietHandler, site) as base_url:
+    with _serve(_SiteHandler, site) as base_url:
         monkeypatch.setenv("RAPADURA_CEAP_BASE_URL", base_url)
         yield base_url
 

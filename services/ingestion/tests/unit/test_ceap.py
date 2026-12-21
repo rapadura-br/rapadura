@@ -158,13 +158,30 @@ def test_deputy_cpf_and_passenger_name_are_dropped() -> None:
         (UTF8_BOM + b"\xff\xfe", "UTF-8"),
         (_csv(header=EXPECTED_HEADER[:-1]), "urlDocumento"),
         (_csv(header=(*EXPECTED_HEADER, "novaColuna")), "novaColuna"),
+        (_csv(header=(EXPECTED_HEADER[1], EXPECTED_HEADER[0], *EXPECTED_HEADER[2:])), "differs at column txNome"),
+        (_csv(header=(*EXPECTED_HEADER, "cpf")), "repeats column cpf"),
         (_csv(["only", "two"]), "2 fields"),
+        (UTF8_BOM + b'"txNomeParlamentar"x;"cpf"\n', "syntax error in the header"),
         (_csv() + b'"unterminated', "CSV syntax"),
     ],
 )
 def test_another_file_format_is_a_schema_mismatch(data: bytes, message: str) -> None:
     with pytest.raises(SchemaMismatch, match=message):
         parse_expenses(data, RAW_KEY)
+
+
+@pytest.mark.p1
+@pytest.mark.parametrize(
+    ("header", "column"),
+    [
+        (EXPECTED_HEADER[:5] + EXPECTED_HEADER[6:], EXPECTED_HEADER[5]),
+        ((*EXPECTED_HEADER[:5], "novaColuna", *EXPECTED_HEADER[5:]), "novaColuna"),
+    ],
+)
+def test_a_changed_header_names_the_missing_or_the_added_column(header: tuple[str, ...], column: str) -> None:
+    with pytest.raises(SchemaMismatch) as rejected:
+        parse_expenses(_csv(header=header), RAW_KEY)
+    assert rejected.value.column == column
 
 
 def test_a_bad_value_reports_its_line_and_column() -> None:

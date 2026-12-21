@@ -128,19 +128,6 @@ def test_net_value_total_matches_the_source(finished_run: Storage, ceap_fixture_
     assert sum(row["net_value_cents"] for row in expenses if row["year"] == year) == expected * 100
 
 
-@pytest.mark.p1
-def test_a_second_run_keeps_the_raw_files_and_their_first_run(finished_run: Storage, fixed_clock: Clock) -> None:
-    first = finished_run.read(f"{PREFIX}/_LATEST").decode()
-    raw_before = {key: finished_run.read(key) for key in finished_run.list("rapadura-raw")}
-
-    assert main(clock=fixed_clock, hex_source=lambda _size: "ffff") == 0
-
-    latest = read_latest(finished_run, "ingestion", "collections_ceap")
-    assert latest.run_id == "20261218T030000Z-ffff"
-    assert {key: finished_run.read(key) for key in finished_run.list("rapadura-raw")} == raw_before
-    assert set(latest.read_table(SOURCE_FILE_MESSAGE).column("first_seen_run_id").to_pylist()) == {first}
-
-
 @pytest.mark.p3
 def test_every_stdout_line_is_json_with_the_run_id(
     ceap_server: str, storage_uri: str, fixed_clock: Clock, capsys: pytest.CaptureFixture[str]
@@ -150,7 +137,7 @@ def test_every_stdout_line_is_json_with_the_run_id(
     events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert events[0]["event"] == "run_started"
     assert events[-1]["event"] == "run_finished"
-    assert [event["year"] for event in events if event["event"] == "raw_stored"] == YEARS
+    assert sorted(event["year"] for event in events if event["event"] == "raw_stored") == YEARS
     for event in events:
         assert {"ts", "level", "service", "run_id", "event"} <= event.keys()
         assert event["service"] == "ingestion"
@@ -166,13 +153,13 @@ def test_a_failed_run_exits_1_with_a_json_log_and_no_latest(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # Given a fifth year the server does not have
-    monkeypatch.setenv("RAPADURA_CEAP_YEARS", "5")
+    # Given a failure that is neither the download nor the file format
+    monkeypatch.setenv("RAPADURA_CEAP_YEARS", "0")
 
     assert main(clock=fixed_clock, hex_source=hex_source) == 1
 
     last = json.loads(capsys.readouterr().out.splitlines()[-1])
-    assert (last["level"], last["event"], last["error_type"]) == ("error", "run_failed", "DownloadError")
+    assert (last["level"], last["event"], last["error_type"]) == ("error", "run_failed", "ValidationError")
     assert not storage_from_uri(storage_uri).exists(f"{PREFIX}/_LATEST")
 
 

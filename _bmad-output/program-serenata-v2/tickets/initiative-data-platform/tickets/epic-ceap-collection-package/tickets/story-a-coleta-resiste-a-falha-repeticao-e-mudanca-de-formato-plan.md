@@ -1,0 +1,146 @@
+---
+title: 'A Coleta resiste a falha, repetição e mudança de formato'
+type: feature
+ticket: '2'
+created: '2026-12-21'
+status: built
+baseline_revision: 'd52b3bfd4e03315b2302f8bab090d5e8247bef4e'
+route: full
+route_source: auto
+risk: high
+review: quick
+review_source: pinned
+lenses_ran: [quick]
+review_loop_iteration: 0
+context:
+  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md
+  - _bmad-output/test-artifacts/test-design/test-design-qa.md
+  - contracts/testdata/packages/README.md
+  - fixtures/ceap/README.md
+  - docs/testing.md
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Traces:** E01-REQ-11, E01-REQ-12, E01-REQ-13, E01-REQ-14, E01-REQ-15, E01-REQ-16, E01-REQ-21, E01-REQ-23; INV-8, INV-11, INV-13
+
+**Problem:** `read_latest` trusts whatever is stored, and the job writes a package on every run and reports every failure as a generic `run_failed`.
+
+**Approach:** Verify file hashes in the reader, stop with `nothing_changed` when the CSV hashes repeat, and map the two known failures to `schema_mismatch` and `download_failed`. Commit five sample packages that both protocol libraries will read.
+
+## Boundaries & Constraints
+
+**Always:** INV-8 (raw and earlier runs keep their bytes), INV-11 (packages only through `rapadura_contracts`), INV-13 (English code). "Nothing changed" compares the set of CSV SHA-256 with `source_files.parquet` of `_LATEST` (AD-30). No PR test reaches the Câmara site (R-021).
+
+**Never:** change contract fields or the package format of story 1.1. TypeScript reader and the CI contract-break proof — story 1.3. Retries, run retention or cleanup of orphan runs. Hand edits of versions or CHANGELOG.
+
+**Merge gate:** the AD-25 evidence (two real downloads from different days) is recorded here before the merge. If a closed year changes bytes without changing content, AD-25 goes back to Winston; if edits break record keys, AD-26 does.
+
+Every "`_LATEST` unchanged" row starts from an already published package.
+
+**Decision (2026-12-21, author):** the new year is handled automatically (AD-31): while the clock year's file is not published, the job collects the `ceap_years` years before it.
+
+**Decision (2026-12-21, author):** AD-30 stays as is: a parser release alone writes no new package.
+
+**Decision (2026-12-21, author):** a fifth sample, `latest-without-manifest/`, fixes the refusal for both languages.
+
+## I/O & Edge-Case Matrix
+
+| ID | Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----|----------|--------------|---------------------------|----------------|
+| E01-REQ-11 | Run without manifest | `run-without-manifest/`: newer run folder has no manifest | `read_latest` returns the run in `_LATEST` | No error expected |
+| E01-REQ-12 | Failure before `_LATEST` | `failed-before-latest/`; also a writer whose `_LATEST` write fails | `read_latest` returns the previous run | No error expected |
+| E01-REQ-13 | Bad hash | `bad-hash/`: `_LATEST` names a run whose Parquet is readable but has another hash; an older good run exists. Also a listed file that is absent | No package returned, no fallback to the older run | `PackageIntegrityError` names run and file |
+| E01-REQ-11 | `_LATEST` names a run without manifest | `latest-without-manifest/`; an older good run exists | No package returned, no fallback | `PackageIntegrityError` names the run |
+| AD-31 | Clock year not published | Clock 2027-01-01, HTTP 404 for 2027, no 2027 in the `_LATEST` package | Warning `year_not_published` with `year`; window 2023 to 2026; the normal flow follows (`nothing_changed` or a new package), exit 0 | No error expected |
+| AD-31 | Clock year published later | Next run finds 2027 | New package with 2024 to 2027 | No error expected |
+| AD-31 | Not tolerated | 404 for an older year; 404 for a clock year already in the `_LATEST` package; 404 from April on; HTTP 500 for the clock year | `download_failed` with `year` | Exit 1, `_LATEST` unchanged |
+| E01-REQ-11/12/13 | Valid | `valid/` | Returns the run in `_LATEST` and its rows | No error expected |
+| E01-REQ-14 | Repeat | Same fixture, job run twice, second run with another clock and hex | Exit 0, log `nothing_changed`, no `package_written`, every key and byte in storage identical | No error expected |
+| E01-REQ-15 | One year changed | Second run with 2026 altered | New run id in `_LATEST`; every earlier key keeps its bytes | No error expected |
+| E01-REQ-16 | Header | Column missing / column added | `schema_mismatch` with `year` and that `column` | Exit 1, `_LATEST` unchanged |
+| E01-REQ-16 | Encoding | No BOM / BOM kept with Latin-1 bytes | `schema_mismatch` with `year` | Exit 1, `_LATEST` unchanged |
+| E01-REQ-21 | Money | `1,50`, `1.234,56`, `1.505`, empty `vlrLiquido` | `schema_mismatch` with `year` and `column` | Exit 1, `_LATEST` unchanged |
+| E01-REQ-23 | First run | Empty storage | Exit 0, package written, no `nothing_changed` log | No error expected |
+| Download | HTTP 500; connection refused | Any year, on empty storage and after a published package | `download_failed` with `year` | Exit 1, no new key under the package prefix, `_LATEST` unchanged |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `contracts/python/rapadura_contracts/package.py` -- `read_latest` parses the manifest without checks; `Package.read_table` reads the file again. Reuse `Storage`, `PackageFile`.
+- `contracts/python/rapadura_testing/pytest_plugin.py` -- `sample_packages_dir` already points to `contracts/testdata/packages/`; `fixed_clock`, `hex_source` for the generator.
+- `contracts/python/tests/integration/test_package_writer.py` -- `RecordingStorage` pattern to copy for the failing `_LATEST` write.
+- `.gitignore` -- `*.parquet` still ignores files inside `contracts/testdata/packages/`; the `!` rule re-includes only the folder.
+- `services/ingestion/src/rapadura_ingestion/job.py` -- `run` fetches, stores raw and parses year by year; `_first_seen_by_raw_key` already reads the previous `source_files`.
+- `services/ingestion/src/rapadura_ingestion/__main__.py` -- one `except Exception` -> `run_failed`, exit 1.
+- `services/ingestion/src/rapadura_ingestion/sources/ceap.py` -- `SchemaMismatch` carries `column` and `line`, not year. `_check_header` names the first shifted column, so an added middle column is reported under the wrong name.
+- `services/ingestion/src/rapadura_ingestion/fetch.py` -- `DownloadError` already covers non-200, network and cut connections, but not the HTTP status as a field; AD-31 needs it.
+- `services/ingestion/tests/integration/test_job.py` -- `test_a_second_run_keeps_the_raw_files_and_their_first_run` and `test_a_failed_run_exits_1_with_a_json_log_and_no_latest` encode story 1.1 behavior and must change.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [x] `contracts/python/rapadura_contracts/package.py` -- add `PackageIntegrityError`; `read_latest` checks the SHA-256 of every listed file and refuses a `_LATEST` whose run has no manifest; `read_table` checks the bytes it parses -- REQ-11 to REQ-13.
+- [x] `contracts/python/rapadura_testing/sample_packages.py` -- deterministic generator of the five cases through `PackageWriter`, with fictitious `SourceFile` rows -- samples stay reproducible.
+- [x] `contracts/testdata/packages/{valid,run-without-manifest,failed-before-latest,bad-hash,latest-without-manifest}/`, `expected.json`, `README.md`, `.gitignore`, `.gitattributes`, `.pre-commit-config.yaml` -- commit the samples; `expected.json` gives per case the run id and `manifest_sha256`, or the refusal; un-ignore the Parquet files; keep git and the whitespace hooks (`_LATEST` has no final newline) from changing bytes -- input of story 1.3.
+- [x] `contracts/python/tests/integration/test_package_reader.py` -- P0-001 over the committed samples and `expected.json`, plus the failing `_LATEST` write on a temporary storage.
+- [x] `services/ingestion/src/rapadura_ingestion/sources/ceap.py` -- add `year` to `SchemaMismatch`; `_check_header` names the missing column, else the added one, else the first out of order -- REQ-16.
+- [x] `services/ingestion/src/rapadura_ingestion/{job,fetch,__main__}.py` -- fetch and store every year first, keeping only metadata; compare hashes; then read each CSV back from raw, parse and write; apply AD-31 to the clock year; tag errors with the year; log `nothing_changed`, `schema_mismatch`, `download_failed` -- REQ-14 to REQ-16, REQ-21, REQ-23, AD-31.
+- [x] `services/ingestion/tests/{unit/test_ceap,integration/test_job}.py`, `tests/conftest.py` -- cover every matrix row on `file://` and S3; update the two tests above.
+- [x] `arch-epic-ceap-collection-package.md`, `epic-ceap-collection-package.md` -- AD-31 and the author's decisions; diagram: raw is stored before the header check, and CSVs are read back for the parse; `first_seen_run_id` means the first run of the current unbroken sequence -- the design matches the code.
+- [ ] This plan, Implementation Notes -- AD-25/AD-26 evidence from `data/ceap/2026-12-21/` against a download from 2026-12-22 or later.
+
+**Acceptance Criteria:**
+- E01-REQ-14: WHEN the job runs twice against the local S3 with the same source, the bucket listing shall be identical after both runs.
+- E01-REQ-16: WHEN the job logs `schema_mismatch` or `download_failed`, the job shall not also log `run_failed`.
+- `just contracts::ci` and `just ingestion::ci` shall pass with coverage at or above 80%.
+
+## Implementation Notes
+
+- **AD-25/AD-26 evidence: pending.** The site served the same files as `data/ceap/2026-12-21/` on 2026-12-21 (regenerated daily near 06:33 GMT). The second download is possible from 2026-12-22. The merge waits for it.
+- **Implemented in the main session**, without the implementation subagent, to save the author's usage limit.
+- **Full real run, 2026-12-21, local S3:** 814,604 rows, 42 s, peak memory 1.9 GB. Second run: `nothing_changed`, 4 s, 505 MB, bucket listing identical (8 objects, same ETag and date). Input for OQ-4. Run before the review patches.
+- **AD-31 limit of March** is the implementer's proposal, not yet confirmed by the author.
+
+## Plan Change Log
+
+## Review Triage Log
+
+Pass 1 (quick, 2026-12-21): high 1, medium 6, low 4, false 0, maybe-false 0.
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| Header with a CSV syntax error ends as `run_failed` | medium | patch | Confirmed: `next(reader)` was outside the `csv.Error` handler. Mapped to `SchemaMismatch`; test added. |
+| Bytes read back from raw are parsed without a hash check | high | patch | Confirmed: a damaged raw object would be published under the good hash, and `nothing_changed` would keep it. `_parse` now checks the hash; test on file and S3. |
+| Corrupt or encrypted zip ends as `run_failed` without year | medium | patch | Confirmed: only `BadZipFile` was caught. Test with a corrupt deflate stream. |
+| Damaged manifest: raw parser error, `{}` accepted, `runId` not compared | medium | patch | Confirmed. All raise `PackageIntegrityError`; five cases tested. |
+| `bad-hash` sample also differs in size and rows | medium | patch | Confirmed. The sample keeps size and row count; a test proves it. |
+| `.gitignore` negation un-ignores secrets in the samples folder | medium | patch | Confirmed. Narrowed to `*.parquet`. |
+| Connection refused after a published package untested | low | patch | Confirmed; test added. |
+| AD-25/AD-26 evidence missing | medium | merge gate | Known: needs a download from another day. Recorded above; blocks the merge. |
+| Run results not recorded | low | patch | Recorded above. |
+| Task checklist unticked | low | patch | Ticked. |
+| Event names are literals; `nothing_to_do` vs `nothing_changed` | low | patch | Confirmed in the test design. Constants in `logging.py`; the name conflict is recorded in the epic. |
+
+## Design Notes
+
+- **`_LATEST` naming a run without manifest:** the write order makes this impossible without damage, so the reader raises `PackageIntegrityError`. Falling back to another run would hide lost data. "Ignore" (REQ-11) covers the other run folders.
+- **Damaged previous package:** the job ends as `run_failed`, exit 1. Treating it as a first run would hide the damage.
+- **Fetch before parse:** an unchanged source skips the parse of about 814 thousand rows. CSVs are read back from raw one at a time, because the parse of one 232-thousand-row year already peaks near 950 MB (measured 2026-12-21 with the fixture repeated). Record the peak of a full real run for the VM choice (OQ-4).
+- **Raw before the header check:** kept from story 1.1, so a file in a new format stays available for study.
+- **New year (AD-31):** the site answers a real 404 for an unpublished year (checked 2026-12-21 for 2027 and 2030). Request the clock year first, so the window is known before the other downloads; `source_files` stays oldest first.
+- **Repair of a damaged package:** point `_LATEST` back to the last good run by hand; the next run then writes a new package if the source changed since.
+- **Known limit of AD-30:** a release that changes the parser writes no new package until the source changes.
+
+## Verification
+
+**Commands:**
+- `just services-up && RAPADURA_TEST_S3_ENDPOINT=http://localhost:7070 just contracts::ci` -- expected: green, coverage >= 80%.
+- `RAPADURA_TEST_S3_ENDPOINT=http://localhost:7070 just ingestion::ci` -- expected: green, no S3 test skipped.
+
+**Manual checks (if no CLI):**
+- Run the job twice against the local S3 and compare the bucket listings (high-risk check of the story).
+- Compare the two real downloads: hash per year, changed columns, record keys lost.
