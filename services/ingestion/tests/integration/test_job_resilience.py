@@ -11,7 +11,7 @@ from rapadura_contracts.package import read_latest
 from rapadura_contracts.storage import Storage, storage_from_uri
 
 from rapadura_ingestion.__main__ import main
-from rapadura_ingestion.sources.ceap import EXPECTED_HEADER, SOURCE_FILE_MESSAGE, UTF8_BOM
+from rapadura_ingestion.sources.ceap import EXPECTED_HEADER, EXPENSE_MESSAGE, SOURCE_FILE_MESSAGE, UTF8_BOM
 from tests.conftest import CeapSite
 
 pytestmark = [pytest.mark.integration, pytest.mark.p1, pytest.mark.usefixtures("ceap_server")]
@@ -115,6 +115,33 @@ def test_a_changed_year_writes_a_new_run_and_keeps_the_old_one(
     assert first_seen == {2023: FIRST, 2024: FIRST, 2025: FIRST, 2026: "20261219T030000Z-bbbb"}
 
 
+def test_a_reverted_file_starts_a_new_sequence(published: str, storage: Storage, job: Job, ceap_site: CeapSite) -> None:
+    # A -> B -> A: `first_seen_run_id` is the first run of the current unbroken sequence
+    original = ceap_site.read(2026)
+    ceap_site.publish(2026, _with_value(original, "txtFornecedor", "OUTRO FORNECEDOR"))
+    assert job("bbbb")[0] == 0
+    ceap_site.publish(2026, original)
+
+    code, _ = job("cccc", at=(2026, 12, 20))
+
+    assert code == 0
+    rows = read_latest(storage, "ingestion", "collections_ceap").read_table(SOURCE_FILE_MESSAGE).to_pylist()
+    first_seen = {row["year"]: row["first_seen_run_id"] for row in rows}
+    assert first_seen == {2023: FIRST, 2024: FIRST, 2025: FIRST, 2026: "20261220T030000Z-cccc"}
+
+
+def test_a_reused_run_id_keeps_the_published_run(
+    published: str, storage: Storage, job: Job, ceap_site: CeapSite
+) -> None:
+    before = _snapshot(storage, PREFIX)
+    ceap_site.publish(2026, _with_value(ceap_site.read(2026), "txtFornecedor", "OUTRO FORNECEDOR"))
+
+    code, events = job("aaaa", at=(2026, 12, 18))  # same second and same suffix as `published`
+
+    assert (code, events[-1]["event"], events[-1]["error_type"]) == (1, "run_failed", "RunExistsError")
+    assert _snapshot(storage, PREFIX) == before
+
+
 def _latin1(csv: bytes) -> bytes:
     """Keep the BOM, so the file fails on its encoding and not on the missing BOM."""
     return UTF8_BOM + _with_value(csv, "txtFornecedor", "PÃO")[len(UTF8_BOM) :].decode().encode("latin-1", "replace")
@@ -203,14 +230,16 @@ def test_a_network_failure_after_a_package_keeps_it(
     assert _snapshot(storage) == before
 
 
-def test_damaged_raw_bytes_never_reach_a_package(
-    published: str, storage: Storage, job: Job, ceap_site: CeapSite
+@pytest.mark.parametrize("source_changed", [True, False])
+def test_damaged_raw_bytes_stop_the_run(
+    published: str, storage: Storage, job: Job, ceap_site: CeapSite, source_changed: bool
 ) -> None:
-    # Given a new 2026 file, and a raw object of 2023 that still parses but lost its original bytes
+    # Given a raw object of 2023 that still parses but lost its original bytes, with or without a new 2026 file
     good = ceap_site.read(2023)
     key = f"rapadura-raw/ceap/{hashlib.sha256(good).hexdigest()}.csv"
     storage.write(key, _with_value(good, "vlrLiquido", "1"))
-    ceap_site.publish(2026, _with_value(ceap_site.read(2026), "txtFornecedor", "OUTRO FORNECEDOR"))
+    if source_changed:
+        ceap_site.publish(2026, _with_value(ceap_site.read(2026), "txtFornecedor", "OUTRO FORNECEDOR"))
     before = _snapshot(storage, PREFIX)
 
     code, events = job()
@@ -227,6 +256,23 @@ def test_a_damaged_previous_package_stops_the_run(published: str, storage: Stora
     code, events = job()
 
     assert (code, events[-1]["event"], events[-1]["error_type"]) == (1, "run_failed", "PackageIntegrityError")
+    assert _snapshot(storage) == before
+
+
+@pytest.mark.parametrize("message", [EXPENSE_MESSAGE, SOURCE_FILE_MESSAGE])
+def test_a_previous_package_without_a_required_file_stops_the_run(
+    published: str, storage: Storage, job: Job, message: str
+) -> None:
+    key = f"{PREFIX}/{published}/_manifest.json"
+    manifest = json.loads(storage.read(key))
+    manifest["files"] = [entry for entry in manifest["files"] if entry["message"] != message]
+    storage.write(key, json.dumps(manifest).encode())
+    before = _snapshot(storage)
+
+    code, events = job()
+
+    assert (code, events[-1]["event"], events[-1]["error_type"]) == (1, "run_failed", "PackageIntegrityError")
+    assert message in str(events[-1]["error"])
     assert _snapshot(storage) == before
 
 

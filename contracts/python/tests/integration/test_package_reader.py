@@ -121,7 +121,11 @@ def test_a_producer_failure_before_latest_keeps_the_previous_run(
         (b"\xff", "not a valid manifest"),
         (b"{}", "names another run"),
         (f'{{"runId": "{OLDER}"}}'.encode(), "names another run"),
-        (f'{{"runId": "{NEWER}"}}'.encode(), "lists no files"),
+        (f'{{"runId": "{NEWER}"}}'.encode(), "has producer ''"),
+        (
+            json.dumps({"runId": NEWER, "producer": PRODUCER, "dataset": DATASET, "schemaVersion": 1}).encode(),
+            "lists no files",
+        ),
     ],
 )
 def test_a_damaged_manifest_is_refused(tmp_path: Path, manifest: bytes, message: str) -> None:
@@ -130,6 +134,21 @@ def test_a_damaged_manifest_is_refused(tmp_path: Path, manifest: bytes, message:
     storage.write(f"{PREFIX}/{NEWER}/_manifest.json", manifest)
 
     with pytest.raises(PackageIntegrityError, match=message):
+        read_latest(storage, PRODUCER, DATASET)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"), [("producer", "intelligence"), ("dataset", "collections_other"), ("schemaVersion", 2)]
+)
+def test_a_manifest_of_another_dataset_is_refused(tmp_path: Path, field: str, value: object) -> None:
+    # Files and hashes stay good: only the identity tells that this is another package (AD-15, INV-11)
+    sample_packages.build(tmp_path)
+    storage = FileStorage(tmp_path / "valid")
+    key = f"{PREFIX}/{NEWER}/_manifest.json"
+    manifest = json.loads(storage.read(key))
+    storage.write(key, json.dumps(manifest | {field: value}).encode())
+
+    with pytest.raises(PackageIntegrityError, match=f"has {field} {value!r}"):
         read_latest(storage, PRODUCER, DATASET)
 
 

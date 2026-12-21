@@ -103,6 +103,7 @@ Every "`_LATEST` unchanged" row starts from an already published package.
 - **AD-25/AD-26 evidence: pending.** The site served the same files as `data/ceap/2026-12-21/` on 2026-12-21 (regenerated daily near 06:33 GMT). The second download is possible from 2026-12-22. The merge waits for it.
 - **Implemented in the main session**, without the implementation subagent, to save the author's usage limit.
 - **Full real run, 2026-12-21, local S3:** 814,604 rows, 42 s, peak memory 1.9 GB. Second run: `nothing_changed`, 4 s, 505 MB, bucket listing identical (8 objects, same ETag and date). Input for OQ-4. Run before the review patches.
+- **Full real run after the second review, 2026-12-21, `file://` storage:** 814,604 rows, 9 s, peak memory 1.75 GB. Second run: `nothing_changed`, 1 s, 705 MB (now rereads the raw files to check them), all 8 files identical.
 - **AD-31 limit of March** is the implementer's proposal, not yet confirmed by the author.
 
 ## Plan Change Log
@@ -125,6 +126,17 @@ Pass 1 (quick, 2026-12-21): high 1, medium 6, low 4, false 0, maybe-false 0.
 | Task checklist unticked | low | patch | Ticked. |
 | Event names are literals; `nothing_to_do` vs `nothing_changed` | low | patch | Confirmed in the test design. Constants in `logging.py`; the name conflict is recorded in the epic. |
 
+Pass 2 (external review of PR #15 by Codex, 2026-12-21): high 2, medium 2, low 1. All confirmed in the code.
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| Damaged raw object goes unnoticed when the source is unchanged | high | patch | Confirmed. An existing raw key is now read and checked on every run; test with and without a source change. |
+| Reader accepts a manifest of another producer, dataset or schema version | high | patch | Confirmed. `read_latest` compares the three fields; one test per field. |
+| Manifest without one of the dataset's files is accepted | medium | patch | Confirmed for `expenses.parquet`; a missing `source_files.parquet` already failed, as `KeyError`. The job, not the generic reader, requires both. |
+| Repeated run id replaces files of an earlier run | medium | patch | Confirmed. Run files are created with a conditional put; `RunExistsError` otherwise. Tested in the writer and in the job. |
+| `first_seen_run_id` comment in the proto differs from the architecture | low | patch | Comment aligned; A -> B -> A tested. |
+| AD-25/AD-26 evidence missing | medium | merge gate | Unchanged: waits for a download from 2026-12-22 or later. |
+
 ## Design Notes
 
 - **`_LATEST` naming a run without manifest:** the write order makes this impossible without damage, so the reader raises `PackageIntegrityError`. Falling back to another run would hide lost data. "Ignore" (REQ-11) covers the other run folders.
@@ -132,6 +144,7 @@ Pass 1 (quick, 2026-12-21): high 1, medium 6, low 4, false 0, maybe-false 0.
 - **Fetch before parse:** an unchanged source skips the parse of about 814 thousand rows. CSVs are read back from raw one at a time, because the parse of one 232-thousand-row year already peaks near 950 MB (measured 2026-12-21 with the fixture repeated). Record the peak of a full real run for the VM choice (OQ-4).
 - **Raw before the header check:** kept from story 1.1, so a file in a new format stays available for study.
 - **New year (AD-31):** the site answers a real 404 for an unpublished year (checked 2026-12-21 for 2027 and 2030). Request the clock year first, so the window is known before the other downloads; `source_files` stays oldest first.
+- **Repair of a damaged raw object:** delete the object by hand; the next run stores the good bytes again if the source still serves them. Otherwise restore it from a backup.
 - **Repair of a damaged package:** point `_LATEST` back to the last good run by hand; the next run then writes a new package if the source changed since.
 - **Known limit of AD-30:** a release that changes the parser writes no new package until the source changes.
 

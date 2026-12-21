@@ -47,6 +47,10 @@ class PackageIntegrityError(RuntimeError):
     """The run in `_LATEST` has no valid manifest, or a listed file is absent or has another SHA-256 (REQ-13)."""
 
 
+class RunExistsError(RuntimeError):
+    """The run id already names stored files; a producer never replaces them (REQ-15)."""
+
+
 def utc_timestamp(moment: datetime) -> str:
     """UTC ISO 8601 with `Z`, second precision: `2026-12-18T03:00:00Z`."""
     if moment.tzinfo is None:
@@ -184,7 +188,7 @@ class PackageWriter:
         buffer = io.BytesIO()
         pq.write_table(table, buffer)
         data = buffer.getvalue()
-        self.storage.write(f"{self.run_prefix}/{path}", data)
+        self._create(path, data)
         entry = PackageFile(
             path=path,
             message=message_name,
@@ -194,6 +198,10 @@ class PackageWriter:
         )
         self._files.append(entry)
         return entry
+
+    def _create(self, name: str, data: bytes) -> None:
+        if not self.storage.put_if_absent(f"{self.run_prefix}/{name}", data):
+            raise RunExistsError(f"run {self.run_id} already has {name}")
 
     def commit(self, finished_at: datetime) -> Package:
         """Write `_manifest.json`, then `_LATEST`. Nothing is visible to readers before this call."""
@@ -222,7 +230,7 @@ class PackageWriter:
             "inputs": [],
         }
         data = _manifest_bytes(manifest)
-        self.storage.write(f"{self.run_prefix}/{MANIFEST_FILE}", data)
+        self._create(MANIFEST_FILE, data)
         self.storage.write(f"{self.prefix}/{LATEST_FILE}", self.run_id.encode("ascii"))
         self._committed = True
         return Package(
@@ -256,6 +264,11 @@ def read_latest(storage: Storage, producer: str, dataset: str, schema_version: i
         raise PackageIntegrityError(f"{MANIFEST_FILE} of run {run_id} is not a valid manifest") from error
     if manifest["runId"] != run_id:
         raise PackageIntegrityError(f"{MANIFEST_FILE} of run {run_id} names another run: {manifest['runId']!r}")
+    for name, asked in (("producer", producer), ("dataset", dataset), ("schemaVersion", schema_version)):
+        if manifest[name] != asked:
+            raise PackageIntegrityError(
+                f"{MANIFEST_FILE} of run {run_id} has {name} {manifest[name]!r}, expected {asked!r}"
+            )
     raw_files = manifest["files"]
     if not isinstance(raw_files, list) or not raw_files:
         raise PackageIntegrityError(f"{MANIFEST_FILE} of run {run_id} lists no files")

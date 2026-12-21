@@ -19,6 +19,7 @@ message SourceFile {
   int64 row_count = 6;
   // UTC ISO 8601 with Z of the download.
   string fetched_at = 7;
-  // First run whose package records this raw key, carried over from the previous package. Never empty.
+  // First run of the current unbroken sequence of packages that list this raw key, carried over from the previous
+  // package. A key that leaves the packages and returns starts again at the run that brings it back. Never empty.
   string first_seen_run_id = 8;
 }
