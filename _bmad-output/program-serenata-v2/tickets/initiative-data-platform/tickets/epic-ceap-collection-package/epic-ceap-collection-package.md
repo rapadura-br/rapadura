@@ -8,11 +8,16 @@ invariants: [INV-7, INV-8, INV-9, INV-10, INV-11, INV-13]
 sources:
   - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/initiative-data-platform.md
   - _bmad-output/program-serenata-v2/prd-program-serenata-v2/prd-program-serenata-v2.md
+  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md
+  - _bmad-output/test-artifacts/test-design/test-design-qa.md
+  - _bmad-output/test-artifacts/test-design/rapadura-handoff.md
 companions:
   - _bmad-output/program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md
+  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md
+  - _bmad-output/test-artifacts/test-design/test-design-qa.md
 after: []
-refined: false
-risk: medium
+refined: true
+risk: high
 ---
 
 # Uma Coleta da CEAP vira pacote
@@ -44,25 +49,61 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 - **INV-11 — Contratos entre serviços:** Cada serviço deve trocar dados com outro serviço só por um contrato versionado.
 - **INV-13 — Código em inglês:** Todo código, identificador e mensagem de commit deve estar em inglês.
 
+## Requirements
+
+- **E01-REQ-01 — Coleta dos últimos 4 anos:** QUANDO o job de ingestão roda, o serviço de ingestão deve baixar do portal da Câmara os arquivos da CEAP dos últimos 4 anos.
+- **E01-REQ-02 — Raw por conteúdo:** O serviço de ingestão deve gravar cada arquivo original em `rapadura-raw/ceap/<sha256>.<ext>` (AD-16).
+- **E01-REQ-03 — Raw imutável:** SE a chave raw já existe, ENTÃO o serviço de ingestão deve manter os bytes originais, em `file://` e em S3 (AD-16, P0-004).
+- **E01-REQ-04 — Pacote da Coleta:** QUANDO a Coleta termina, o serviço de ingestão deve gravar o pacote `collections_ceap/v1/<run_id>/` (AD-15).
+- **E01-REQ-05 — Ordem de escrita:** O produtor deve gravar todos os Parquet, depois `_manifest.json`, depois `_LATEST` contendo só o run id (AD-15).
+- **E01-REQ-06 — Run id:** A biblioteca de protocolo deve formar o run id com o início em UTC e 4 hex, por relógio e gerador injetáveis (AD-15, B-1).
+- **E01-REQ-07 — Manifesto:** O produtor deve gravar `_manifest.json` como `rapadura.package.v1.Manifest`, com contagem de linhas e SHA-256 por arquivo (AD-15).
+- **E01-REQ-08 — Origem:** O pacote `collections_ceap` deve listar as chaves raw e as URLs de origem da Coleta (AD-16, P1-012).
+- **E01-REQ-09 — Dinheiro em centavos:** O serviço de ingestão deve converter valores da CEAP em `int64` centavos sem perda, com vírgula decimal, milhar, negativo e zero (P1-011).
+- **E01-REQ-10 — Schema do contrato:** O produtor deve gravar cada Parquet com o schema Arrow derivado do descriptor set pelo mapa de tipos fixo (AD-14, P0-003).
+- **E01-REQ-11 — Run sem manifesto:** SE uma pasta de run não tem `_manifest.json`, ENTÃO o leitor de pacote deve ignorar esse run (P0-001).
+- **E01-REQ-12 — Falha antes do `_LATEST`:** SE o produtor falha antes de gravar `_LATEST`, ENTÃO o leitor de pacote deve continuar resolvendo o run anterior (P0-001).
+- **E01-REQ-13 — Hash divergente:** SE o hash de um arquivo difere do manifesto, ENTÃO o leitor de pacote deve recusar o pacote (P0-001).
+- **E01-REQ-14 — Nada mudou:** SE nenhum arquivo da fonte mudou desde o último manifesto, ENTÃO o job deve sair com código 0 sem gravar pacote (AD-18, P1-002).
+- **E01-REQ-15 — Arquivo novo:** QUANDO um arquivo da fonte muda, o job deve gravar um run id novo sem alterar os runs anteriores (INV-8, P1-012).
+- **E01-REQ-16 — Formato mudou:** SE o arquivo da CEAP muda de colunas ou codificação, ENTÃO o job deve registrar `schema_mismatch`, sair com 1 e manter o `_LATEST` (P1-008).
+- **E01-REQ-17 — Leitura em duas linguagens:** As bibliotecas de protocolo em Python e TypeScript devem resolver o mesmo run dos mesmos pacotes de exemplo (P0-001).
+- **E01-REQ-18 — Contrato quebrado no CI:** QUANDO um PR muda `contracts/`, o CI deve rodar os workflows de todos os serviços e falhar em `buf breaking` (B-4, P1-007).
+- **E01-REQ-19 — Logs com run id:** O job de ingestão deve registrar logs JSON por linha com `run_id` (Consistency conventions).
+- **E01-REQ-20 — Imagem da ingestão:** O CI deve construir a imagem `ghcr.io/rapadura-br/ingestion:<git-sha>` a cada mudança em `services/ingestion` (AD-23, AD-24).
+
 ## Done when
 
-- O job de ingestão grava um pacote `collections/v1/<run_id>/` da CEAP com `_manifest.json` e `_LATEST` escrito por último (AD-2, AD-3).
-- Rodar o job de novo cria um novo `run_id` e não altera a Coleta já gravada (INV-8).
-- O CI roda só o workflow da pasta alterada, executa `buf breaking` e o scanner de segredos (AD-1, AD-11, INV-7).
-- O teste de contrato confirma que o Parquet gravado bate com a mensagem proto do `collections` (AD-11).
+- O job de ingestão grava um pacote `collections_ceap/v1/<run_id>/` dos últimos 4 anos da CEAP, com `_manifest.json` e `_LATEST` escrito por último (AD-15, AD-16).
+- Rodar o job de novo sem arquivo novo sai com 0 e não grava pacote; um arquivo novo gera um run id novo e não altera a Coleta já gravada (AD-18, INV-8).
+- O CI roda só o workflow da pasta alterada, executa `buf breaking` e o scanner de segredos, e um PR de prova que muda `contracts/` fica vermelho em todos os consumidores (AD-24, INV-7, B-4).
+- O teste de contrato confirma que o Parquet gravado bate com a mensagem proto do `collections_ceap` (AD-14).
+- P0-001, P0-003, P0-004 e P0-008 do test design estão verdes, e B-1, B-2 e B-4 estão resolvidos.
 
 ## Boundaries
 
 - Non-goal: regras de negócio sobre os dados; a ingestão só coleta (contrato `collections`).
 - Non-goal: CEAPS do Senado e outras fontes (INIT-02 em diante).
+- Non-goal: anos da CEAP anteriores aos últimos 4 (Parked, abaixo).
 - Touch point: `contracts/` — define o primeiro contrato; os épicos 2 e 3 acrescentam os seus.
 
 ## References
 
 - parent — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/initiative-data-platform.md
+- arch-spine — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, AD-13 a AD-16, AD-18, AD-23, AD-24
+- test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md, P0-001, P0-003, P0-004, P0-008, P1-002, P1-007, P1-008, P1-011, P1-012
+- test-handoff — _bmad-output/test-artifacts/test-design/rapadura-handoff.md, Quality Gates
 - arch-enterprise — _bmad-output/program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md
 - prd-program — _bmad-output/program-serenata-v2/prd-program-serenata-v2/prd-program-serenata-v2.md, section Rollout and integration strategy
 
 ## Notes
 
-- Waits on the INIT-01 `arch-spine` (Winston) because: layout dos serviços, agendador, Node, gerenciador de pacotes e versão do buf mudam este épico.
+- Decision (2026-12-18): a Coleta da Onda 0 baixa os últimos 4 anos da CEAP; os demais anos vêm depois (autor).
+- Assumption: "últimos 4 anos" conta o ano corrente, ou seja, 2023 a 2026 em 2026-12-18.
+- Parked: anos da CEAP anteriores aos últimos 4 (desde 2008); voltam depois da Onda 0.
+- Decision (2026-12-18): o "pronto" segue a AD-18: sem arquivo novo o job não grava pacote. Substitui o "pronto" anterior, que pedia um run id novo a cada rodada (autor).
+- Decision (2026-12-18): o projeto usa as versões estáveis mais novas: Python 3.15 (o `intelligence` fica no 3.14 até o dbt suportar o 3.15), Node 26, pnpm 12, Postgres 19, dbt-duckdb 1.12 (autor).
+- Source conflict: a Stack do arch-spine fixa Python 3.14, Postgres 18 e dbt-duckdb 1.9, e a AD-23 usa `python:3.14-slim`; o código segue a decisão acima. Correção: Winston atualiza o arch-spine.
+- Decision (2026-12-18): os campos do `collections_ceap` e do `Manifest` se fecham com o Winston (`arch-epic`) antes de fatiar as histórias (autor).
+- Waits on the E01 `arch-epic` (Winston) because: os campos do contrato mudam as histórias 1 e 3.
+- Assumption: corte proposto em três histórias, a confirmar depois do `arch-epic`: (1) a fixture da CEAP vira pacote, REQ-01 a 10, 19 e 20; (2) a Coleta resiste a falha, repetição e mudança de formato, REQ-11 a 16; (3) os consumidores enxergam o contrato, REQ-17 e 18.
