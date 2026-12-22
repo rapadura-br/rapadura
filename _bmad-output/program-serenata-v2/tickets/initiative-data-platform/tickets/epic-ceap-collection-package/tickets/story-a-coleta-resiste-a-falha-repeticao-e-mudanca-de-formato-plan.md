@@ -110,11 +110,34 @@ Every "`_LATEST` unchanged" row starts from an already published package.
   | 2026 | 139,819 -> 182,541 | 0 | 0 |
 
   - **Format:** `vlrDocumento`, `vlrGlosa` and `vlrLiquido` now always have a decimal place (`49` became `49.0`). This alone changes the AD-26 hash of every row.
-  - **Meaning:** `vlrLiquido` changed sign in every category except `PASSAGEM AÉREA - SIGEPA`: it was `vlrDocumento - vlrGlosa` and is now the negative of that. The open-data API gives the same new sign (1,335 of 1,335 matched rows, five deputies), so the change is in the source base, not only in the CSV. The AD-28 check accepts these values: a package would publish them with no error.
+  - **Meaning:** `vlrLiquido` changed sign in every category except the air tickets (`SIGEPA` and `RPA`). For most rows it was `vlrDocumento - vlrGlosa` and is now the negative of that. The open-data API gives the same new sign (1,335 of 1,335 matched rows, five deputies), so the change is in the source base, not only in the CSV. The AD-28 check accepts these values: a package would publish them with no error.
   - **Rows added:** 27,564 (2025) and 42,721 (2026) SIGEPA air tickets that the earlier files lacked. No row disappeared.
   - **Legislature:** 39 rows of 2023 now have empty `nuLegislatura` and `codLegislatura`. Today the job stops there with `schema_mismatch` and keeps `_LATEST`.
-  - **Input for the AD-26 decision:** hashing the published columns without the four money and two legislature columns loses no key; 4% to 6% of the rows of 2023 to 2025 (none in 2026) then share a hash and depend on the counter.
+  - **Input for the AD-26 decision:** superseded by the measurement over three downloads below.
   - Unknown: whether the Câmara will keep the new sign or revert it.
+- **Verificação independente de 22/12/2026, geração das 06h37 UTC.** Os quatro SHA-256 dos CSVs extraídos localmente coincidiram com os da tarefa em nuvem. A pasta local `2026-12-22` continha a geração intermediária de 21/12 às 19h58 UTC. Preservamos essa cópia e comparamos a nova geração em `data/ceap/2026-12-22-cloud/` com as duas anteriores usando `data/ceap/compare_rows.py` (arquivos locais ignorados pelo Git).
+
+  | Ano | SHA-256 do CSV de 22/12 | Linhas | Chaves AD-26 preservadas desde 21/12 às 06h33 UTC | Chaves perdidas / novas desde 21/12 às 19h58 UTC |
+  |---|---|---:|---:|---:|
+  | 2023 | `6db5b4d2c11392887dd53ec9e41932decc3be2b78d7123ed9ec310823c85737e` | 232.763 | 0 | 0 / 0 |
+  | 2024 | `d59624013f71bae136b3736eed23a9e26a1996dfeaaaa735ebca72f42c5589f8` | 232.945 | 0 | 0 / 0 |
+  | 2025 | `5e75a2dff5b7b6fd120311b54419a0a90da7299bb23488affe1ae2fca01f1876` | 236.744 | 0 | 0 / 82 |
+  | 2026 | `e3537c448e2d452bcda6c987d3d26edd0eba8e6bcfb08f9d7bb2c48616ce7020` | 184.209 | 0 | 2 / 1.670 |
+
+  - **AD-25 e AD-30.** Entre as duas últimas gerações, 2023 e 2024 preservaram todas as linhas, inclusive repetições, em ordem diferente. Os hashes mudaram. A comparação por bytes pode disparar reprocessamento sem mudança de conteúdo. Preservar o hash dos bytes para integridade e avaliar separadamente um critério de equivalência que respeite multiplicidades.
+  - **AD-26.** Para cada uma das duas linhas ausentes de 2026 há uma única candidata entre as novas que difere apenas em `numMes`. A associação é provável. A perda de chaves desde a primeira geração não mede exclusões de despesas.
+  - **AD-28 e campos obrigatórios.** Em 2023 o parser falhou em `nuLegislatura` na linha de dados 13.272 (39 vazios). Fora das categorias com SIGEPA na descrição, 656.375 linhas da geração de 22/12 têm `vlrLiquido` igual ao negativo de `vlrDocumento - vlrGlosa`, 7.125 seguem a fórmula direta e 861 não seguem nenhuma das duas (glosa vazia tratada como zero). Não aplicar inversão global. Manter o bloqueio para revisão de arquitetura.
+- **Recheck over the three downloads, 2026-12-22.** The counts above were reproduced.
+  - **Sign rule:** among rows matched one to one between the first and the last download, all 154,035 air tickets kept the sign and 658,497 other rows were negated; 252 are zero and 115 differ in another way. The 7,125 rows that now follow the direct formula are mostly RPA tickets, which did not change, and housing allowance complements, which were already inverted before.
+  - **Candidate record keys:** hash of the published columns without the legislature and money columns, plus the money columns listed here in cents. Rows that share a hash depend on the counter, and the source reorders rows, so a counter can move to another row without notice.
+
+    | Money columns in the hash | Keys lost by the source change (of 814,604) | Rows sharing a hash (of 886,661) | Keys that moved to a row with other values after a reorder |
+    |---|---:|---:|---:|
+    | None | 0 | 59,413 | 28,819 |
+    | `vlrDocumento` | 1,668 | 72 | 6 |
+    | `vlrDocumento`, `vlrGlosa` | 1,675 | 72 | 6 |
+    | All four | 660,318 | 62 | 0 |
+
 - **Implemented in the main session**, without the implementation subagent, to save the author's usage limit.
 - **Full real run, 2026-12-21, local S3:** 814,604 rows, 42 s, peak memory 1.9 GB. Second run: `nothing_changed`, 4 s, 505 MB, bucket listing identical (8 objects, same ETag and date). Input for OQ-4. Run before the review patches.
 - **Full real run after the second review, 2026-12-21, `file://` storage:** 814,604 rows, 9 s, peak memory 1.75 GB. Second run: `nothing_changed`, 1 s, 705 MB (now rereads the raw files to check them), all 8 files identical.
