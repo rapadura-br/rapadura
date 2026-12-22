@@ -191,11 +191,32 @@ describe('refusals', () => {
     );
   });
 
-  it('passes on storage errors that are not a missing key', async () => {
+  it('refuses a _LATEST whose run id is not a valid storage key, like Python', async () => {
     const storage = await MemoryStorage.fromSample('valid');
     storage.write(`${PREFIX}/_LATEST`, '../escape');
 
-    await expect(readLatest(storage, PRODUCER, DATASET)).rejects.toThrow(RangeError);
+    await expect(readLatest(storage, PRODUCER, DATASET)).rejects.toThrow('invalid storage key');
+  });
+
+  it('strips the same ASCII whitespace from _LATEST as Python str.strip', async () => {
+    const storage = await MemoryStorage.fromSample('valid');
+    storage.write(`${PREFIX}/_LATEST`, `\x1c ${NEWER}\x1f\n`);
+
+    await expect(readLatest(storage, PRODUCER, DATASET)).resolves.toHaveProperty('runId', NEWER);
+  });
+
+  it.each([
+    ['_LATEST', `${PREFIX}/_LATEST`],
+    ['the manifest', NEWER_MANIFEST],
+    ['a listed file', NEWER_PARQUET],
+  ])('passes on a storage failure reading %s unchanged', async (_name, key) => {
+    const failure = new Error('connection reset');
+    const storage = await MemoryStorage.fromSample('valid');
+    storage.failures.set(key, failure);
+
+    const error = await readLatest(storage, PRODUCER, DATASET).catch((caught: unknown) => caught);
+
+    expect(error).toBe(failure);
   });
 });
 

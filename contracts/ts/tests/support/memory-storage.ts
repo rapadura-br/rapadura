@@ -6,6 +6,8 @@ import { samplePackagesDir } from './testdata.ts';
 /** In-memory `Storage`, loaded from one sample case, so refusal tests change a copy and never the samples. */
 export class MemoryStorage implements Storage {
   readonly values = new Map<string, Uint8Array>();
+  /** Keys whose read rejects with the given error, as a storage outage would. */
+  readonly failures = new Map<string, Error>();
 
   static async fromSample(name: string): Promise<MemoryStorage> {
     const storage = new MemoryStorage();
@@ -28,7 +30,11 @@ export class MemoryStorage implements Storage {
   }
 
   async read(key: string): Promise<Uint8Array> {
-    const data = this.values.get(checkStorageKey(key));
+    const failure = this.failures.get(checkStorageKey(key));
+    if (failure !== undefined) {
+      throw failure;
+    }
+    const data = this.values.get(key);
     if (data === undefined) {
       throw new StorageKeyNotFoundError(key);
     }

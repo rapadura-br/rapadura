@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkStorageKey, FileStorage, StorageKeyNotFoundError } from '../../src/storage.ts';
@@ -18,11 +19,15 @@ describe('FileStorage', () => {
   it('reads binary files byte for byte', async () => {
     const storage = new FileStorage(join(samplePackagesDir, 'valid'));
 
-    const data = await storage.read('ingestion/collections_ceap/v1/20261219T030000Z-c3d4/source_files.parquet');
+    const run = 'ingestion/collections_ceap/v1/20261219T030000Z-c3d4';
+    const manifest = JSON.parse(await readFile(join(storage.root, run, '_manifest.json'), 'utf8')) as {
+      files: { path: string; sha256: string }[];
+    };
+    const [entry] = manifest.files;
 
-    expect(createHash('sha256').update(data).digest('hex')).toBe(
-      'e872aec771a0d65a8f9875458fa667c989acdc2bab2a469e21a77fa69630c677',
-    );
+    const data = await storage.read(`${run}/${entry?.path}`);
+
+    expect(createHash('sha256').update(data).digest('hex')).toBe(entry?.sha256);
   });
 
   it('rejects an absent key with StorageKeyNotFoundError', async () => {

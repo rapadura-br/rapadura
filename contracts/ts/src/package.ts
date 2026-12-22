@@ -11,6 +11,20 @@ export const LATEST_FILE = '_LATEST';
 
 const NAME = /^[a-z][a-z0-9_]*$/;
 
+/** What Python `str.strip()` removes from an ASCII string: tab to carriage return, 0x1c to 0x1f and space. */
+function isPythonAsciiSpace(byte: number): boolean {
+  return (byte >= 0x09 && byte <= 0x0d) || (byte >= 0x1c && byte <= 0x20);
+}
+
+/** Python `bytes.decode('ascii').strip()`; JS `trim()` would keep 0x1c to 0x1f. */
+function stripAscii(data: Uint8Array): string {
+  let start = 0;
+  let end = data.length;
+  while (start < end && isPythonAsciiSpace(data[start] ?? 0)) start += 1;
+  while (end > start && isPythonAsciiSpace(data[end - 1] ?? 0)) end -= 1;
+  return new TextDecoder().decode(data.subarray(start, end));
+}
+
 /** The dataset has no `_LATEST` yet. */
 export class PackageNotFoundError extends Error {
   override name = 'PackageNotFoundError';
@@ -43,7 +57,10 @@ function sha256Hex(data: Uint8Array): string {
   return createHash('sha256').update(data).digest('hex');
 }
 
-/** Python `repr` of a manifest value, so both libraries refuse with the same message. */
+/**
+ * Python `repr` of a manifest value, so both libraries refuse with the same message. Exact for plain values;
+ * Python switches quotes and escapes when the value holds a quote, a backslash or a control character.
+ */
 function repr(value: string | number): string {
   return typeof value === 'string' ? `'${value}'` : String(value);
 }
@@ -120,7 +137,7 @@ async function readRunId(storage: Storage, prefix: string): Promise<string> {
   if (data.some((byte) => byte > 0x7f)) {
     throw new PackageIntegrityError(`${prefix}/${LATEST_FILE} is not ASCII`);
   }
-  return new TextDecoder().decode(data).trim();
+  return stripAscii(data);
 }
 
 function parseManifest(data: Uint8Array, runId: string): Manifest {
