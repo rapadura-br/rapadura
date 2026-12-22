@@ -269,7 +269,7 @@ Todo log é JSON por linha com `run_id` desde a partida (REQ-19); o run id nasce
 - **Prevents:** a Coleta parar todo dia em janeiro porque a Câmara ainda não publicou o arquivo do ano novo.
 - **Rule:** IF the file of the clock year answers HTTP 404, AND the clock month is January to March, AND the current `_LATEST` package has no file of that year, THEN the job logs `year_not_published` and collects the 4 years before the clock year.
 - **Rule:** Any other download failure, in any year, raises `download_failed`.
-- **Why:** o site responde 404 para ano não publicado (medido em 2026-12-21 com 2027 e 2030). O limite de março e a checagem do pacote anterior impedem que uma URL trocada ou um arquivo retirado passe em silêncio. O autor pediu o tratamento automático em 2026-12-21; o limite de março é proposta da implementação.
+- **Why:** o site responde 404 para ano não publicado (medido em 2026-12-21 com 2027 e 2030). O limite de março e a checagem do pacote anterior impedem que uma URL trocada ou um arquivo retirado passe em silêncio. O autor pediu o tratamento automático em 2026-12-21 e confirmou o limite de março em 2026-12-22: Brasília fica em recesso em janeiro e o governo costuma demorar a publicar.
 
 ## Spine impact and deferred
 **arch-spine (aplicado nesta branch):**
