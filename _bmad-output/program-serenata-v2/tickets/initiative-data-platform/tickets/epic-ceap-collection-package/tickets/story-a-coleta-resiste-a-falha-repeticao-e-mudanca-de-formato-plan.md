@@ -91,7 +91,7 @@ Every "`_LATEST` unchanged" row starts from an already published package.
 - [x] `services/ingestion/src/rapadura_ingestion/{job,fetch,__main__}.py` -- fetch and store every year first, keeping only metadata; compare hashes; then read each CSV back from raw, parse and write; apply AD-31 to the clock year; tag errors with the year; log `nothing_changed`, `schema_mismatch`, `download_failed` -- REQ-14 to REQ-16, REQ-21, REQ-23, AD-31.
 - [x] `services/ingestion/tests/{unit/test_ceap,integration/test_job}.py`, `tests/conftest.py` -- cover every matrix row on `file://` and S3; update the two tests above.
 - [x] `arch-epic-ceap-collection-package.md`, `epic-ceap-collection-package.md` -- AD-31 and the author's decisions; diagram: raw is stored before the header check, and CSVs are read back for the parse; `first_seen_run_id` means the first run of the current unbroken sequence -- the design matches the code.
-- [ ] This plan, Implementation Notes -- AD-25/AD-26 evidence from `data/ceap/2026-12-21/` against a download from 2026-12-22 or later.
+- [x] This plan, Implementation Notes -- AD-25/AD-26 evidence from `data/ceap/2026-12-21/` against a download from 2026-12-22 or later.
 
 **Acceptance Criteria:**
 - E01-REQ-14: WHEN the job runs twice against the local S3 with the same source, the bucket listing shall be identical after both runs.
@@ -100,7 +100,21 @@ Every "`_LATEST` unchanged" row starts from an already published package.
 
 ## Implementation Notes
 
-- **AD-25/AD-26 evidence: pending.** The site served the same files as `data/ceap/2026-12-21/` on 2026-12-21 (regenerated daily near 06:33 GMT). The second download is possible from 2026-12-22. The merge waits for it.
+- **AD-25/AD-26 evidence, 2026-12-22: the merge gate is triggered.** Files of 2026-12-21 06:33 GMT against files regenerated on 2026-12-21 19:58 GMT (downloaded on 2026-12-22). All four years changed bytes, and no record key of AD-26 survived.
+
+  | Year | Rows | AD-26 keys kept | Rows without money and legislature columns lost |
+  |---|---|---|---|
+  | 2023 | 232,762 -> 232,763 | 0 | 0 |
+  | 2024 | 232,926 -> 232,945 | 0 | 0 |
+  | 2025 | 209,097 -> 236,662 | 0 | 0 |
+  | 2026 | 139,819 -> 182,541 | 0 | 0 |
+
+  - **Format:** `vlrDocumento`, `vlrGlosa` and `vlrLiquido` now always have a decimal place (`49` became `49.0`). This alone changes the AD-26 hash of every row.
+  - **Meaning:** `vlrLiquido` changed sign in every category except `PASSAGEM AÉREA - SIGEPA`: it was `vlrDocumento - vlrGlosa` and is now the negative of that. The open-data API gives the same new sign (1,335 of 1,335 matched rows, five deputies), so the change is in the source base, not only in the CSV. The AD-28 check accepts these values: a package would publish them with no error.
+  - **Rows added:** 27,564 (2025) and 42,721 (2026) SIGEPA air tickets that the earlier files lacked. No row disappeared.
+  - **Legislature:** 39 rows of 2023 now have empty `nuLegislatura` and `codLegislatura`. Today the job stops there with `schema_mismatch` and keeps `_LATEST`.
+  - **Input for the AD-26 decision:** hashing the published columns without the four money and two legislature columns loses no key; 4% to 6% of the rows of 2023 to 2025 (none in 2026) then share a hash and depend on the counter.
+  - Unknown: whether the Câmara will keep the new sign or revert it.
 - **Implemented in the main session**, without the implementation subagent, to save the author's usage limit.
 - **Full real run, 2026-12-21, local S3:** 814,604 rows, 42 s, peak memory 1.9 GB. Second run: `nothing_changed`, 4 s, 505 MB, bucket listing identical (8 objects, same ETag and date). Input for OQ-4. Run before the review patches.
 - **Full real run after the second review, 2026-12-21, `file://` storage:** 814,604 rows, 9 s, peak memory 1.75 GB. Second run: `nothing_changed`, 1 s, 705 MB (now rereads the raw files to check them), all 8 files identical.
@@ -135,7 +149,7 @@ Pass 2 (external review of PR #15 by Codex, 2026-12-21): high 2, medium 2, low 1
 | Manifest without one of the dataset's files is accepted | medium | patch | Confirmed for `expenses.parquet`; a missing `source_files.parquet` already failed, as `KeyError`. The job, not the generic reader, requires both. |
 | Repeated run id replaces files of an earlier run | medium | patch | Confirmed. Run files are created with a conditional put; `RunExistsError` otherwise. Tested in the writer and in the job. |
 | `first_seen_run_id` comment in the proto differs from the architecture | low | patch | Comment aligned; A -> B -> A tested. |
-| AD-25/AD-26 evidence missing | medium | merge gate | Unchanged: waits for a download from 2026-12-22 or later. |
+| AD-25/AD-26 evidence missing | medium | merge gate | Measured on 2026-12-22 (Implementation Notes): AD-25, AD-26 and AD-28 go back to Winston. |
 
 ## Design Notes
 
