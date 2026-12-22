@@ -10,9 +10,10 @@ from rapadura_contracts.package import new_run_id
 from rapadura_contracts.storage import Storage, storage_from_uri
 
 from rapadura_ingestion import job
-from rapadura_ingestion.fetch import fetch_url
-from rapadura_ingestion.logging import configure_logging, get_logger
+from rapadura_ingestion.fetch import DownloadError, fetch_url
+from rapadura_ingestion.logging import DOWNLOAD_FAILED, RUN_FAILED, SCHEMA_MISMATCH, configure_logging, get_logger
 from rapadura_ingestion.settings import Settings
+from rapadura_ingestion.sources.ceap import SchemaMismatch
 
 
 def _utc_now() -> datetime:
@@ -46,8 +47,14 @@ def main(
             fetch=fetch,
             log=log,
         )
+    except DownloadError as error:
+        log.error(DOWNLOAD_FAILED, year=error.year, status=error.status, error=str(error))
+        return 1
+    except SchemaMismatch as error:
+        log.error(SCHEMA_MISMATCH, year=error.year, column=error.column, line=error.line, error=str(error))
+        return 1
     except Exception as error:
-        log.error("run_failed", error_type=type(error).__name__, error=str(error))
+        log.error(RUN_FAILED, error_type=type(error).__name__, error=str(error))
         return 1
     log.info("run_finished")
     return 0
