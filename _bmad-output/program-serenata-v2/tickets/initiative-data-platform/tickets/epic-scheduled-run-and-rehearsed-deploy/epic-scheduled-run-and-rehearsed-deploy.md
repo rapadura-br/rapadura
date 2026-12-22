@@ -160,6 +160,12 @@ Proposta de 22/12/2026. As perguntas abertas em Notes condicionam o aceite.
 
 ## Notes
 
+- Open question (2026-12-22, conversa com o autor sobre OQ-4): opções medidas contra o pico de 2,1 GB da ingestão, que divide a VM com Postgres, web e inteligência.
+  - Notebook do autor (4 GB, sem tela): serve para o ensaio da história 4 na rede local, sem expor a casa à internet.
+  - GCP e2-micro e AWS grátis: 1 GB de RAM, não cabe. Na GCP, a saída grátis é de só 1 GB por mês.
+  - Oracle Always Free (VM ARM Ampere): a maior folga sem custo. Riscos: falta de vaga na região, recuperação de VM ociosa, e as imagens precisam de build `arm64`.
+  - Recomendação: ensaiar no notebook agora; produção na Oracle grátis; plano B uma VM paga de 4 GB (AWS, que o autor conhece, ou VPS barata). O Compose (AD-5) torna a troca barata.
+
 - Constraint (2026-12-22, do E01): o protocolo de pacote grava o `_LATEST` sem condição. Duas rodadas da mesma ingestão ao mesmo tempo podem desfazer a publicação mais nova, por exemplo na virada do ano (AD-31). O agendamento deve garantir uma rodada por vez: um timer do systemd por job, sem `Persistent` que dispare duas, e o `just run-pipeline` em sequência. Testar ao refinar este épico.
 - Resolved (2026-12-18): o `arch-spine` do INIT-01 saiu final. AD-18, AD-23 e AD-24 regem este épico.
 - Waits on OQ-4 because: o deploy ensaiado precisa do provedor escolhido. Só a S4 espera. S1 a S3 rodam local e no CI.
