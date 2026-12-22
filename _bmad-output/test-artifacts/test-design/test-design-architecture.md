@@ -223,7 +223,7 @@ Os três primeiros viram itens de esclarecimento na seção Assumptions.
 
 3. **Rotas de log verificáveis**
    - **Current problem**: logs JSON com `run_id` estão definidos, mas sem lista de eventos.
-   - **Required change**: os eventos principais (`package_written`, `nothing_to_do`, `schema_mismatch`) ficam fixos como constantes, para os testes poderem afirmar sobre eles.
+   - **Required change**: os eventos principais (`package_written`, `nothing_changed`, `schema_mismatch`) ficam fixos como constantes, para os testes poderem afirmar sobre eles.
    - **Impact if not fixed**: a observabilidade da rodada não é testável.
    - **Owner**: Autor
    - **Timeline**: E01
