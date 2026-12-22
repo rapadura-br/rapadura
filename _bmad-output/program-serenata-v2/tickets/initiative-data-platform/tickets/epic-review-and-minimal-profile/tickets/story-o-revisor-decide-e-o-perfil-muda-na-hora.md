@@ -45,7 +45,7 @@ Com Indícios sintéticos no Postgres, o revisor testa as duas decisões antes d
 | P0-006 · 01–04 | Criar revisor de teste por CLI, tentar cadastro HTTP, senha isolada, inscrição pendente, TOTP errado, sessão expirada e POST anônimo | Cadastro 404, nenhum acesso de revisão nem escrita. POST anônimo 401. Só credenciais completas e código válido autorizam | Playwright API |
 | P1-009 · 03 | Limiar de teste via RAPADURA_*, dois IPs | Excesso recebe 429 apenas no IP limitado | API com relógio controlado |
 | 05–06 | Motivo em branco, id inexistente, versão trocada, depois duas decisões motivadas válidas | Só dois eventos privados com id, versão, ação, autor, motivo e instante corretos | API e Postgres |
-| P0-011, P1-005 · 07–08 | Dois cartões pendentes. Confirmar um e descartar outro sem jobs | Ambos começam “não verificado”. GET anônimo seguinte mostra confirmação e retira o descartado conforme D3 | HTML por API |
+| P0-011, P1-005 · 07–08 | Dois cartões pendentes. Confirmar um e descartar outro sem jobs | Ambos começam “não verificado”. GET anônimo seguinte mostra um como "confirmado" e o outro como "descartado" (D3) | HTML por API |
 | P0-010, P1-006 · 09–12 | Marcadores privados, conteúdo hostil, sucesso, erro e redirecionamento | HTML inicial com evidência citada e linguagem sem culpa. Sem segredos, motivo ou revisor no HTML, JSON ou logs. CSP em todos, nonces distintos vinculados aos scripts autorizados | HTTP e inspeção dos logs |
 | Invariantes transversais | Build isolado e diff | Código em inglês, dependências abertas, contratos versionados, dados sintéticos, sem credenciais ou imports entre serviços | CI e revisão |
 
