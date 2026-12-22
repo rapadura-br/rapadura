@@ -160,6 +160,8 @@ Proposta de 22/12/2026. As perguntas abertas em Notes condicionam o aceite.
 
 ## Notes
 
+- Decision (2026-12-22, autor): OQ-4. Ensaio da história 4 no notebook do autor (4 GB), só na rede local. Produção na Oracle Cloud Always Free: VM Ampere A1 (ARM) de até 2 OCPU e 12 GB, região de São Paulo se houver vaga. Consequências: as imagens ganham build `arm64`; vigiar a recuperação de VM ociosa (se ocorrer, conta Pay As You Go com alerta de orçamento de US$ 1); credenciais da Oracle só no ambiente, nunca no repositório (INV-7). Plano B: VM paga de 4 GB na AWS.
+
 - Open question (2026-12-22, conversa com o autor sobre OQ-4): opções medidas contra o pico de 2,1 GB da ingestão, que divide a VM com Postgres, web e inteligência.
   - Notebook do autor (4 GB, sem tela): serve para o ensaio da história 4 na rede local, sem expor a casa à internet.
   - GCP e2-micro e AWS grátis: 1 GB de RAM, não cabe. Na GCP, a saída grátis é de só 1 GB por mês.
