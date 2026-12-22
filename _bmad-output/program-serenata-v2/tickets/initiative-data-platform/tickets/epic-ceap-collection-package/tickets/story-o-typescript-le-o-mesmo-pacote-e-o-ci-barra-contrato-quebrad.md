@@ -35,7 +35,9 @@ O web e os testes em TypeScript leem pacote pela mesma regra do Python: os dois 
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| REQ-17 | Os quatro casos de `contracts/testdata/packages/` | Mesmo run id resolvido ou a mesma recusa em Python e TypeScript | P0-001 (TS, Vitest) |
+| REQ-17 | Todos os casos de `contracts/testdata/packages/expected.json` (hoje, cinco) | Mesmo run id resolvido ou a mesma recusa em Python e TypeScript | P0-001 (TS, Vitest) |
+| REQ-17 | Cópias temporárias de `valid/` com um campo por vez divergente (`runId`, `producer`, `dataset`, `schemaVersion`), manifesto inválido, lista vazia ou Parquet ausente | Erro de integridade sem voltar ao run anterior | Vitest, sem modificar as amostras compartilhadas |
+| REQ-17 | Dataset sem `_LATEST` e caso `latest-without-manifest/` | Distinguir ausência de publicação de erro de integridade | Vitest |
 | REQ-17 | Manifesto de `valid/` | `manifest_sha256` igual nas duas linguagens | Teste em Vitest e pytest |
 | REQ-18 | PR de prova que remove um campo do `Expense` | `buf breaking` vermelho; workflows de ingestion, intelligence e web disparados | P1-007, CI |
 | P0-008 | Segredo falso num commit de prova | gitleaks barra em pre-commit e no CI | P0-008 |
@@ -52,4 +54,5 @@ Verify: o PR de prova aparece vermelho no GitHub com os quatro workflows listado
 
 ## Notes
 
-- `hitl`: o autor abre o PR de prova no GitHub, confere os workflows vermelhos e fecha o PR sem merge.
+- `readLatest` também recusa manifesto cujo `runId`, `producer`, `dataset` ou `schemaVersion` difere do pedido, como o `read_latest`. Os pacotes de exemplo não cobrem esses casos: teste à parte.
+- `hitl`: o autor abre o PR de prova no GitHub, confere a execução dos três serviços e a falha específica de `buf breaking` em `contracts` e fecha o PR sem merge.
