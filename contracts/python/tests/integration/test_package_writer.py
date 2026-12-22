@@ -59,6 +59,7 @@ def _source_files(rows: int) -> pa.Table:
                 "row_count": 7,
                 "fetched_at": "2026-12-18T03:00:00Z",
                 "first_seen_run_id": "20261218T030000Z-a1b2",
+                "content_sha256": "0" * 64,
             }
             for i in range(rows)
         ],

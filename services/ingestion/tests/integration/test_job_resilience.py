@@ -1,18 +1,20 @@
 """Repeated, changed and broken sources: P1-002, P1-008, P1-012 and the new year (AD-18, AD-28, AD-30, AD-31)."""
 
 import hashlib
+import io
 import json
 import os
 from collections.abc import Callable
 from datetime import UTC, datetime
 
+import pyarrow.parquet as pq
 import pytest
 from rapadura_contracts.package import read_latest
 from rapadura_contracts.storage import Storage, storage_from_uri
 
 from rapadura_ingestion.__main__ import main
 from rapadura_ingestion.sources.ceap import EXPECTED_HEADER, EXPENSE_MESSAGE, SOURCE_FILE_MESSAGE, UTF8_BOM
-from tests.conftest import CeapSite
+from tests.conftest import CeapSite, in_year
 
 pytestmark = [pytest.mark.integration, pytest.mark.p1, pytest.mark.usefixtures("ceap_server")]
 
@@ -96,6 +98,70 @@ def test_a_repeated_run_writes_nothing(published: str, storage: Storage, job: Jo
     assert _snapshot(storage) == before
 
 
+def _reordered(csv: bytes) -> bytes:
+    header, *rows = csv.splitlines(keepends=True)
+    assert len(set(rows)) > 1
+    return b"".join([header, *reversed(rows)])
+
+
+def test_reordered_rows_are_not_a_change(published: str, storage: Storage, job: Job, ceap_site: CeapSite) -> None:
+    # On 2026-12-22 the source served 2023 and 2024 with the same rows in another order (AD-25, AD-30)
+    before = _snapshot(storage)
+    for year in (2023, 2024):
+        ceap_site.publish(year, _reordered(ceap_site.read(year)))
+
+    code, events = job()
+
+    assert (code, "nothing_changed" in _names(events)) == (0, True)
+    assert [event["year"] for event in events if event["event"] == "raw_reused"] == [2026, 2023, 2024, 2025]
+    assert _snapshot(storage) == before
+
+
+def test_a_reordered_year_keeps_its_stored_file_when_another_year_changes(
+    published: str, storage: Storage, job: Job, ceap_site: CeapSite
+) -> None:
+    def rows_of_2024() -> list[dict[str, object]]:
+        table = read_latest(storage, "ingestion", "collections_ceap").read_table(EXPENSE_MESSAGE)
+        return [row for row in table.to_pylist() if row["year"] == 2024]
+
+    def origin_of_2024() -> dict[str, object]:
+        table = read_latest(storage, "ingestion", "collections_ceap").read_table(SOURCE_FILE_MESSAGE)
+        [row] = [row for row in table.to_pylist() if row["year"] == 2024]
+        return row
+
+    rows, origin, raw = rows_of_2024(), origin_of_2024(), storage.list("rapadura-raw")
+    ceap_site.publish(2024, _reordered(ceap_site.read(2024)))
+    ceap_site.publish(2026, _with_value(ceap_site.read(2026), "txtFornecedor", "OUTRO FORNECEDOR"))
+
+    code, events = job()
+
+    # Then `source_line` still points into the stored file, which was not stored again in its new order
+    assert (code, "package_written" in _names(events)) == (0, True)
+    assert rows_of_2024() == rows
+    assert origin_of_2024() == {**origin, "fetched_at": "2026-12-19T03:00:00Z"}
+    assert len(storage.list("rapadura-raw")) == len(raw) + 1
+
+
+def test_a_package_without_content_hash_is_rewritten(published: str, storage: Storage, job: Job) -> None:
+    # Given a package written before AD-30: its source_files has no content_sha256
+    run = f"{PREFIX}/{published}"
+    old = pq.read_table(io.BytesIO(storage.read(f"{run}/source_files.parquet"))).drop_columns(["content_sha256"])
+    buffer = io.BytesIO()
+    pq.write_table(old, buffer)
+    manifest = json.loads(storage.read(f"{run}/_manifest.json"))
+    [entry] = [entry for entry in manifest["files"] if entry["path"] == "source_files.parquet"]
+    entry |= {"sha256": hashlib.sha256(buffer.getvalue()).hexdigest(), "sizeBytes": str(len(buffer.getvalue()))}
+    storage.write(f"{run}/source_files.parquet", buffer.getvalue())
+    storage.write(f"{run}/_manifest.json", json.dumps(manifest).encode())
+
+    code, events = job()
+
+    assert (code, "package_written" in _names(events)) == (0, True)
+    rows = read_latest(storage, "ingestion", "collections_ceap").read_table(SOURCE_FILE_MESSAGE)
+    assert None not in rows.column("content_sha256").to_pylist()
+    assert set(rows.column("first_seen_run_id").to_pylist()) == {FIRST}
+
+
 def test_a_changed_year_writes_a_new_run_and_keeps_the_old_one(
     published: str, storage: Storage, job: Job, ceap_site: CeapSite
 ) -> None:
@@ -172,7 +238,8 @@ def test_another_format_is_a_schema_mismatch(
     error: str,
 ) -> None:
     before = _snapshot(storage, PREFIX)
-    ceap_site.publish(2025, change(ceap_site.read(2025)))
+    changed = change(ceap_site.read(2025))
+    ceap_site.publish(2025, changed)
 
     code, events = job()
 
@@ -182,6 +249,8 @@ def test_another_format_is_a_schema_mismatch(
     assert error in str(last["error"])
     assert "run_failed" not in _names(events)
     assert _snapshot(storage, PREFIX) == before
+    # The file in the new format is kept for study (AD-25)
+    assert storage.read(f"rapadura-raw/ceap/{hashlib.sha256(changed).hexdigest()}.csv") == changed
 
 
 def test_a_download_that_is_not_a_zip_names_the_year(job: Job, ceap_site: CeapSite) -> None:
@@ -302,7 +371,7 @@ def test_an_old_year_that_changes_in_january_is_still_collected(
 def test_the_new_year_enters_the_window_once_published(
     published: str, storage: Storage, job: Job, ceap_site: CeapSite
 ) -> None:
-    ceap_site.publish(2027, _with_value(ceap_site.read(2026), "numAno", "2027"))
+    ceap_site.publish(2027, in_year(ceap_site.read(2026), 2027))
 
     code, events = job(at=(2027, 2, 1))
 

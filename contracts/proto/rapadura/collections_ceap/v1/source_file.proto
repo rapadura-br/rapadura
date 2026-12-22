@@ -11,15 +11,17 @@ message SourceFile {
   string source_url = 2;
   // rapadura-raw/ceap/<sha256>.csv
   string raw_key = 3;
-  // Lowercase hex SHA-256 of the extracted CSV.
+  // Lowercase hex SHA-256 of the CSV stored at raw_key.
   string sha256 = 4;
-  // Size of the extracted CSV in bytes.
+  // Size in bytes of the CSV stored at raw_key.
   int64 size_bytes = 5;
   // Data rows, header excluded.
   int64 row_count = 6;
-  // UTC ISO 8601 with Z of the download.
+  // UTC ISO 8601 with Z of this run's download, also when raw_key comes from an earlier run (AD-25).
   string fetched_at = 7;
   // First run of the current unbroken sequence of packages that list this raw key, carried over from the previous
   // package. A key that leaves the packages and returns starts again at the run that brings it back. Never empty.
   string first_seen_run_id = 8;
+  // Lowercase hex SHA-256 of the CSV content, equal for the same rows in another order (AD-30).
+  string content_sha256 = 9;
 }

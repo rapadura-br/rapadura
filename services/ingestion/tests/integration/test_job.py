@@ -20,7 +20,7 @@ from rapadura_contracts.schema import arrow_schema
 from rapadura_contracts.storage import Storage, storage_from_uri
 
 from rapadura_ingestion.__main__ import main
-from rapadura_ingestion.sources.ceap import EXPENSE_MESSAGE, SOURCE_FILE_MESSAGE
+from rapadura_ingestion.sources.ceap import EXPENSE_MESSAGE, SOURCE_FILE_MESSAGE, content_sha256
 
 pytestmark = pytest.mark.integration
 
@@ -116,6 +116,7 @@ def test_source_files_list_every_origin_and_raw_keeps_the_csv(
             "row_count": len(_source_rows(ceap_fixture_dir, row["year"])),
             "fetched_at": "2026-12-18T03:00:00Z",
             "first_seen_run_id": package.run_id,
+            "content_sha256": content_sha256(original),
         }
         assert finished_run.read(row["raw_key"]) == original
 
