@@ -107,6 +107,18 @@ class PackageFile:
     sha256: str
 
 
+def _schema_fits(actual: pa.Schema, expected: pa.Schema) -> bool:
+    """Additive compatibility (AD-14): same types where both have a field; a field only one side has is nullable."""
+    for column in actual:
+        index = expected.get_field_index(column.name)
+        if index == -1:
+            if not column.nullable:
+                return False
+        elif expected.field(index).type != column.type:
+            return False
+    return all(column.nullable or actual.get_field_index(column.name) != -1 for column in expected)
+
+
 @dataclass(frozen=True, slots=True)
 class Package:
     """A committed run, resolved through `_LATEST`."""
@@ -125,10 +137,27 @@ class Package:
                 return pq.read_table(io.BytesIO(self._verified_bytes(entry)))
         raise KeyError(f"{message_name} is not in run {self.run_id}")
 
-    def verify(self) -> None:
-        """Raise `PackageIntegrityError` unless every listed file matches its manifest hash."""
+    def verify(self, *, required_messages: tuple[str, ...] = ()) -> None:
+        """Check all listed files for integrity and required messages against the current descriptor."""
+        messages = {entry.message for entry in self.files}
+        missing = set(required_messages) - messages
+        if missing:
+            raise PackageIntegrityError(f"run {self.run_id} lacks required messages: {sorted(missing)}")
+        if len(messages) != len(self.files) or len({entry.path for entry in self.files}) != len(self.files):
+            raise PackageIntegrityError(f"run {self.run_id} repeats a file path or message")
         for entry in self.files:
-            self._verified_bytes(entry)
+            if entry.path != file_name_for(entry.message):
+                raise PackageIntegrityError(f"invalid file path for {entry.message} in run {self.run_id}")
+            data = self._verified_bytes(entry)
+            try:
+                metadata = pq.read_metadata(io.BytesIO(data))
+                expected = arrow_schema(entry.message) if entry.message in required_messages else None
+            except (KeyError, pa.ArrowInvalid, OSError) as error:
+                raise PackageIntegrityError(f"invalid Parquet or message in run {self.run_id}") from error
+            if expected is not None and not _schema_fits(metadata.schema.to_arrow_schema(), expected):
+                raise PackageIntegrityError(f"schema of {entry.path} differs from {entry.message}")
+            if len(data) != entry.size_bytes or metadata.num_rows != entry.row_count:
+                raise PackageIntegrityError(f"size or row count of {entry.path} differs from the manifest")
 
     def _verified_bytes(self, entry: PackageFile) -> bytes:
         try:
@@ -252,7 +281,9 @@ class PackageWriter:
         )
 
 
-def read_latest(storage: Storage, producer: str, dataset: str, schema_version: int = 1) -> Package:
+def read_latest(
+    storage: Storage, producer: str, dataset: str, schema_version: int = 1, *, required_messages: tuple[str, ...] = ()
+) -> Package:
     """Resolve the run in `_LATEST` and check every file it lists (AD-15, REQ-11 to REQ-13).
 
     Other run folders, with or without a manifest, are never looked at. A damaged run raises
@@ -299,5 +330,5 @@ def read_latest(storage: Storage, producer: str, dataset: str, schema_version: i
         manifest_sha256=hashlib.sha256(data).hexdigest(),
         files=files,
     )
-    package.verify()
+    package.verify(required_messages=required_messages)
     return package

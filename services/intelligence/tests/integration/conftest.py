@@ -1,25 +1,28 @@
 """A synthetic v1 collection, built entirely through the versioned contracts."""
 
+import os
+import shutil
 from collections.abc import Callable
 from datetime import datetime
+from pathlib import Path
 
 import pyarrow as pa
 import pytest
 from rapadura_contracts.package import Package, PackageWriter, new_run_id, raw_key, utc_timestamp
 from rapadura_contracts.schema import arrow_schema
-from rapadura_contracts.storage import storage_from_uri
+from rapadura_contracts.storage import Storage, storage_from_uri
+
+from rapadura_intelligence import build, job
 
 EXPENSE = "rapadura.collections_ceap.v1.Expense"
 SOURCE = "rapadura.collections_ceap.v1.SourceFile"
 
 
 @pytest.fixture
-def collection(
-    storage_uri: str, fixed_clock: Callable[[], datetime], hex_source: Callable[[int], str]
-) -> Callable[[str], Package]:
+def collection(fixed_clock: Callable[[], datetime], hex_source: Callable[[int], str]) -> Callable[[str], Package]:
     def create(document: str) -> Package:
         writer = PackageWriter(
-            storage_from_uri(storage_uri),
+            storage_from_uri(os.environ["RAPADURA_STORAGE_URI"]),
             "ingestion",
             "collections_ceap",
             "0.1.0",
@@ -62,3 +65,31 @@ def collection(
         return writer.commit(fixed_clock())
 
     return create
+
+
+@pytest.fixture
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    project = tmp_path / "dbt"
+    for folder in ("models", "macros", "tests"):
+        shutil.copytree(build.PROJECT / folder, project / folder)
+    for file in ("dbt_project.yml", "profiles.yml"):
+        shutil.copyfile(build.PROJECT / file, project / file)
+    monkeypatch.setattr(build, "PROJECT", project)
+    return project
+
+
+@pytest.fixture(params=["file", pytest.param("s3", marks=pytest.mark.s3)])
+def store(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> Storage:
+    """Use the same isolated root in the test, the job and the recovery subprocess."""
+    if request.param == "s3":
+        request.getfixturevalue("s3_storage_uri")
+        monkeypatch.setenv("AWS_ENDPOINT_URL_S3", os.environ["RAPADURA_TEST_S3_ENDPOINT"])
+        monkeypatch.setenv("AWS_ACCESS_KEY_ID", os.environ.get("RAPADURA_TEST_S3_ACCESS_KEY", "rapadura-test"))
+        monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", os.environ.get("RAPADURA_TEST_S3_SECRET_KEY", "rapadura-test-only"))
+        monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    return storage_from_uri(os.environ["RAPADURA_STORAGE_URI"])
+
+
+@pytest.fixture
+def run_job(fixed_clock: Callable[[], datetime], hex_source: Callable[[int], str]) -> Callable[[], int]:
+    return lambda: job.main(clock=fixed_clock, hex_source=hex_source)

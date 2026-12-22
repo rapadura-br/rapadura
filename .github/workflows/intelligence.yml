@@ -29,6 +29,6 @@ jobs:
     uses: ./.github/workflows/_python-service.yml
     with:
       project: services/intelligence
-      needs-s3: false
+      needs-s3: true
       needs-descriptor-set: true
       image: "intelligence"
