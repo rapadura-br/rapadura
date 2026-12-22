@@ -3,7 +3,7 @@ title: 'A Coleta da CEAP vira pacote'
 type: feature
 ticket: '1'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: 'b39c28facc677bbf5d15c7e7f56b7be06e625103'
 route: full
 route_source: auto
