@@ -218,3 +218,33 @@ def test_injected_candidates_do_not_reach_either_parquet(
     [finding] = findings
     assert finding[6] == "DIRECT_ID"
     assert len(finding[5]) == 1
+
+
+@pytest.mark.p1
+def test_a_failing_build_publishes_nothing_and_logs_no_row(
+    tmp_path: Path,
+    collection: Callable[[str], Package],
+    fixed_clock: Callable[[], datetime],
+    hex_source: Callable[[int], str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    document = "00000000190"
+    collection(document)
+    # A data test that fails and returns the supplier document as its failing row.
+    project = tmp_path / "dbt"
+    shutil.copytree(build.PROJECT, project, ignore=shutil.ignore_patterns("target", "logs"))
+    (project / "tests/leaks_document.sql").write_text("select supplier_document from {{ ref('int_ceap_expenses') }}")
+    monkeypatch.setattr(build, "PROJECT", project)
+
+    assert job.main(clock=fixed_clock, hex_source=hex_source) == 1
+
+    logs = capsys.readouterr()
+    assert not logs.err
+    assert document not in logs.out
+    events = [json.loads(line) for line in logs.out.splitlines()]
+    assert [(event["event"], event.get("stage")) for event in events] == [
+        ("run_started", None),
+        ("run_failed", "build"),
+    ]
+    assert not list((tmp_path / "storage").glob("intelligence/**/_LATEST"))

@@ -99,6 +99,16 @@ deferred: []
 
 Pass 1 (2026-12-22): the Codex thorough review stopped at its usage limit before any finding. Claude (Amelia) read the diff instead: publication proto, PackageWriter inputs, job, dbt rule, id macro and data tests. No blocking finding. Notes for later stories: the data test requires `needs_rereview = false`, which S4 must relax once decisions exist; documents with all digits equal pass the check digits and give no Indício (a false negative, accepted for LOW in v1).
 
+Pass 2 (2026-12-22, Claude code-reviewer subagent): no high or medium finding; the check digits matched a Python reference on 20,000 documents.
+
+| Finding | Route | Evidence |
+|---|---|---|
+| Alphanumeric CNPJ (issued since July 2026) never enters the Rule | defer | Treated as inconclusive, which REQ-08 allows. A later Rule version adds it |
+| CPF with all digits equal passes the check digits | defer | False negative, accepted for LOW in v1 |
+| `|` and `,` separators in the Indício id are not escaped | defer | Keys are `ceap:<hex>:<n>` and ids `camara:<n>`, so no collision today; changing the macro needs new AD-19 vectors |
+| Two decisions for one Indício would duplicate it | patch | `max(rule_version)` per `indicio_id` before the join |
+| No test for a failure in the dbt stage | patch | New test: a failing data test returns the document; exit 1, stage `build`, no `_LATEST`, no document in the logs |
+
 ## Design Notes
 
 Usar somente os campos da decisão de 22/12 no [ticket](story-uma-despesa-sintetica-vira-indicio-rastreavel.md). A regra ceap_invalid_supplier_document declara os três metadados em meta. A macro ordena por bytes sem deduplicar e calcula SHA-256 minúsculo de rule_id|politician_id|chaves separadas por vírgula. Reutilizar o escritor para preservar a ordem Parquets, manifesto, ponteiro. O hash da entrada vem dos bytes lidos. Isolar logs e artefatos dbt por rodada.
