@@ -138,6 +138,8 @@ Every "`_LATEST` unchanged" row starts from an already published package.
     | `vlrDocumento`, `vlrGlosa` | 1,675 | 72 | 6 |
     | All four | 660,318 | 62 | 0 |
 
+- **Architecture proposal, 2026-12-22 (arch-epic 1.4.0-draft).** AD-25, AD-26, AD-28, AD-29 and AD-30 are rewritten and wait for the author. The key moved from 25 to 11 columns after more measurements: 0 keys lost between the last two downloads, 1,668 since the first. Codex reviewed the text read-only, reproduced the numbers and raised ten points; all are in the text. No code changed.
+
 - **Implemented in the main session**, without the implementation subagent, to save the author's usage limit.
 - **Full real run, 2026-12-21, local S3:** 814,604 rows, 42 s, peak memory 1.9 GB. Second run: `nothing_changed`, 4 s, 505 MB, bucket listing identical (8 objects, same ETag and date). Input for OQ-4. Run before the review patches.
 - **Full real run after the second review, 2026-12-21, `file://` storage:** 814,604 rows, 9 s, peak memory 1.75 GB. Second run: `nothing_changed`, 1 s, 705 MB (now rereads the raw files to check them), all 8 files identical.
