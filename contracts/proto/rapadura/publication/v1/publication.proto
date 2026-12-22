@@ -1,0 +1,40 @@
+// Minimal publication for the first CEAP rule (AD-17).
+syntax = "proto3";
+
+package rapadura.publication.v1;
+
+message Politician {
+  string politician_id = 1;
+}
+
+message Evidence {
+  string dataset = 1;
+  string raw_key = 2;
+  string record_key = 3;
+}
+
+// Arrow stores the exact value names specified by the publication contract.
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  // buf:lint:ignore ENUM_VALUE_PREFIX
+  LOW = 1;
+}
+
+enum MatchBasis {
+  MATCH_BASIS_UNSPECIFIED = 0;
+  // buf:lint:ignore ENUM_VALUE_PREFIX
+  DIRECT_ID = 1;
+  // buf:lint:ignore ENUM_VALUE_PREFIX
+  SURNAME_ONLY = 2;
+}
+
+message Indicio {
+  string id = 1;
+  string politician_id = 2;
+  string rule_id = 3;
+  int32 rule_version = 4;
+  Severity severity = 5;
+  repeated Evidence evidence = 6;
+  MatchBasis match_basis = 7;
+  bool needs_rereview = 8;
+}
