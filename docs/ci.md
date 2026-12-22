@@ -16,7 +16,15 @@ Pipelines no GitHub Actions. Cada workflow chama os mesmos `just … ci` que rod
 
 `_python-service.yml` e `_node-package.yml` são workflows reutilizáveis (`workflow_call`). Os inputs são dados, nunca comandos.
 
-**B-4 / R-013:** `contracts/**` está no filtro de caminho de **todos** os consumidores. Mudou um contrato, todos os serviços rodam. O PR de prova do P1-007 (quebrar um campo e ver os consumidores ficarem vermelhos) é a primeira história do E01.
+**B-4 / R-013:** `contracts/**` está no filtro de caminho de **todos** os consumidores. Mudou um contrato, todos os serviços rodam. O PR de prova do P1-007 (quebrar um campo e ver os consumidores ficarem vermelhos) é da história 1.3 do E01, aberto pelo autor.
+
+**P0-001:** o job `ts` do `contracts.yml` roda o leitor TypeScript (`readLatest`, em `contracts/ts`) contra os mesmos pacotes-exemplo e o mesmo `contracts/testdata/packages/expected.json` do pytest. Se Python e TypeScript resolverem runs diferentes, ou um deles aceitar o que o outro recusa, o CI fica vermelho. O `just ci` de `contracts/ts` gera `contracts/gen/ts` antes do tsc e do Vitest, porque esse job não tem passo de codegen próprio.
+
+Roteiro do PR de prova:
+
+1. Numa branch a partir de `main`, apague um campo de `contracts/proto` (por exemplo `producer_version` do `Manifest`) e rode `just contracts::proto-breaking`: tem que sair com código diferente de 0.
+2. Abra o PR só com essa mudança e confira que `contracts`, `ingestion`, `intelligence` e `web` disparam, e que `contracts / proto` fica vermelho no `buf breaking`.
+3. Feche o PR sem merge e registre os links das execuções na história.
 
 ## Gates
 

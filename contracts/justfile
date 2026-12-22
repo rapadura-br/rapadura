@@ -13,8 +13,9 @@ has_proto := `find proto -name '*.proto' -print -quit 2>/dev/null`
 setup:
     just python::setup
 
+# gen/ts/package.json marks the generated TypeScript as ES modules: it sits outside the contracts/ts package.
 gen:
-    {{ if has_proto == "" { "echo 'gen: no .proto files yet (E01 adds the first contract)'" } else { "mkdir -p gen && " + buf + " build -o gen/rapadura.binpb && " + buf + " generate" } }}
+    {{ if has_proto == "" { "echo 'gen: no .proto files yet (E01 adds the first contract)'" } else { "mkdir -p gen && " + buf + " build -o gen/rapadura.binpb && " + buf + " generate && echo '{ \"type\": \"module\" }' > gen/ts/package.json" } }}
 
 proto-lint:
     {{ if has_proto == "" { "echo 'buf lint: no .proto files yet'" } else { buf + " lint" } }}
