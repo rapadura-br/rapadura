@@ -226,6 +226,7 @@ def _latin1(csv: bytes) -> bytes:
             pytest.param(lambda csv, v=value: _with_value(csv, "vlrLiquido", v), "vlrLiquido", "vlrLiquido", id=name)
             for name, value in [("comma", "1,50"), ("thousands", "1.234,56"), ("three-places", "1.505"), ("empty", "")]
         ),
+        pytest.param(lambda csv: _with_header(csv, b'"sgUF"', b"sgUF"), None, "quotes", id="unquoted-field"),
     ],
 )
 def test_another_format_is_a_schema_mismatch(

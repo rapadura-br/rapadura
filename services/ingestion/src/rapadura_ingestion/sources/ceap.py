@@ -57,8 +57,9 @@ EXPECTED_HEADER: tuple[str, ...] = (
     "urlDocumento",
 )
 
-_MONEY = re.compile(r"-?[0-9]+(?:\.[0-9]{1,2})?")
-_INT = re.compile(r"-?[0-9]+")
+# Digit limits keep int() far from its 4,300-digit guard; the range checks below decide the rest.
+_MONEY = re.compile(r"-?[0-9]{1,20}(?:\.[0-9]{1,2})?")
+_INT = re.compile(r"-?[0-9]{1,12}")
 _DATE = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2})(?:T[0-9]{2}:[0-9]{2}:[0-9]{2})?")
 _INT32 = range(-(2**31), 2**31)
 _INT64 = range(-(2**63), 2**63)
@@ -113,7 +114,7 @@ def to_date(value: str, *, column: str = "") -> str | None:
 
 
 def to_int32(value: str, *, column: str = "") -> int:
-    if not _INT.fullmatch(value) or int(value) not in _INT32:
+    if _INT.fullmatch(value) is None or int(value) not in _INT32:
         raise SchemaMismatch(f"value {value!r} in {column} is not an int32", column=column)
     return int(value)
 
@@ -241,30 +242,42 @@ def _check_header(header: Sequence[str]) -> None:
     raise SchemaMismatch(f"CEAP header repeats column {extra}", column=extra)
 
 
-def _records(data: bytes) -> Iterator[tuple[int, list[str]]]:
-    """Data rows with their line number, 1 = first. Checks BOM, encoding, header, syntax and field count."""
-    text = _decode(data)
-    has_separator = _FIELD_SEPARATOR in text
-    reader = csv.reader(io.StringIO(text, newline=""), delimiter=";", quotechar='"', strict=True)
+def _checked_rows(text: str) -> Iterator[tuple[int, list[str]]]:
+    # QUOTE_STRINGS makes the reader turn an unquoted field into a float or None, or fail on it: the source quotes
+    # every field, so any of the three is a format change that strict mode alone would let through.
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=";", quoting=csv.QUOTE_STRINGS, strict=True)
+    line = -1
     try:
-        header = next(reader)
+        for line, row in enumerate(reader):
+            if any(type(value) is not str for value in row):
+                raise SchemaMismatch("CSV field without quotes" + (f" in line {line}" if line else " in the header"))
+            yield line, row
+    except (csv.Error, ValueError) as error:
+        # The reader fails with ValueError on an unquoted field that is not a number.
+        problem = "field without quotes" if isinstance(error, ValueError) else "syntax error"
+        where = f"after line {line}" if line > 0 else "in the header"
+        raise SchemaMismatch(f"CSV {problem} {where}", line=line + 1 if line >= 0 else None) from error
+
+
+def _records(data: bytes) -> Iterator[tuple[int, list[str]]]:
+    """Data rows with their line number, 1 = first. Checks BOM, encoding, quoting, header and field count."""
+    text = _decode(data)
+    if _FIELD_SEPARATOR in text:
+        # Locate it before any row is handed on, so no digest is ever computed over an ambiguous join (AD-26).
+        for line, row in _checked_rows(text):
+            for column, value in zip(EXPECTED_HEADER, row, strict=False):
+                if _FIELD_SEPARATOR in value:
+                    raise SchemaMismatch(f"line {line} has U+001F in {column}", column=column, line=line or None)
+    rows = _checked_rows(text)
+    try:
+        _, header = next(rows)
     except StopIteration as error:
         raise SchemaMismatch("CEAP file is empty") from error
-    except csv.Error as error:
-        raise SchemaMismatch("CSV syntax error in the header") from error
     _check_header(header)
-    line = 0
-    try:
-        for line, row in enumerate(reader, start=1):
-            if len(row) != len(EXPECTED_HEADER):
-                raise SchemaMismatch(f"line {line} has {len(row)} fields, expected 32", line=line)
-            if has_separator:
-                for column, value in zip(EXPECTED_HEADER, row, strict=True):
-                    if _FIELD_SEPARATOR in value:
-                        raise SchemaMismatch(f"line {line} has U+001F in {column}", column=column, line=line)
-            yield line, row
-    except csv.Error as error:
-        raise SchemaMismatch(f"CSV syntax error after line {line}", line=line + 1) from error
+    for line, row in rows:
+        if len(row) != len(EXPECTED_HEADER):
+            raise SchemaMismatch(f"line {line} has {len(row)} fields, expected 32", line=line)
+        yield line, row
 
 
 def content_sha256(data: bytes) -> str:

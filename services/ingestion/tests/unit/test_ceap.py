@@ -7,6 +7,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from rapadura_ingestion.sources import ceap
 from rapadura_ingestion.sources.ceap import (
     EXPECTED_HEADER,
     EXPENSE_FIELDS,
@@ -177,13 +178,25 @@ def test_record_key_changes_with_each_identity_column(column: str, value: str) -
 
 @pytest.mark.p0
 def test_rows_that_share_a_digest_are_numbered_by_content_not_by_file_order() -> None:
-    # Null refused value first, then 2 before 10 (as numbers); the net value decides last
-    rows = [_row(vlrGlosa=refused, vlrLiquido=net) for refused, net in [("10", "1"), ("", "9"), ("2", "8"), ("2", "7")]]
-
-    suffixes = [key.rsplit(":", 1)[1] for key in _keys(*rows)]
-    assert suffixes == ["3", "0", "2", "1"]
-    assert [key.rsplit(":", 1)[1] for key in _keys(*reversed(rows))] == ["1", "2", "0", "3"]
+    # Null refused value first, then 2 before 10 (as numbers)
+    rows = [_row(vlrGlosa=refused, vlrLiquido="9") for refused in ("10", "", "2")]
+    assert [key.rsplit(":", 1)[1] for key in _keys(*rows)] == ["2", "0", "1"]
+    assert [key.rsplit(":", 1)[1] for key in _keys(*reversed(rows))] == ["1", "0", "2"]
     assert len({key.rsplit(":", 1)[0] for key in _keys(*rows)}) == 1
+
+
+@pytest.mark.p0
+def test_the_net_value_decides_last_so_a_sign_change_keeps_the_numbers() -> None:
+    # Month and net value in opposite orders: month decides, so flipping the net sign and the file order changes nothing
+    before = [_row(numMes=month, vlrLiquido=net) for month, net in (("1", "9"), ("2", "5"))]
+    after = [_row(numMes=month, vlrLiquido=net) for month, net in (("2", "-5"), ("1", "-9"))]
+    assert dict(zip(("1", "2"), _keys(*before), strict=True)) == dict(zip(("2", "1"), _keys(*after), strict=True))
+
+
+@pytest.mark.p0
+def test_rows_equal_in_every_published_field_follow_their_source_lines() -> None:
+    keys = _keys(_row(cpf="1"), _row(cpf="2"), _row(cpf="3"))
+    assert [key.rsplit(":", 1)[1] for key in keys] == ["0", "1", "2"]
 
 
 def test_a_row_of_another_year_is_a_schema_mismatch() -> None:
@@ -193,12 +206,33 @@ def test_a_row_of_another_year_is_a_schema_mismatch() -> None:
     assert (rejected.value.line, rejected.value.column) == (2, "numAno")
 
 
-def test_the_hash_separator_inside_a_field_is_a_schema_mismatch() -> None:
-    data = _csv(_row(), _row(txtNumero="a\x1fb"))
+def test_the_hash_separator_inside_a_field_is_a_schema_mismatch_before_any_digest(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    data = _csv(_row(), _row(), _row(txtNumero="a\x1fb"))
+    digests: list[object] = []
+    real = ceap.hashlib.sha256
+    monkeypatch.setattr(ceap.hashlib, "sha256", lambda *args: digests.append(args) or real(*args))
     for read in (content_sha256, lambda data: parse_expenses(data, RAW_KEY, 2024)):
         with pytest.raises(SchemaMismatch) as rejected:
             read(data)
-        assert (rejected.value.line, rejected.value.column) == (2, "txtNumero")
+        assert (rejected.value.line, rejected.value.column) == (3, "txtNumero")
+    assert digests == []
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(_csv(_row()).replace(b'"1";', b"1;", 1), id="number-without-quotes"),
+        pytest.param(_csv(_row()).replace(b'"";', b";", 1), id="empty-without-quotes"),
+        pytest.param(_csv(_row()).replace(b'"";', b'AC"ME;', 1), id="text-with-a-stray-quote"),
+        pytest.param(_csv().replace(b'"cpf"', b"cpf", 1), id="header"),
+    ],
+)
+def test_a_field_without_quotes_is_a_schema_mismatch(data: bytes) -> None:
+    for read in (content_sha256, lambda data: parse_expenses(data, RAW_KEY, 2024)):
+        with pytest.raises(SchemaMismatch, match=r"quotes|syntax"):
+            read(data)
 
 
 def test_an_empty_legislature_is_null() -> None:
@@ -239,6 +273,23 @@ def test_a_changed_net_value_sign_is_a_schema_mismatch(subquota: str, refused: s
 
 
 @pytest.mark.p1
+def test_a_wrong_net_value_with_the_right_sign_counts_too() -> None:
+    rows = [_row(numSubCota="3", vlrDocumento="10", vlrGlosa="1", vlrLiquido=net) for net in ["-8"] * 11 + ["-9"] * 89]
+    with pytest.raises(SchemaMismatch, match=r"subquota 3 .* 11 of 100"):
+        parse_expenses(_csv(*rows), RAW_KEY, 2024)
+
+
+@pytest.mark.p1
+def test_each_subquota_is_checked_on_its_own() -> None:
+    # 11 bad rows of subquota 3 stay bad next to 1,000 good rows of subquota 10; rows due 0 are not counted
+    bad = [_row(numSubCota="3", vlrDocumento="10", vlrLiquido=net) for net in ["10"] * 11 + ["-10"] * 89]
+    good = [_row(numSubCota="10", vlrDocumento="10", vlrLiquido="-10") for _ in range(1000)]
+    nothing_due = [_row(numSubCota="3", vlrDocumento="10", vlrGlosa="10", vlrLiquido="0") for _ in range(500)]
+    with pytest.raises(SchemaMismatch, match=r"subquota 3 .* 11 of 100"):
+        parse_expenses(_csv(*bad, *good, *nothing_due), RAW_KEY, 2024)
+
+
+@pytest.mark.p1
 def test_the_sign_check_needs_100_rows_with_a_positive_value() -> None:
     assert parse_expenses(_signed(99, 99), RAW_KEY, 2024).row_count == 99
     credits = [_row(numSubCota="11", vlrDocumento="-5", vlrLiquido="-5") for _ in range(100)]
@@ -248,8 +299,15 @@ def test_the_sign_check_needs_100_rows_with_a_positive_value() -> None:
 @pytest.mark.p1
 def test_money_outside_int64_cents_is_a_schema_mismatch() -> None:
     assert to_cents("92233720368547758.07", optional=False) == 2**63 - 1
-    with pytest.raises(SchemaMismatch, match="int64"):
-        to_cents("92233720368547758.08", optional=False, column="vlrDocumento")
+    assert to_cents("-92233720368547758.08", optional=False) == -(2**63)
+    for text in ("92233720368547758.08", "-92233720368547758.09"):
+        with pytest.raises(SchemaMismatch, match="int64"):
+            to_cents(text, optional=False, column="vlrDocumento")
+    for text in ("9" * 5000, "0" * 21):
+        with pytest.raises(SchemaMismatch, match="vlrDocumento"):
+            to_cents(text, optional=False, column="vlrDocumento")
+    with pytest.raises(SchemaMismatch, match="numAno"):
+        to_int32("1" * 5000, column="numAno")
 
 
 def test_source_text_and_line_numbers_are_kept(parsed_2024: ParsedExpenses) -> None:
