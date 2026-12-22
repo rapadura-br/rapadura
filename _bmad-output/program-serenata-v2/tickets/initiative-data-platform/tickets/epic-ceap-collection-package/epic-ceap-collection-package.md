@@ -54,21 +54,21 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 ## Requirements
 
 - **E01-REQ-01 — Coleta dos últimos 4 anos:** QUANDO o job de ingestão roda, o serviço de ingestão deve baixar do portal da Câmara os arquivos da CEAP dos últimos 4 anos.
-- **E01-REQ-02 — Raw por conteúdo:** O serviço de ingestão deve gravar cada arquivo original em `rapadura-raw/ceap/<sha256>.csv`, com o CSV extraído do zip (AD-16, AD-25).
+- **E01-REQ-02 — Raw por conteúdo:** O serviço de ingestão deve gravar cada arquivo original em `rapadura-raw/ceap/<sha256>.csv`, com o CSV extraído do zip; um ano com o mesmo conteúdo do último pacote reaproveita o arquivo já guardado (AD-16, AD-25).
 - **E01-REQ-03 — Raw imutável:** SE a chave raw já existe, ENTÃO o serviço de ingestão deve manter os bytes originais, em `file://` e em S3 (AD-16, P0-004).
 - **E01-REQ-04 — Pacote da Coleta:** QUANDO a Coleta termina, o serviço de ingestão deve gravar o pacote `collections_ceap/v1/<run_id>/` (AD-15).
 - **E01-REQ-05 — Ordem de escrita:** O produtor deve gravar todos os Parquet, depois `_manifest.json`, depois `_LATEST` contendo só o run id (AD-15).
 - **E01-REQ-06 — Run id:** A biblioteca de protocolo deve formar o run id com o início em UTC e 4 hex, por relógio e gerador injetáveis (AD-15, B-1).
 - **E01-REQ-07 — Manifesto:** O produtor deve gravar `_manifest.json` como `rapadura.package.v1.Manifest`, com todos os campos do arch-epic, seção Story seam contracts (AD-15).
 - **E01-REQ-08 — Origem:** O pacote `collections_ceap` deve listar as chaves raw e as URLs de origem da Coleta (AD-16, P1-012).
-- **E01-REQ-09 — Dinheiro em centavos:** O serviço de ingestão deve converter em `int64` centavos, sem perda, valores com ponto decimal de até duas casas, negativos ou vazios (AD-28, P1-011).
+- **E01-REQ-09 — Dinheiro em centavos:** O serviço de ingestão deve converter em `int64` centavos, sem perda, valores com ponto decimal de até duas casas, negativos ou vazios, com o sinal da fonte (AD-28, P1-011).
 - **E01-REQ-10 — Schema do contrato:** O produtor deve gravar cada Parquet com o schema Arrow derivado do descriptor set pelo mapa de tipos fixo (AD-14, P0-003).
 - **E01-REQ-11 — Run sem manifesto:** SE uma pasta de run não tem `_manifest.json`, ENTÃO o leitor de pacote deve ignorar esse run (P0-001).
 - **E01-REQ-12 — Falha antes do `_LATEST`:** SE o produtor falha antes de gravar `_LATEST`, ENTÃO o leitor de pacote deve continuar resolvendo o run anterior (P0-001).
 - **E01-REQ-13 — Hash divergente:** SE o hash de um arquivo difere do manifesto, ENTÃO o leitor de pacote deve recusar o pacote (P0-001).
-- **E01-REQ-14 — Nada mudou:** SE nenhum arquivo da fonte mudou desde o último manifesto, ENTÃO o job deve sair com código 0 sem gravar pacote (AD-18, P1-002).
+- **E01-REQ-14 — Nada mudou:** SE nenhum ano da fonte mudou de conteúdo desde o último manifesto, mesmo com as linhas em outra ordem, ENTÃO o job deve sair com código 0 sem gravar pacote (AD-18, P1-002).
 - **E01-REQ-15 — Arquivo novo:** QUANDO um arquivo da fonte muda, o job deve gravar um run id novo sem alterar os runs anteriores (INV-8, P1-012).
-- **E01-REQ-16 — Formato mudou:** SE o arquivo da CEAP muda de colunas ou codificação, ENTÃO o job deve registrar `schema_mismatch`, sair com 1 e manter o `_LATEST` (P1-008).
+- **E01-REQ-16 — Formato mudou:** SE o arquivo da CEAP muda de colunas, codificação ou sentido do valor líquido, ENTÃO o job deve registrar `schema_mismatch`, sair com 1 e manter o `_LATEST` (P1-008).
 - **E01-REQ-17 — Leitura em duas linguagens:** As bibliotecas de protocolo em Python e TypeScript devem resolver o mesmo run dos mesmos pacotes de exemplo (P0-001).
 - **E01-REQ-18 — Contrato quebrado no CI:** QUANDO um PR muda `contracts/`, o CI deve rodar os workflows de todos os serviços e falhar se `buf breaking` acusar incompatibilidade (B-4, P1-007).
 - **E01-REQ-19 — Logs com run id:** O job de ingestão deve registrar logs JSON por linha com `run_id` (Consistency conventions).
@@ -117,5 +117,10 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 - Decision (2026-12-18): o Murat trocou os casos do P1-011 pelo formato real e pela recusa da AD-28; o conflito acima está resolvido.
 - Decision (2026-12-21): a chave de registro (AD-26) deixa `cpf` e `txtPassageiro` fora do hash, para que ninguém descubra o CPF por tentativa (autor).
 - Decision (2026-12-21): a fixture da CEAP troca CPFs e nomes de pessoas físicas por valores fictícios (autor).
+- Decision (2026-12-22): a Câmara mudou o formato do dinheiro, o sinal do líquido e a ordem das linhas, e deixou legislaturas vazias. O autor aprovou a nova redação das AD-25, AD-26, AD-28, AD-29 e AD-30: chave de 11 colunas, hash de conteúdo, checagem do sinal por subcota e legislatura anulável.
+- Decision (2026-12-21): na virada do ano, o job segue sozinho com os 4 anos já publicados enquanto a Câmara não publica o ano novo (AD-31, autor). É a exceção ao `download_failed` da história 2.
+- Source conflict: o test design (arquitetura) chama de `nothing_to_do` o evento que o arch-epic e o código chamam de `nothing_changed`; vale `nothing_changed`. Correção: Murat ajusta o test design.
+- Decision (2026-12-22): o Murat trocou `nothing_to_do` por `nothing_changed` no test design; o conflito acima está resolvido.
+- Decision (2026-12-21): os pacotes de exemplo passam a ser cinco, com `latest-without-manifest/` (autor).
 - Decision (2026-12-18): três histórias em ordem 1→2→3, todas no mesmo caminho de código (`contracts/python` e `services/ingestion`): (1) a Coleta da CEAP vira pacote; (2) a Coleta resiste a falha, repetição e mudança de formato; (3) o TypeScript lê o mesmo pacote e o CI barra contrato quebrado. Escolha da Sofia, aceita pelo autor ao delegar a cadeia de agentes.
 - Decision (2026-12-18): a história 1 leva `plan_checkpoint` porque cria o contrato, a biblioteca de protocolo e o job ao mesmo tempo (Sofia).

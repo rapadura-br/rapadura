@@ -37,3 +37,15 @@ def test_the_only_csv_is_extracted() -> None:
 def test_any_other_archive_is_a_schema_mismatch(archive: bytes) -> None:
     with pytest.raises(SchemaMismatch):
         extract_csv(archive)
+
+
+def test_a_corrupt_zip_member_is_a_schema_mismatch() -> None:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as bundle:
+        bundle.writestr("a.csv", b"data" * 100)
+    archive = bytearray(buffer.getvalue())
+    start = 30 + len("a.csv")  # local header, then the deflate stream
+    archive[start : start + 4] = b"\xff\xff\xff\xff"
+
+    with pytest.raises(SchemaMismatch, match="readable zip"):
+        extract_csv(bytes(archive))
