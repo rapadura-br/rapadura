@@ -187,6 +187,20 @@ Pass 2 (external review of PR #15 by Codex, 2026-12-21): high 2, medium 2, low 1
 | `first_seen_run_id` comment in the proto differs from the architecture | low | patch | Comment aligned; A -> B -> A tested. |
 | AD-25/AD-26 evidence missing | medium | merge gate | Measured on 2026-12-22 (Implementation Notes): AD-25, AD-26 and AD-28 go back to Winston. |
 
+Pass 3 (Codex, read-only review of the AD text, 2026-12-22): high 4, medium 5, low 1. All confirmed and fixed in the arch-epic before the author approved it: full tie-break order, `numAno` check, pre-checks before `content_sha256`, packages without `content_sha256`, `U+001F`, sign wording, evidence wording, empty optional dates, `int64` range, raw volume.
+
+Pass 4 (Codex adversarial review of commit 2020e04, 2026-12-22): medium 5. All confirmed.
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| Unquoted field with a stray quote passes `strict` CSV | medium | patch | Confirmed. The reader now uses `QUOTE_STRINGS`, so an unquoted field fails; tests for number, empty, stray quote and header. |
+| 5,000-digit money or integer ends as `run_failed` | medium | patch | Confirmed (`int()` digit guard). Digit limits in the patterns; tests at both `int64` ends and for long inputs. |
+| `U+001F` in a later row found after the first digest | medium | patch | Confirmed. A first pass locates it before any row is handed on; test with a `sha256` spy. |
+| Tie-break test does not prove the net value is last | medium | patch | Confirmed. New test with month and net value in opposite orders, sign and file order flipped; full ties follow source lines. |
+| Sign tests pass with a sign-only or per-file check | medium | patch | Confirmed. Tests for a wrong magnitude with the right sign and for a bad subquota diluted by a good one. |
+
+After pass 4: `just ingestion::ci` 196 passed (98.99%), `just contracts::ci` passed, `buf breaking` passed; real run over the last download 15 s, 2.0 GB, then `nothing_changed` in 4 s.
+
 ## Design Notes
 
 - **`_LATEST` naming a run without manifest:** the write order makes this impossible without damage, so the reader raises `PackageIntegrityError`. Falling back to another run would hide lost data. "Ignore" (REQ-11) covers the other run folders.
