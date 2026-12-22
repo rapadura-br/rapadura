@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 import pyarrow.parquet as pq
 import pytest
 from rapadura_contracts.package import read_latest
-from rapadura_contracts.storage import Storage, storage_from_uri
+from rapadura_contracts.storage import FileStorage, S3Storage, Storage, storage_from_uri
 
 from rapadura_ingestion.__main__ import main
 from rapadura_ingestion.sources.ceap import EXPECTED_HEADER, EXPENSE_MESSAGE, SOURCE_FILE_MESSAGE, UTF8_BOM
@@ -54,6 +54,16 @@ def published(job: Job) -> str:
     assert "package_written" in _names(events)
     assert "nothing_changed" not in _names(events)  # REQ-23
     return FIRST
+
+
+def _delete(storage: Storage, key: str) -> None:
+    """Storage has no delete on purpose (INV-8); a test removes an object the way an operator would."""
+    if isinstance(storage, FileStorage):
+        (storage.root / key).unlink()
+    else:
+        assert isinstance(storage, S3Storage)
+        name = f"{storage.prefix}/{key}" if storage.prefix else key
+        storage.client.delete_object(Bucket=storage.bucket, Key=name)
 
 
 def _names(events: Events) -> list[object]:
@@ -317,6 +327,38 @@ def test_damaged_raw_bytes_stop_the_run(
     assert (code, events[-1]["event"], events[-1]["error_type"]) == (1, "run_failed", "RawIntegrityError")
     assert key in str(events[-1]["error"])
     assert _snapshot(storage, PREFIX) == before
+
+
+def test_a_missing_raw_file_comes_back_from_the_source(
+    published: str, storage: Storage, job: Job, ceap_site: CeapSite
+) -> None:
+    # The documented repair: delete a damaged raw object; the next run stores it again from the source
+    key = f"rapadura-raw/ceap/{hashlib.sha256(ceap_site.read(2023)).hexdigest()}.csv"
+    good = storage.read(key)
+    _delete(storage, key)
+
+    code, events = job()
+
+    assert (code, "nothing_changed" in _names(events)) == (0, True)
+    assert [event["year"] for event in events if event["event"] == "raw_restored"] == [2023]
+    assert storage.read(key) == good
+
+
+def test_a_missing_raw_file_with_other_bytes_at_the_source_stops_the_run(
+    published: str, storage: Storage, job: Job, ceap_site: CeapSite
+) -> None:
+    # Same rows in another order: the stored order cannot be rebuilt, so the run asks for the backup
+    original = ceap_site.read(2023)
+    key = f"rapadura-raw/ceap/{hashlib.sha256(original).hexdigest()}.csv"
+    _delete(storage, key)
+    ceap_site.publish(2023, _reordered(original))
+    before = _snapshot(storage)
+
+    code, events = job()
+
+    assert (code, events[-1]["event"], events[-1]["error_type"]) == (1, "run_failed", "RawIntegrityError")
+    assert "backup" in str(events[-1]["error"])
+    assert _snapshot(storage) == before
 
 
 def test_a_damaged_previous_package_stops_the_run(published: str, storage: Storage, job: Job) -> None:

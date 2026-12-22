@@ -303,11 +303,23 @@ def test_money_outside_int64_cents_is_a_schema_mismatch() -> None:
     for text in ("92233720368547758.08", "-92233720368547758.09"):
         with pytest.raises(SchemaMismatch, match="int64"):
             to_cents(text, optional=False, column="vlrDocumento")
-    for text in ("9" * 5000, "0" * 21):
+    for text in ("9" * 5000, "1" + "0" * 20):
         with pytest.raises(SchemaMismatch, match="vlrDocumento"):
             to_cents(text, optional=False, column="vlrDocumento")
     with pytest.raises(SchemaMismatch, match="numAno"):
         to_int32("1" * 5000, column="numAno")
+
+
+@pytest.mark.p1
+def test_leading_zeros_are_valid_however_many() -> None:
+    # AD-28 accepts the digits as written; padding alone is not a new format
+    assert to_cents("0" * 5000 + "1467.5", optional=False) == 146750
+    assert to_cents("-000000000000000000000001", optional=False) == -100
+    assert to_int32("0" * 5000 + "2026") == 2026
+    assert to_int32("-0007") == -7
+    with pytest.raises(SchemaMismatch):
+        to_int32("2147483648")
+    assert to_int32("-2147483648") == -(2**31)
 
 
 def test_source_text_and_line_numbers_are_kept(parsed_2024: ParsedExpenses) -> None:

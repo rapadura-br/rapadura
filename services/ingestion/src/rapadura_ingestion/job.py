@@ -126,6 +126,14 @@ def _fetch_year(
     if previous.get("content_sha256") == content:
         # Same rows, maybe in another order: keep the file already stored (AD-25), and check it on every run.
         key, sha256 = str(previous["raw_key"]), str(previous["sha256"])
+        if not storage.exists(key):
+            if hashlib.sha256(data).hexdigest() != sha256:
+                raise RawIntegrityError(
+                    f"{key} is missing and the source now serves other bytes: restore it from a backup"
+                )
+            # The documented repair: a missing raw object comes back when the source still serves its bytes.
+            put_raw_if_absent(storage, SOURCE, sha256, "csv", data)
+            log.info("raw_restored", year=year, raw_key=key)
         stored = _read_raw(storage, key, sha256)
         log.info("raw_reused", year=year, raw_key=key)
         return FetchedFile(year, url, key, sha256, content, len(stored), fetched_at)

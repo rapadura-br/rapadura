@@ -57,9 +57,10 @@ EXPECTED_HEADER: tuple[str, ...] = (
     "urlDocumento",
 )
 
-# Digit limits keep int() far from its 4,300-digit guard; the range checks below decide the rest.
-_MONEY = re.compile(r"-?[0-9]{1,20}(?:\.[0-9]{1,2})?")
-_INT = re.compile(r"-?[0-9]{1,12}")
+# Leading zeros are dropped before the digit limit, which keeps int() far from its 4,300-digit guard; the range checks
+# below decide the rest.
+_MONEY = re.compile(r"-?0*([0-9]{1,20})(?:\.([0-9]{1,2}))?")
+_INT = re.compile(r"-?0*[0-9]{1,12}")
 _DATE = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2})(?:T[0-9]{2}:[0-9]{2}:[0-9]{2})?")
 _INT32 = range(-(2**31), 2**31)
 _INT64 = range(-(2**63), 2**63)
@@ -88,10 +89,12 @@ def to_cents(value: str, *, optional: bool, column: str = "") -> int | None:
         if optional:
             return None
         raise SchemaMismatch(f"empty value in required money column {column}", column=column)
-    if not _MONEY.fullmatch(value):
-        raise SchemaMismatch(f"money value {value!r} in {column} is not in the accepted format", column=column)
+    match = _MONEY.fullmatch(value)
+    if match is None:
+        shown = value if len(value) <= 40 else f"{value[:40]}..."
+        raise SchemaMismatch(f"money value {shown!r} in {column} is not in the accepted format", column=column)
     negative = value.startswith("-")
-    whole, _, fraction = value.removeprefix("-").partition(".")
+    whole, fraction = match.group(1), match.group(2) or ""
     cents = int(whole) * 100 + int(fraction.ljust(2, "0"))
     cents = -cents if negative else cents
     if cents not in _INT64:
@@ -114,9 +117,14 @@ def to_date(value: str, *, column: str = "") -> str | None:
 
 
 def to_int32(value: str, *, column: str = "") -> int:
-    if _INT.fullmatch(value) is None or int(value) not in _INT32:
-        raise SchemaMismatch(f"value {value!r} in {column} is not an int32", column=column)
-    return int(value)
+    number = None
+    if _INT.fullmatch(value) is not None:
+        digits = int(value.removeprefix("-").lstrip("0") or "0")
+        number = -digits if value.startswith("-") else digits
+    if number is None or number not in _INT32:
+        shown = value if len(value) <= 40 else f"{value[:40]}..."
+        raise SchemaMismatch(f"value {shown!r} in {column} is not an int32", column=column)
+    return number
 
 
 def record_digest(fields: Sequence[str]) -> str:
