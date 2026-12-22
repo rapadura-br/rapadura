@@ -23,13 +23,13 @@ A Coleta da história 1 passa a aguentar os caminhos ruins: o leitor de pacote n
 - **E01-REQ-11 — Run sem manifesto:** SE uma pasta de run não tem `_manifest.json`, ENTÃO `read_latest` deve ignorar esse run.
 - **E01-REQ-12 — Falha antes do `_LATEST`:** SE o produtor falha antes de gravar `_LATEST`, ENTÃO `read_latest` deve resolver o run anterior.
 - **E01-REQ-13 — Hash divergente:** SE o SHA-256 de um arquivo difere do manifesto, ENTÃO `read_latest` deve recusar o pacote com erro.
-- **E01-REQ-14 — Nada mudou:** SE o conjunto de SHA-256 dos CSV é igual ao `source_files.parquet` do `_LATEST`, ENTÃO o job deve sair com 0 (AD-30).
+- **E01-REQ-14 — Nada mudou:** SE os pares (ano, `content_sha256`) são iguais aos do `source_files.parquet` do `_LATEST`, ENTÃO o job deve sair com 0 (AD-30).
 - **E01-REQ-14 — Sem pacote repetido:** SE nada mudou, ENTÃO o job não deve gravar pasta de run nem alterar o `_LATEST`.
 - **E01-REQ-15 — Arquivo novo:** QUANDO um CSV da fonte muda, o job deve gravar um run id novo.
 - **E01-REQ-15 — Runs anteriores intactos:** QUANDO o job grava um run novo, os arquivos dos runs anteriores devem manter os mesmos bytes (INV-8).
 - **E01-REQ-16 — Formato mudou:** SE o cabeçalho, o BOM ou a codificação de um CSV muda, ENTÃO o job deve registrar `schema_mismatch` com ano e coluna.
 - **E01-REQ-16 — Saída do `schema_mismatch`:** QUANDO o job registra `schema_mismatch`, o job deve sair com 1 sem alterar o `_LATEST`.
-- **E01-REQ-21 — Dinheiro fora do formato:** SE um valor de dinheiro não casa com `^-?\d+(\.\d{1,2})?$` nem é vazio, ENTÃO o job deve registrar `schema_mismatch` (AD-28).
+- **E01-REQ-21 — Dinheiro fora do formato:** SE um valor de dinheiro não casa com `-?[0-9]+(\.[0-9]{1,2})?`, não cabe em `int64` centavos ou não é vazio, ENTÃO o job deve registrar `schema_mismatch` (AD-28).
 - **E01-REQ-21 — Vazio em campo obrigatório:** SE um valor vazio cai em campo de dinheiro não `optional`, ENTÃO o job deve registrar `schema_mismatch` (AD-28).
 - **E01-REQ-21 — `_LATEST` intacto:** QUANDO um valor de dinheiro gera `schema_mismatch`, o job deve sair com 1 sem alterar o `_LATEST`.
 - **E01-REQ-23 — Primeira rodada:** SE não existe `_LATEST`, ENTÃO o job deve gravar o primeiro pacote, sem registrar `nothing_changed`.
@@ -69,5 +69,5 @@ Evidência manual, fora do CI: a comparação dos dois downloads reais (Notes). 
 
 ## Notes
 
-- Open question: a AD-25 supõe que a Câmara regera o CSV com os mesmos bytes quando o conteúdo não muda. Quem constrói esta história baixa a CEAP real à mão em dois dias diferentes, compara o SHA-256 do CSV de 2023 e anota o resultado no plano; se mudar, a AD-25 volta para o Winston antes do merge.
+- Resolved (2026-12-22): a suposição caiu; ver as AD-25 e AD-30 revisadas. Pergunta original: a AD-25 supõe que a Câmara regera o CSV com os mesmos bytes quando o conteúdo não muda. Quem constrói esta história baixa a CEAP real à mão em dois dias diferentes, compara o SHA-256 do CSV de 2023 e anota o resultado no plano; se mudar, a AD-25 volta para o Winston antes do merge.
 - Risco alto: além dos critérios, rodar o job duas vezes contra o S3 local e listar o bucket para conferir que a segunda rodada não criou nenhum objeto.

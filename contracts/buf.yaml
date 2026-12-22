@@ -8,3 +8,8 @@ lint:
 breaking:
   use:
     - FILE
+  # AD-29: one-time exception for the two legislature fields; no v1 package exists in production.
+  # Remove it in the next change to contracts/, once main has the optional fields.
+  ignore_only:
+    FIELD_SAME_CARDINALITY:
+      - proto/rapadura/collections_ceap/v1/expense.proto

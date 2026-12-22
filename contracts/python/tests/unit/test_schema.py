@@ -181,7 +181,14 @@ def test_expense_contract_has_the_arch_epic_columns_and_no_personal_data() -> No
     assert schema.names[-1] == "document_url"
     assert not {"cpf", "passenger", "txtPassageiro"} & set(schema.names)
     nullable = [field.name for field in schema if field.nullable]
-    assert nullable == ["issue_date", "disallowed_value_cents", "refund_payment_date", "refund_value_cents"]
+    assert nullable == [
+        "legislature_year",
+        "legislature_code",
+        "issue_date",
+        "disallowed_value_cents",
+        "refund_payment_date",
+        "refund_value_cents",
+    ]
     assert schema.field("net_value_cents").type == pa.int64()
     assert schema.field("legislature_year").type == pa.int32()
 
@@ -197,5 +204,6 @@ def test_source_file_contract_matches_the_arch_epic() -> None:
         "row_count",
         "fetched_at",
         "first_seen_run_id",
+        "content_sha256",
     ]
     assert not any(field.nullable for field in schema)
