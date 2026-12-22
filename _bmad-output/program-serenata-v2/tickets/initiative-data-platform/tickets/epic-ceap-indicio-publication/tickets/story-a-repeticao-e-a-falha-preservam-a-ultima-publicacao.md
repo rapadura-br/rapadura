@@ -43,7 +43,7 @@ O autor repete o job de S1 com entradas sintéticas sem esperar pelo PR #15. S3 
 | P0-001 · 03, 21 | Run sem manifesto ou hash divergente, mesmo com id repetido | Nenhum run parcial selecionado. Entrada apontada inválida recusada | Protocolo Python |
 | P0-001, P1-002 · 21, 25 | Falha no dbt, após Parquets ou antes de trocar o ponteiro | 1, ponteiro anterior intacto ou ausente na estreia | Injeção de falhas |
 | 02–03 | Cada arquivo ausente ou omitido do manifesto. Divergência de produtor, dataset, versão, run ou schema | Código 1 antes do processamento, mesmo em repetição | Mutação isolada |
-| 14 | Referência órfã, ambígua ou de outro Político | Referência inválida ausente da saída. Destino da rodada em aberto | Integração |
+| 14 | Referência órfã, ambígua ou de outro Político | Código 1, rodada não publicada e último ponteiro intacto (ou ausente na estreia) | Integração |
 | 20 | Troca de A para B após resolução, JSON de A com espaços | Somente A e hash dos bytes originais de A. B só na próxima rodada | Leitor instrumentado |
 | INV-10, INV-11, INV-13 | Job isolado | Só contratos versionados entre serviços e código em inglês | CI e revisão do diff |
 

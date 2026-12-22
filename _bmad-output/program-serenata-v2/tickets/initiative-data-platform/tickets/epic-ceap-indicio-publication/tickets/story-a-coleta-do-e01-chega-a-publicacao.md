@@ -7,7 +7,7 @@ covers: [E02-REQ-01, E02-REQ-02, E02-REQ-03, E02-REQ-06, E02-REQ-07, E02-REQ-08,
 invariants: [INV-1, INV-4, INV-6, INV-9, INV-10, INV-11, INV-13]
 context: [_bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, _bmad-output/test-artifacts/test-design/test-design-qa.md, _bmad-output/test-artifacts/test-design/rapadura-handoff.md, docs/testing.md, _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md, fixtures/ceap/README.md, contracts/proto/rapadura/package/v1/manifest.proto, contracts/proto/rapadura/collections_ceap/v1/expense.proto, contracts/proto/rapadura/collections_ceap/v1/source_file.proto]
 after: [3, "1.1"]
-refined: false
+refined: true
 hitl: false
 risk: high
 ---
@@ -71,5 +71,5 @@ Verify: Resolver cada evidência na Coleta de teste do E01 e comparar ids após 
 
 ## Notes
 
-- Unknown: O contrato, o produtor e a fixture do E01 já incorporam a mudança do PR #15?
+- Resolved (2026-12-22): O contrato, o produtor e a fixture do E01 já incorporam a mudança do PR #15? Sim: o PR #15 entrou na main em 2026-12-22, com `content_sha256`, chave de 11 valores e legislatura opcional.
 - Assumption: risco alto por troca de autoria entre linhas. Conferir manualmente dois cadastros distintos com o mesmo fornecedor contra os registros de origem.
