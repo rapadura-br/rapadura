@@ -72,5 +72,4 @@ message Expense {
   // ideDocumento
   string document_id = 32;
   // urlDocumento
-  string document_url = 33;
 }
