@@ -11,6 +11,14 @@ from structlog.typing import FilteringBoundLogger
 SERVICE = "ingestion"
 _INFO = 20
 
+# Main events of a run: alerts and tests rely on these names.
+PACKAGE_WRITTEN = "package_written"
+NOTHING_CHANGED = "nothing_changed"
+YEAR_NOT_PUBLISHED = "year_not_published"
+DOWNLOAD_FAILED = "download_failed"
+SCHEMA_MISMATCH = "schema_mismatch"
+RUN_FAILED = "run_failed"
+
 
 def configure_logging(stream: TextIO | None = None) -> None:
     structlog.configure(

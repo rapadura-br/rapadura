@@ -62,5 +62,7 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 
 ## Notes
 
+- Constraint (2026-12-22, do E01): o protocolo de pacote grava o `_LATEST` sem condição. Duas rodadas da mesma ingestão ao mesmo tempo podem desfazer a publicação mais nova, por exemplo na virada do ano (AD-31). O agendamento deve garantir uma rodada por vez: um timer do systemd por job, sem `Persistent` que dispare duas, e o `just run-pipeline` em sequência. Testar ao refinar este épico.
+
 - Waits on the INIT-01 `arch-spine` (Winston) because: layout dos serviços, agendador, Node, gerenciador de pacotes e versão do buf mudam este épico.
 - Waits on OQ-4 because: o deploy ensaiado precisa do provedor escolhido.
