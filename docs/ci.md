@@ -10,7 +10,8 @@ Pipelines no GitHub Actions. Cada workflow chama os mesmos `just … ci` que rod
 | `ingestion.yml` | `services/ingestion/**`, **`contracts/**`**, `fixtures/ceap/**` | Ruff, mypy, pytest com o S3 local (P0-004), cobertura ≥ 80%, build da imagem |
 | `intelligence.yml` | `services/intelligence/**`, **`contracts/**`**, `fixtures/ceap/**` | Ruff, mypy, `dbt parse`, pytest, cobertura ≥ 80%, build da imagem |
 | `web.yml` | `services/web/**`, **`contracts/**`**, lockfile e config pnpm | Biome, tsc, Vitest (≥ 80% em `app/server`), Playwright `api` e `e2e` (2 shards), burn-in dos specs alterados, build da imagem |
-| `security.yml` | todo push e PR, mais noturno às 04:17 UTC | gitleaks no histórico inteiro, OSV-Scanner em todos os lockfiles com gate de CVSS ≥ 7.0, testes dos scripts de gate |
+| `security.yml` | todo push e PR, mais noturno às 04:17 UTC | gitleaks no histórico inteiro, OSV-Scanner em todos os lockfiles com gate de CVSS ≥ 7.0, `renovate-config-validator --strict`, testes dos scripts de `scripts/ci` |
+| `canary.yml` | noturno às 05:41 UTC e disparo manual | Ingestão contra o site real da Câmara e alerta na issue `canary` (veja [Canário noturno](#canário-noturno)) |
 | `commits.yml` | PR aberto ou título editado | Título do PR em Conventional Commits |
 | `release.yml` | push em `main` | release-please e publicação das imagens no GHCR |
 
@@ -38,10 +39,34 @@ Exceções de segurança ficam versionadas e revisadas:
 
 ## Supply chain
 
-- Toda action é fixada pelo **SHA do commit**, com a tag em comentário. O Renovate (E04) atualiza as duas.
+- Toda action é fixada pelo **SHA do commit**, com a tag em comentário. O Renovate atualiza as duas.
+- O `renovate.json` cobre os lockfiles uv (`pep621`) e pnpm (`npm`), as imagens dos Dockerfiles e do compose, as actions e as imagens de `docker run` nos workflows (gerenciador regex). Ignora `CHANGELOG.md`, `version.txt` e `.release-please-manifest.json`, que são do release-please, e o conteúdo vendorizado. O job `renovate-config` valida o arquivo em todo push.
+- Os PRs do Renovate passam pelo job `osv` como qualquer PR: o `security.yml` não tem filtro de caminho, então CVSS ≥ 7,0 bloqueia o merge.
 - `persist-credentials: false` em todo checkout; `permissions: contents: read` por padrão, ampliadas só no job que precisa.
 - O pnpm bloqueia scripts de instalação de dependências. `allowBuilds` lista só os revisados.
 - `actionlint` e `zizmor` passam limpos (0 achados altos ou médios em 2026-12-18).
+
+## Canário noturno
+
+O `canary.yml` (R-021) constrói a imagem da ingestão a partir do checkout (`main` no cron; o `release.yml` não publica tag estável) e a roda com `docker run --read-only` contra `https://www.camara.leg.br/cotas`. O armazenamento é `file://` numa pasta sob `$RUNNER_TEMP`, descartada no fim do job.
+
+Depois da ingestão, `scripts/ci/canary_alert.py` usa só o `GITHUB_TOKEN` (`issues: write` apenas nesse job):
+
+| Saída da ingestão | Issue `canary` aberta? | O que acontece |
+| --- | --- | --- |
+| ≠ 0 | não | Abre a issue `canary` (cria o rótulo se faltar) |
+| ≠ 0 | sim | Comenta na mais antiga; nenhuma issue nova |
+| 0 | sim | Comenta com o link da execução e fecha a issue |
+| 0 | não | Nada |
+
+O texto da issue leva só evento, ano, coluna, linha e o link da execução (INV-6). A mensagem `error` e os demais campos do log nunca entram. Uma coluna fora de `[A-Za-z0-9_]{1,64}` vira "(not shown)", e evento fora da lista fechada vira `unknown`, assim como uma saída sem evento conhecido no log (por exemplo, falha no build da imagem). A ingestão roda com `timeout 40m`: uma execução travada sai com 124 e também é alertada. Quando a ingestão falha, o job termina vermelho depois do alerta.
+
+Disparo manual (`workflow_dispatch`):
+
+- `drill: extra-column` gera com `scripts/ci/canary_fixture.py` os zips da fixture com uma coluna a mais e os serve em `127.0.0.1`. A ingestão sai com 1 e `schema_mismatch`, e a issue abre (drill do P1-008).
+- `base_url` troca a URL da fonte; vazio usa o site real.
+
+O GitHub desliga workflows agendados depois de 60 dias sem atividade num repositório público. Quando isso acontecer, reative o `canary` na aba Actions.
 
 ## Commits semânticos
 
@@ -89,13 +114,14 @@ As versões Python são **dinâmicas** (`__version__` com o marcador `# x-releas
 O repositório ainda precisa destes ajustes, que não estão versionados:
 
 - **Merge:** permitir só squash merge, com "Default commit message" = título do PR.
-- **Branch protection em `main`:** exigir PR, `security / gitleaks`, `security / osv`, `commits / pr-title` e os jobs dos workflows por pasta. Os workflows com filtro de caminho não rodam em todo PR, então use um ruleset que exija o check **só quando ele rodar**, ou um job agregador.
+- **Branch protection em `main`:** exigir PR, `security / gitleaks`, `security / osv`, `security / renovate-config`, `commits / pr-title` e os jobs dos workflows por pasta. Os workflows com filtro de caminho não rodam em todo PR, então use um ruleset que exija o check **só quando ele rodar**, ou um job agregador.
 - **Actions:** "Allow GitHub Actions to create and approve pull requests", necessário para o release-please.
 - **Opcional:** um GitHub App com o token em `RELEASE_TOKEN`, para o CI rodar nos PRs de release.
+- **Renovate:** instalar o app gratuito [Renovate](https://github.com/apps/renovate) na organização, só para este repositório. Ele lê o `renovate.json`, abre o painel de dependências (Dependency Dashboard) e os PRs. Confira o primeiro PR e o job `osv` nele.
+- **Canário:** depois do merge, disparar o `canary` com `drill: extra-column` e ver a issue `canary` abrir; disparar de novo sem drill e ver a issue fechar.
 
 ## Ainda falta (dono)
 
 - O E2E de três serviços (AD-24) entra quando o web subir: Postgres e o serviço sob teste no job `playwright`, marcado com `TODO(E03)`.
-- Canário noturno contra o site da Câmara (R-021) e Renovate: E04.
 - Ensaio semanal de restauração do `pg_dump`: E04.
 - Notificações: hoje são os e-mails padrão do GitHub em falha; Slack quando houver canal.
