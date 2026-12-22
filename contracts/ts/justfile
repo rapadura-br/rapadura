@@ -1,12 +1,17 @@
 # contracts/ts — package protocol for the web service.
 
-lint:
+# tsc and Vitest import the generated types in ../gen/ts (AD-14). The CI job of this package has no codegen step
+# of its own, so every entry point generates first. ../gen/ts sits outside this package: `paths` in tsconfig.json
+# resolves its `@bufbuild/protobuf` import from here, and the contracts `gen` recipe marks it as ES modules.
+gen:
+    just --justfile ../justfile gen
+
+lint: gen
     pnpm exec biome check .
     pnpm exec tsc --noEmit
 
-test *args:
+test *args: gen
     pnpm exec vitest run --coverage {{args}}
 
-ci:
-    just lint
+ci: lint
     CI=true pnpm exec vitest run --coverage
