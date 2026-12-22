@@ -1,0 +1,58 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Uma despesa sintética vira Indício rastreável"
+description = "Com uma Coleta sintética, o autor inspeciona o primeiro Indício sem esperar pelo PR #15. S2 reutiliza o job e o pacote de S1."
+verify = "Inspecionar no DuckDB o pacote inicial e o pacote vazio, os vetores de identidade e a ausência de dados pessoais nos logs. Executar `just contracts::ci` e `just intelligence::ci`."
+covers = ["E02-REQ-01", "E02-REQ-04", "E02-REQ-05", "E02-REQ-06", "E02-REQ-07", "E02-REQ-08", "E02-REQ-10", "E02-REQ-11", "E02-REQ-12", "E02-REQ-13", "E02-REQ-15", "E02-REQ-16", "E02-REQ-17", "E02-REQ-18", "E02-REQ-19", "E02-REQ-20", "E02-REQ-21", "E02-REQ-22", "E02-REQ-26", "E02-REQ-30", "E02-REQ-31", "E02-REQ-32"]
+invariants = ["INV-1", "INV-4", "INV-6", "INV-9", "INV-10", "INV-11", "INV-13"]
+context = ["_bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md", "_bmad-output/test-artifacts/test-design/test-design-qa.md", "_bmad-output/test-artifacts/test-design/rapadura-handoff.md", "docs/testing.md", "contracts/proto/rapadura/package/v1/manifest.proto", "contracts/proto/rapadura/collections_ceap/v1/expense.proto", "contracts/proto/rapadura/collections_ceap/v1/source_file.proto"]
+references = ["architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, AD-14 a AD-20", "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md, P0-009, P0-002, P0-005, P0-003, P3-002", "test-design — _bmad-output/test-artifacts/test-design/rapadura-handoff.md, Quality Gates", "contract — contracts/proto/rapadura/package/v1/manifest.proto, Manifest", "contract — contracts/proto/rapadura/collections_ceap/v1/expense.proto, Expense", "contract — contracts/proto/rapadura/collections_ceap/v1/source_file.proto, SourceFile"]
+after = []
+hitl = false
+risk = "high"
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "A repetição e a falha preservam a última publicação"
+description = "O autor repete o job de S1 com entradas sintéticas sem esperar pelo PR #15. S3 reutiliza a leitura e a publicação seguras desta história."
+verify = "Conferir códigos de saída, objetos e ponteiros nos dois armazenamentos após repetição, troca de entrada e falha. Executar `just contracts::ci` e `just intelligence::ci`."
+covers = ["E02-REQ-02", "E02-REQ-03", "E02-REQ-14", "E02-REQ-20", "E02-REQ-21", "E02-REQ-22", "E02-REQ-23", "E02-REQ-24", "E02-REQ-25"]
+invariants = ["INV-1", "INV-10", "INV-11", "INV-13"]
+context = ["_bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md", "_bmad-output/test-artifacts/test-design/test-design-qa.md", "_bmad-output/test-artifacts/test-design/rapadura-handoff.md", "docs/testing.md", "contracts/proto/rapadura/package/v1/manifest.proto", "contracts/proto/rapadura/collections_ceap/v1/expense.proto", "contracts/proto/rapadura/collections_ceap/v1/source_file.proto"]
+references = ["architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, AD-14 a AD-20", "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md, P1-002, P0-001", "test-design — _bmad-output/test-artifacts/test-design/rapadura-handoff.md, Quality Gates", "contract — contracts/proto/rapadura/package/v1/manifest.proto, Manifest", "contract — contracts/proto/rapadura/collections_ceap/v1/expense.proto, Expense", "contract — contracts/proto/rapadura/collections_ceap/v1/source_file.proto, SourceFile"]
+after = [1]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 3
+type = "story"
+title = "O Indício mantém o id e pede nova revisão"
+description = "Após o acordo com E03, o job de S2 sinaliza decisões antigas em um snapshot sintético. S4 usa esse fluxo com a Coleta do E01."
+verify = "Comparar id, versão, nova revisão e linhagem entre rodadas com e sem decisões. Executar `just contracts::ci` e `just intelligence::ci`."
+covers = ["E02-REQ-16", "E02-REQ-17", "E02-REQ-20", "E02-REQ-23", "E02-REQ-24", "E02-REQ-25", "E02-REQ-26", "E02-REQ-27", "E02-REQ-28", "E02-REQ-29", "E02-REQ-30"]
+invariants = ["INV-1", "INV-6", "INV-10", "INV-11", "INV-13"]
+context = ["_bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md", "_bmad-output/test-artifacts/test-design/test-design-qa.md", "_bmad-output/test-artifacts/test-design/rapadura-handoff.md", "docs/testing.md", "contracts/proto/rapadura/package/v1/manifest.proto"]
+references = ["architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, AD-14 a AD-20", "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md, P1-001, P1-002, P0-005, P0-001", "test-design — _bmad-output/test-artifacts/test-design/rapadura-handoff.md, Quality Gates", "contract — contracts/proto/rapadura/package/v1/manifest.proto, Manifest"]
+after = [2]
+hitl = false
+risk = "high"
+refine = true
+unknown = "Qual contrato de snapshot com descriptor o E03 disponibilizará e como o responsável pelo protocolo resolverá o conflito de E02-REQ-24 com AD-18?"
+
+[[entry]]
+id = 4
+type = "story"
+title = "A Coleta do E01 chega à publicação"
+description = "Após S3 e a mudança do PR #15, o autor rastreia cada Indício até a despesa e o arquivo do pacote produzido pelo E01."
+verify = "Resolver cada evidência na Coleta de teste do E01 e comparar ids após reconstrução. Executar `just contracts::ci` e `just intelligence::ci`. Executar também `just ingestion::ci`."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03", "E02-REQ-06", "E02-REQ-07", "E02-REQ-08", "E02-REQ-09", "E02-REQ-10", "E02-REQ-11", "E02-REQ-12", "E02-REQ-14", "E02-REQ-15", "E02-REQ-16", "E02-REQ-19", "E02-REQ-20", "E02-REQ-32"]
+invariants = ["INV-1", "INV-4", "INV-6", "INV-9", "INV-10", "INV-11", "INV-13"]
+context = ["_bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md", "_bmad-output/test-artifacts/test-design/test-design-qa.md", "_bmad-output/test-artifacts/test-design/rapadura-handoff.md", "docs/testing.md", "_bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md", "fixtures/ceap/README.md", "contracts/proto/rapadura/package/v1/manifest.proto", "contracts/proto/rapadura/collections_ceap/v1/expense.proto", "contracts/proto/rapadura/collections_ceap/v1/source_file.proto"]
+references = ["architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, AD-14 a AD-20", "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md, P0-005, P0-003, P2-001", "test-design — _bmad-output/test-artifacts/test-design/rapadura-handoff.md, Quality Gates", "architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md, AD-25, AD-26 e AD-28 a AD-30 (PR #15)", "contract — contracts/proto/rapadura/package/v1/manifest.proto, Manifest", "contract — contracts/proto/rapadura/collections_ceap/v1/expense.proto, Expense", "contract — contracts/proto/rapadura/collections_ceap/v1/source_file.proto, SourceFile"]
+after = [3, "1.1"]
+hitl = false
+risk = "high"
