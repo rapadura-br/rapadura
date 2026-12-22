@@ -17,7 +17,16 @@ Pipelines no GitHub Actions. Cada workflow chama os mesmos `just … ci` que rod
 
 `_python-service.yml` e `_node-package.yml` são workflows reutilizáveis (`workflow_call`). Os inputs são dados, nunca comandos.
 
-**B-4 / R-013:** `contracts/**` está no filtro de caminho de **todos** os consumidores. Mudou um contrato, todos os serviços rodam. O PR de prova do P1-007 (quebrar um campo e ver os consumidores ficarem vermelhos) é a primeira história do E01.
+**B-4 / R-013:** `contracts/**` está no filtro de caminho de **todos** os consumidores. Mudou um contrato, todos os serviços rodam. O PR de prova do P1-007 (quebrar um campo e ver o CI vermelho) é da história 1.3 do E01, aberto pelo autor.
+
+**P0-001:** o job `ts` do `contracts.yml` roda o leitor TypeScript (`readLatest`, em `contracts/ts`) contra os mesmos pacotes-exemplo e o mesmo `contracts/testdata/packages/expected.json` do pytest. Se Python e TypeScript resolverem runs diferentes num desses cinco casos, ou um deles aceitar um caso que o outro recusa, o CI fica vermelho. As demais recusas (manifesto de outro pacote, arquivo ausente, JSON inválido) têm testes espelhados nas duas linguagens, não um oráculo comum. O `just ci` de `contracts/ts` gera `contracts/gen/ts` antes do tsc e do Vitest, porque esse job não tem passo de codegen próprio.
+
+Roteiro do PR de prova:
+
+1. Numa branch a partir de `main`, apague um campo do `Expense` em `contracts/proto/rapadura/collections_ceap/v1/expense.proto` (por exemplo a linha `string document_url = 33;`) e rode `just contracts::proto-breaking`: tem que sair com código diferente de 0.
+2. Abra o PR só com essa mudança e confira que `contracts`, `ingestion`, `intelligence` e `web` disparam. Vermelho esperado: `contracts / proto` (`buf breaking`) e os testes que comparam o Parquet com o `Expense` (`contracts / python` e `ingestion`). `intelligence` e `web` ainda não leem o contrato: basta que rodem.
+3. Para o P0-008, acrescente noutro commit um token falso com formato de segredo real (gere na hora, nunca um verdadeiro): o hook do pre-commit tem que recusar; faça o commit com `--no-verify` e confira `security / gitleaks` vermelho.
+4. Feche o PR sem merge, apague a branch e registre os links das execuções na história.
 
 ## Gates
 

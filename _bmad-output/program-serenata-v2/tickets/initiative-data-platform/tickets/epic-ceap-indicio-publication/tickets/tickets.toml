@@ -56,5 +56,3 @@ references = ["architecture — _bmad-output/program-serenata-v2/tickets/initiat
 after = [3, "1.1"]
 hitl = false
 risk = "high"
-refine = true
-unknown = "O contrato, o produtor e a fixture do E01 já incorporam a mudança do PR #15?"
