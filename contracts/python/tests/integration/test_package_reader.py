@@ -1,0 +1,161 @@
+"""P0-001 (reader side), E01-REQ-11 to REQ-13: what `read_latest` resolves and what it refuses."""
+
+import hashlib
+import io
+import json
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+
+import pyarrow.parquet as pq
+import pytest
+
+from rapadura_contracts.package import PackageIntegrityError, PackageWriter, read_latest
+from rapadura_contracts.storage import FileStorage
+from rapadura_testing import sample_packages
+from rapadura_testing.sample_packages import DATASET, MESSAGE, PRODUCER
+
+pytestmark = [pytest.mark.integration, pytest.mark.p0]
+
+PREFIX = "ingestion/collections_ceap/v1"
+OLDER = "20261218T030000Z-a1b2"
+NEWER = "20261219T030000Z-c3d4"
+
+
+class LatestWriteFails(FileStorage):
+    """A producer that dies between `_manifest.json` and `_LATEST`."""
+
+    def write(self, key: str, data: bytes) -> None:
+        if key.endswith("/_LATEST"):
+            raise OSError("connection lost")
+        super().write(key, data)
+
+
+@pytest.mark.parametrize(
+    ("case", "run_id", "rows"),
+    [("valid", NEWER, 3), ("run-without-manifest", OLDER, 2), ("failed-before-latest", OLDER, 2)],
+)
+def test_the_run_in_latest_is_resolved(sample_packages_dir: Path, case: str, run_id: str, rows: int) -> None:
+    package = read_latest(FileStorage(sample_packages_dir / case), PRODUCER, DATASET)
+
+    assert package.run_id == run_id
+    assert package.read_table(MESSAGE).num_rows == rows
+    expected = json.loads((sample_packages_dir / "expected.json").read_text())[case]
+    assert expected == {"runId": package.run_id, "manifestSha256": package.manifest_sha256}
+
+
+@pytest.mark.parametrize(
+    ("case", "message"),
+    [("bad-hash", f"source_files.parquet in run {NEWER}"), ("latest-without-manifest", f"{NEWER}.*_manifest.json")],
+)
+def test_a_damaged_latest_run_is_refused_without_fallback(sample_packages_dir: Path, case: str, message: str) -> None:
+    storage = FileStorage(sample_packages_dir / case)
+    assert storage.exists(f"{PREFIX}/{OLDER}/_manifest.json")
+
+    with pytest.raises(PackageIntegrityError, match=message):
+        read_latest(storage, PRODUCER, DATASET)
+    assert json.loads((sample_packages_dir / "expected.json").read_text())[case] == {"error": "integrity"}
+
+
+def test_every_sample_has_an_expected_result(sample_packages_dir: Path) -> None:
+    expected = json.loads((sample_packages_dir / "expected.json").read_text())
+    assert set(expected) == {path.name for path in sample_packages_dir.iterdir() if path.is_dir()}
+
+
+def test_samples_regenerate_with_the_same_files_and_runs(sample_packages_dir: Path, tmp_path: Path) -> None:
+    # Parquet bytes depend on the pyarrow version, so only names, runs and refusals are compared
+    sample_packages.build(tmp_path)
+
+    def outline(root: Path) -> tuple[list[str], dict[str, str | None]]:
+        expected = json.loads((root / "expected.json").read_text())
+        files = [key for key in FileStorage(root).list("") if key != "README.md"]
+        return files, {case: result.get("runId") for case, result in expected.items()}
+
+    assert outline(tmp_path) == outline(sample_packages_dir)
+
+
+def test_a_listed_file_that_is_absent_is_refused(tmp_path: Path) -> None:
+    sample_packages.build(tmp_path)
+    storage = FileStorage(tmp_path / "valid")
+    (storage.root / PREFIX / NEWER / "source_files.parquet").unlink()
+
+    with pytest.raises(PackageIntegrityError, match="is missing"):
+        read_latest(storage, PRODUCER, DATASET)
+
+
+def test_a_file_changed_after_the_run_was_resolved_is_refused(tmp_path: Path) -> None:
+    sample_packages.build(tmp_path)
+    storage = FileStorage(tmp_path / "valid")
+    package = read_latest(storage, PRODUCER, DATASET)
+    storage.write(f"{PREFIX}/{NEWER}/source_files.parquet", b"other")
+
+    with pytest.raises(PackageIntegrityError, match="differs"):
+        package.read_table(MESSAGE)
+
+
+def test_a_producer_failure_before_latest_keeps_the_previous_run(
+    tmp_path: Path, fixed_clock: Callable[[], datetime]
+) -> None:
+    # Given a published run
+    sample_packages.build(tmp_path)
+    storage = FileStorage(tmp_path / "valid")
+    table = read_latest(storage, PRODUCER, DATASET).read_table(MESSAGE)
+
+    # When the next producer writes its files and manifest but fails on _LATEST
+    writer = PackageWriter(
+        LatestWriteFails(storage.root), PRODUCER, DATASET, "0.1.0", "20261220T030000Z-ffff", fixed_clock()
+    )
+    writer.write_table(MESSAGE, table)
+    with pytest.raises(OSError, match="connection lost"):
+        writer.commit(finished_at=fixed_clock())
+
+    # Then readers still get the previous run
+    assert storage.exists(f"{PREFIX}/20261220T030000Z-ffff/_manifest.json")
+    assert read_latest(storage, PRODUCER, DATASET).run_id == NEWER
+
+
+@pytest.mark.parametrize(
+    ("manifest", "message"),
+    [
+        (b'{"runId": "2026', "not a valid manifest"),
+        (b"\xff", "not a valid manifest"),
+        (b"{}", "names another run"),
+        (f'{{"runId": "{OLDER}"}}'.encode(), "names another run"),
+        (f'{{"runId": "{NEWER}"}}'.encode(), "has producer ''"),
+        (
+            json.dumps({"runId": NEWER, "producer": PRODUCER, "dataset": DATASET, "schemaVersion": 1}).encode(),
+            "lists no files",
+        ),
+    ],
+)
+def test_a_damaged_manifest_is_refused(tmp_path: Path, manifest: bytes, message: str) -> None:
+    sample_packages.build(tmp_path)
+    storage = FileStorage(tmp_path / "valid")
+    storage.write(f"{PREFIX}/{NEWER}/_manifest.json", manifest)
+
+    with pytest.raises(PackageIntegrityError, match=message):
+        read_latest(storage, PRODUCER, DATASET)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"), [("producer", "intelligence"), ("dataset", "collections_other"), ("schemaVersion", 2)]
+)
+def test_a_manifest_of_another_dataset_is_refused(tmp_path: Path, field: str, value: object) -> None:
+    # Files and hashes stay good: only the identity tells that this is another package (AD-15, INV-11)
+    sample_packages.build(tmp_path)
+    storage = FileStorage(tmp_path / "valid")
+    key = f"{PREFIX}/{NEWER}/_manifest.json"
+    manifest = json.loads(storage.read(key))
+    storage.write(key, json.dumps(manifest | {field: value}).encode())
+
+    with pytest.raises(PackageIntegrityError, match=f"has {field} {value!r}"):
+        read_latest(storage, PRODUCER, DATASET)
+
+
+def test_the_bad_hash_sample_differs_only_in_its_hash(sample_packages_dir: Path) -> None:
+    run = sample_packages_dir / "bad-hash" / PREFIX / NEWER
+    [entry] = json.loads((run / "_manifest.json").read_text())["files"]
+    data = (run / entry["path"]).read_bytes()
+    assert len(data) == int(entry["sizeBytes"])
+    assert pq.read_metadata(io.BytesIO(data)).num_rows == int(entry["rowCount"])
+    assert hashlib.sha256(data).hexdigest() != entry["sha256"]

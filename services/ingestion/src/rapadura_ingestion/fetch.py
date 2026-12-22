@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import http.client
 import io
+import urllib.error
 import urllib.request
 import zipfile
+import zlib
 from urllib.parse import urlparse
 
 from rapadura_ingestion.sources.ceap import SchemaMismatch
@@ -14,7 +16,12 @@ DOWNLOAD_TIMEOUT_S = 300.0
 
 
 class DownloadError(RuntimeError):
-    """Network failure or HTTP status other than 200. Story 1.2 maps it to `download_failed`."""
+    """Network failure or HTTP status other than 200. The job logs `download_failed`."""
+
+    def __init__(self, message: str, *, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+        self.year: int | None = None  # set by the job, which knows the file
 
 
 def fetch_url(url: str, timeout: float = DOWNLOAD_TIMEOUT_S) -> bytes:
@@ -23,8 +30,10 @@ def fetch_url(url: str, timeout: float = DOWNLOAD_TIMEOUT_S) -> bytes:
     try:
         with urllib.request.urlopen(url, timeout=timeout) as response:  # noqa: S310 - scheme checked above
             if response.status != 200:
-                raise DownloadError(f"{url} answered HTTP {response.status}")
+                raise DownloadError(f"{url} answered HTTP {response.status}", status=response.status)
             data: bytes = response.read()
+    except urllib.error.HTTPError as error:
+        raise DownloadError(f"{url} answered HTTP {error.code}", status=error.code) from error
     except (OSError, http.client.HTTPException) as error:  # URLError, timeouts, cut connections
         raise DownloadError(f"{url} failed: {error}") from error
     return data
@@ -39,5 +48,6 @@ def extract_csv(archive: bytes) -> bytes:
                 names = [info.filename for info in members]
                 raise SchemaMismatch(f"zip must hold exactly one CSV, found {names}")
             return bundle.read(members[0])
-    except zipfile.BadZipFile as error:
-        raise SchemaMismatch("download is not a zip file") from error
+    except (zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError) as error:
+        # Not a zip, corrupt data, unknown compression, or an encrypted member.
+        raise SchemaMismatch(f"download is not a readable zip file: {error}") from error
