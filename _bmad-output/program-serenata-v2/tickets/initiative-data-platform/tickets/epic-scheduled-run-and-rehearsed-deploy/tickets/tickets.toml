@@ -1,0 +1,64 @@
+# Stories of E04, in build order (Sofia's proposal of 2026-12-22, awaiting the author; see the epic Notes).
+
+[[entry]]
+id = 1
+type = "story"
+title = "A Câmara e as dependências são vigiadas toda noite"
+description = "O canário roda a ingestão contra o site real da Câmara toda noite e avisa quando ela falha. O Renovate abre PRs de atualização, e o gate do OSV do E01 continua valendo."
+verify = "Disparar o workflow do canário com uma URL que devolve CSV com coluna a mais e ver a issue aberta. Disparar de novo com a URL real e ver a issue fechada. Ver o primeiro PR do Renovate e o gate do OSV nele."
+covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-03", "E04-REQ-04", "E04-REQ-05", "E04-REQ-06", "E04-REQ-07"]
+invariants = ["INV-6", "INV-7", "INV-9", "INV-13"]
+context = ["_bmad-output/test-artifacts/test-design/test-design-architecture.md", "_bmad-output/test-artifacts/test-design/test-design-qa.md", "fixtures/ceap/README.md", ".github/workflows/security.yml", "services/ingestion/Dockerfile", "docs/ci.md"]
+references = ["test-design — _bmad-output/test-artifacts/test-design/test-design-architecture.md, R-014 e R-021", "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md, P0-008, P1-008 e Nightly", "fixture — fixtures/ceap/README.md", "architecture — _bmad-output/program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md, AD-12"]
+after = ["1.2"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Os jobs rodam sozinhos, uma rodada por vez"
+description = "O compose único sobe os três serviços, `just run-pipeline` roda o caminho local e os timers do systemd disparam cada job sem rodadas sobrepostas. O CI barra rede pública errada e roda o caminho dourado toda noite."
+verify = "Rodar `just run-pipeline` com a fixture e ver o Indício no perfil local. Disparar a mesma unidade duas vezes num contêiner com systemd e ver um só `run_id`. Rodar `just infra::ci`."
+covers = ["E04-REQ-08", "E04-REQ-09", "E04-REQ-10", "E04-REQ-11", "E04-REQ-12", "E04-REQ-13", "E04-REQ-14", "E04-REQ-15", "E04-REQ-16", "E04-REQ-17", "E04-REQ-18", "E04-REQ-19"]
+invariants = ["INV-7", "INV-9", "INV-10", "INV-13"]
+context = ["_bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md", "_bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/epic-ceap-collection-package.md", "_bmad-output/test-artifacts/test-design/test-design-qa.md", "_bmad-output/test-artifacts/test-design/rapadura-handoff.md", "infra/compose.test.yaml", "justfile", "docs/testing.md"]
+references = ["architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, AD-18, AD-23 e AD-24", "epic — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/epic-ceap-collection-package.md, Notes (AD-31)", "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md, P0-007, P0-012, P2-002 e P3-001", "test-design — _bmad-output/test-artifacts/test-design/rapadura-handoff.md, Quality Gates"]
+after = ["3.4"]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "O banco do web volta de um backup"
+description = "Um job noturno grava um dump cifrado do banco do web no armazenamento de objetos. O CI restaura um dump sintético toda semana e abre o perfil."
+verify = "Rodar o job de backup contra o S3 local, apagar o banco, restaurar e comparar publicação e decisões. Rodar `just infra::ci`."
+covers = ["E04-REQ-20", "E04-REQ-21", "E04-REQ-22", "E04-REQ-23"]
+invariants = ["INV-6", "INV-7", "INV-9", "INV-12", "INV-13"]
+context = ["_bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md", "_bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-review-and-minimal-profile/epic-review-and-minimal-profile.md", "_bmad-output/test-artifacts/test-design/test-design-qa.md", "infra/compose.test.yaml", "docs/testing.md"]
+references = ["architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, AD-23 e Structural seed and operations", "epic — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-review-and-minimal-profile/epic-review-and-minimal-profile.md, Notes (D3)", "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md, P2-006 e Weekly"]
+after = [2, "3.1"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "O deploy na VM foi ensaiado"
+description = "O autor cria a VM do provedor de OQ-4 e roda o roteiro de ensaio, que implanta cada serviço sozinho, varre as portas, volta uma versão e restaura um dump. O ensaio termina quando os timers levam uma Coleta ao perfil sem passo manual."
+verify = "Ler o relatório datado do roteiro de ensaio, com os sete resultados verdes, e abrir o perfil por HTTPS atrás da barreira de acesso."
+covers = ["E04-REQ-24", "E04-REQ-25", "E04-REQ-26", "E04-REQ-27", "E04-REQ-28", "E04-REQ-29", "E04-REQ-30"]
+invariants = ["INV-6", "INV-7", "INV-9", "INV-10", "INV-12", "INV-13"]
+context = ["_bmad-output/program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md", "_bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md", "_bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-review-and-minimal-profile/epic-review-and-minimal-profile.md", "_bmad-output/test-artifacts/test-design/test-design-architecture.md", "_bmad-output/test-artifacts/test-design/test-design-qa.md", "_bmad-output/test-artifacts/test-design/rapadura-handoff.md", ".github/workflows/release.yml"]
+references = ["architecture — _bmad-output/program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md, AD-5, AD-6, AD-8, AD-9 e OQ-4", "architecture — _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, AD-22 e AD-23", "test-design — _bmad-output/test-artifacts/test-design/test-design-architecture.md, R-012, R-016 e R-017", "test-design — _bmad-output/test-artifacts/test-design/test-design-qa.md, P0-007, P1-004, P2-002, P2-003 e P2-006", "test-design — _bmad-output/test-artifacts/test-design/rapadura-handoff.md, Quality Gates"]
+after = [1, 2, 3]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+unknown = "Qual VM e qual provedor a OQ-4 escolhe, e qual barreira de acesso vale até OQ-2?"
