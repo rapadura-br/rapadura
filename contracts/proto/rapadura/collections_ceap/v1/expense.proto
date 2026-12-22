@@ -7,7 +7,9 @@ package rapadura.collections_ceap.v1;
 
 // Written to expenses.parquet.
 message Expense {
-  // ceap:<sha256 of the 30 published source fields joined by \x1f>:<n>, without cpf and txtPassageiro (AD-26).
+  // ceap:<sha256 of 11 published values joined by \x1f>:<n> (AD-26). Hashed, in this order: subquota_number,
+  // supplier_document, document_number, issue_date, document_value_cents, year, installment, route,
+  // refund_payment_date, deputy_id, document_id.
   string record_key = 1;
   // Raw file the row came from.
   string raw_key = 2;
@@ -19,14 +21,14 @@ message Expense {
   string deputy_registration_id = 5;
   // nuCarteiraParlamentar
   string parliamentary_card_number = 6;
-  // nuLegislatura
-  int32 legislature_year = 7;
+  // nuLegislatura; null when the source leaves it empty.
+  optional int32 legislature_year = 7;
   // sgUF
   string state = 8;
   // sgPartido
   string party = 9;
-  // codLegislatura
-  int32 legislature_code = 10;
+  // codLegislatura; null when the source leaves it empty.
+  optional int32 legislature_code = 10;
   // numSubCota
   int32 subquota_number = 11;
   // txtDescricao
@@ -49,7 +51,8 @@ message Expense {
   int64 document_value_cents = 20;
   // vlrGlosa
   optional int64 disallowed_value_cents = 21;
-  // vlrLiquido
+  // vlrLiquido with the sign of the source, whose meaning depends on the subquota: do not sum or compare it across
+  // subquotas (AD-28).
   int64 net_value_cents = 22;
   // numMes
   int32 month = 23;

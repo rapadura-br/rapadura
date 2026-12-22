@@ -43,6 +43,14 @@ class PackageNotFoundError(LookupError):
     """The dataset has no `_LATEST` yet."""
 
 
+class PackageIntegrityError(RuntimeError):
+    """The run in `_LATEST` has no valid manifest, or a listed file is absent or has another SHA-256 (REQ-13)."""
+
+
+class RunExistsError(RuntimeError):
+    """The run id already names stored files; a producer never replaces them (REQ-15)."""
+
+
 def utc_timestamp(moment: datetime) -> str:
     """UTC ISO 8601 with `Z`, second precision: `2026-12-18T03:00:00Z`."""
     if moment.tzinfo is None:
@@ -114,9 +122,22 @@ class Package:
         """Read the Parquet file of a row message listed in the manifest."""
         for entry in self.files:
             if entry.message == message_name:
-                data = self.storage.read(f"{self.prefix}/{self.run_id}/{entry.path}")
-                return pq.read_table(io.BytesIO(data))
+                return pq.read_table(io.BytesIO(self._verified_bytes(entry)))
         raise KeyError(f"{message_name} is not in run {self.run_id}")
+
+    def verify(self) -> None:
+        """Raise `PackageIntegrityError` unless every listed file matches its manifest hash."""
+        for entry in self.files:
+            self._verified_bytes(entry)
+
+    def _verified_bytes(self, entry: PackageFile) -> bytes:
+        try:
+            data = self.storage.read(f"{self.prefix}/{self.run_id}/{entry.path}")
+        except FileNotFoundError as error:
+            raise PackageIntegrityError(f"{entry.path} of run {self.run_id} is missing") from error
+        if hashlib.sha256(data).hexdigest() != entry.sha256:
+            raise PackageIntegrityError(f"SHA-256 of {entry.path} in run {self.run_id} differs from the manifest")
+        return data
 
 
 def _manifest_bytes(manifest: dict[str, object]) -> bytes:
@@ -167,7 +188,7 @@ class PackageWriter:
         buffer = io.BytesIO()
         pq.write_table(table, buffer)
         data = buffer.getvalue()
-        self.storage.write(f"{self.run_prefix}/{path}", data)
+        self._create(path, data)
         entry = PackageFile(
             path=path,
             message=message_name,
@@ -177,6 +198,10 @@ class PackageWriter:
         )
         self._files.append(entry)
         return entry
+
+    def _create(self, name: str, data: bytes) -> None:
+        if not self.storage.put_if_absent(f"{self.run_prefix}/{name}", data):
+            raise RunExistsError(f"run {self.run_id} already has {name}")
 
     def commit(self, finished_at: datetime) -> Package:
         """Write `_manifest.json`, then `_LATEST`. Nothing is visible to readers before this call."""
@@ -205,7 +230,7 @@ class PackageWriter:
             "inputs": [],
         }
         data = _manifest_bytes(manifest)
-        self.storage.write(f"{self.run_prefix}/{MANIFEST_FILE}", data)
+        self._create(MANIFEST_FILE, data)
         self.storage.write(f"{self.prefix}/{LATEST_FILE}", self.run_id.encode("ascii"))
         self._committed = True
         return Package(
@@ -219,17 +244,34 @@ class PackageWriter:
 
 
 def read_latest(storage: Storage, producer: str, dataset: str, schema_version: int = 1) -> Package:
-    """Resolve `_LATEST` and its manifest. Hash checks and rejection paths arrive with story 1.2 (REQ-11 to REQ-13)."""
+    """Resolve the run in `_LATEST` and check every file it lists (AD-15, REQ-11 to REQ-13).
+
+    Other run folders, with or without a manifest, are never looked at. A damaged run raises
+    `PackageIntegrityError`; there is no fallback to an older run, which would hide lost data.
+    """
     prefix = dataset_prefix(producer, dataset, schema_version)
     try:
         run_id = storage.read(f"{prefix}/{LATEST_FILE}").decode("ascii").strip()
     except FileNotFoundError as error:
         raise PackageNotFoundError(f"{prefix} has no {LATEST_FILE}") from error
-    data = storage.read(f"{prefix}/{run_id}/{MANIFEST_FILE}")
-    manifest = _parse_manifest(data)
-    raw_files = manifest.get("files")
-    if not isinstance(raw_files, list):
-        raise ValueError(f"manifest of run {run_id} has no file list")
+    try:
+        data = storage.read(f"{prefix}/{run_id}/{MANIFEST_FILE}")
+    except FileNotFoundError as error:
+        raise PackageIntegrityError(f"{LATEST_FILE} names run {run_id}, which has no {MANIFEST_FILE}") from error
+    try:
+        manifest = _parse_manifest(data)
+    except (json_format.ParseError, UnicodeDecodeError) as error:
+        raise PackageIntegrityError(f"{MANIFEST_FILE} of run {run_id} is not a valid manifest") from error
+    if manifest["runId"] != run_id:
+        raise PackageIntegrityError(f"{MANIFEST_FILE} of run {run_id} names another run: {manifest['runId']!r}")
+    for name, asked in (("producer", producer), ("dataset", dataset), ("schemaVersion", schema_version)):
+        if manifest[name] != asked:
+            raise PackageIntegrityError(
+                f"{MANIFEST_FILE} of run {run_id} has {name} {manifest[name]!r}, expected {asked!r}"
+            )
+    raw_files = manifest["files"]
+    if not isinstance(raw_files, list) or not raw_files:
+        raise PackageIntegrityError(f"{MANIFEST_FILE} of run {run_id} lists no files")
     files = tuple(
         PackageFile(
             path=str(item["path"]),
@@ -240,7 +282,7 @@ def read_latest(storage: Storage, producer: str, dataset: str, schema_version: i
         )
         for item in raw_files
     )
-    return Package(
+    package = Package(
         storage=storage,
         prefix=prefix,
         run_id=run_id,
@@ -248,3 +290,5 @@ def read_latest(storage: Storage, producer: str, dataset: str, schema_version: i
         manifest_sha256=hashlib.sha256(data).hexdigest(),
         files=files,
     )
+    package.verify()
+    return package

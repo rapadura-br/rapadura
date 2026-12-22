@@ -1,0 +1,20 @@
+{
+  "valid": {
+    "runId": "20261219T030000Z-c3d4",
+    "manifestSha256": "1a47e1d5dd23f65c3ccc27999dcdeebe5ea0d236dcbef2b7fbff63608c0c8491"
+  },
+  "run-without-manifest": {
+    "runId": "20261218T030000Z-a1b2",
+    "manifestSha256": "aae840a39c7d3153f2277bfbd30f207a1330b19ff629e47585a84075d9230efa"
+  },
+  "failed-before-latest": {
+    "runId": "20261218T030000Z-a1b2",
+    "manifestSha256": "aae840a39c7d3153f2277bfbd30f207a1330b19ff629e47585a84075d9230efa"
+  },
+  "bad-hash": {
+    "error": "integrity"
+  },
+  "latest-without-manifest": {
+    "error": "integrity"
+  }
+}

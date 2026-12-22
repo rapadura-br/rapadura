@@ -1,0 +1,2 @@
+# Sample packages are hashed byte for byte (AD-30): git must never convert their line endings.
+contracts/testdata/packages/*/** -text
