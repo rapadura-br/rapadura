@@ -13,7 +13,6 @@ references = ["test-design — _bmad-output/test-artifacts/test-design/test-desi
 after = ["1.2"]
 hitl = false
 risk = "medium"
-refine = true
 
 [[entry]]
 id = 2

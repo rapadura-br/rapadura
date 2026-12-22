@@ -8,7 +8,7 @@ okrs: []
 invariants: [INV-6, INV-7, INV-9, INV-13]
 context: [_bmad-output/test-artifacts/test-design/test-design-architecture.md, _bmad-output/test-artifacts/test-design/test-design-qa.md, fixtures/ceap/README.md, .github/workflows/security.yml, services/ingestion/Dockerfile, docs/ci.md]
 after: ["1.2"]
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---
@@ -59,6 +59,7 @@ Verify: Disparar o workflow do canário com uma URL que devolve CSV com coluna a
 
 ## Notes
 
-- Assumption: o canal é a issue no repositório, como recomendado no épico. Se o autor escolher outro canal, mudam só E04-REQ-02 e E04-REQ-03.
+- Decision (2026-12-22, Winston, com a delegação do autor): o canal é a issue `canary` no repositório, aberta e fechada pelo workflow com o `GITHUB_TOKEN`. Custo zero, nenhum segredo novo.
+- Assumption: instalar o app do Renovate na organização é um passo do autor, que é dono da organização. O build deixa o `renovate.json` pronto e para nesse ponto.
 - Assumption: a ingestão real usa cerca de 2,1 GB e 14 s (E01 S2). O runner padrão do GitHub cabe nisso.
 - Assumption: o workflow agendado do GitHub para depois de 60 dias sem atividade num repositório público. O autor reativa quando isso acontecer.
