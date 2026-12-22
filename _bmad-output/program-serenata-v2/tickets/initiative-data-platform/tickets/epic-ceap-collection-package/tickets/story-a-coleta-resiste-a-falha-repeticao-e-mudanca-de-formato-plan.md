@@ -199,7 +199,15 @@ Pass 4 (Codex adversarial review of commit 2020e04, 2026-12-22): medium 5. All c
 | Tie-break test does not prove the net value is last | medium | patch | Confirmed. New test with month and net value in opposite orders, sign and file order flipped; full ties follow source lines. |
 | Sign tests pass with a sign-only or per-file check | medium | patch | Confirmed. Tests for a wrong magnitude with the right sign and for a bad subquota diluted by a good one. |
 
-After pass 4: `just ingestion::ci` 196 passed (98.99%), `just contracts::ci` passed, `buf breaking` passed; real run over the last download 15 s, 2.0 GB, then `nothing_changed` in 4 s.
+Pass 5 (Codex adversarial review of commit 5ae1d83, 2026-12-22): high 1, medium 2.
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| Two overlapping runs can undo the newest `_LATEST` (new year) | high | defer | Confirmed. The protocol writes `_LATEST` unconditionally; a conditional write needs a compare-and-swap in both storages. Production runs one job at a time under a systemd timer: recorded as a constraint in the arch-epic failure table and in the E04 epic. |
+| The 20-digit limit refuses a value padded with leading zeros | medium | patch | Confirmed. Leading zeros are dropped before the limit in money and int32; tests with 5,000 zeros and both int32 ends. |
+| A deleted raw object is not restored | medium | patch | Confirmed (`FileNotFoundError`). Same bytes at the source: stored again (`raw_restored`); other bytes: `RawIntegrityError` asking for the backup. Tests for both on file and S3. |
+
+After pass 5: `just ingestion::ci` 201 passed (99.02%), `just contracts::ci` passed, `buf breaking` passed; real run over the last download 15 s, 2.0 GB, then `nothing_changed` in 4 s.
 
 ## Design Notes
 

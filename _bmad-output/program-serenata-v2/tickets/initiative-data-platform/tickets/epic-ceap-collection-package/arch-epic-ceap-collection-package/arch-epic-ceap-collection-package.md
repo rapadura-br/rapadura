@@ -190,6 +190,8 @@ sequenceDiagram
 | Sentido de `vlrLiquido` mudou numa categoria | Parse | Log `schema_mismatch` com ano, coluna e subcota, exit 1, `_LATEST` intacto (AD-28) |
 | Chave raw já existe | `put_raw_if_absent` | Mantém os bytes, confere o hash deles e segue (REQ-03) |
 | Bytes do raw não batem com a chave | Download ou parse | Log `run_failed` (`RawIntegrityError`), exit 1, `_LATEST` intacto, mesmo sem mudança na fonte |
+| Raw ausente com conteúdo igual | Download | Se a fonte ainda serve os mesmos bytes, grava de novo e segue (`raw_restored`); se não, `run_failed` (`RawIntegrityError`) pedindo o backup |
+| Duas rodadas ao mesmo tempo | Gravação | Não tratado no protocolo: a última a gravar o `_LATEST` vence. Em produção o timer do systemd não inicia a mesma unidade duas vezes (E04) |
 | Run id já usado | Gravação | Log `run_failed` (`RunExistsError`), exit 1, run anterior intacto (REQ-15) |
 | Queda entre Parquet e `_LATEST` | Gravação | Pasta de run fica órfã; leitor continua no run anterior (REQ-12) |
 
