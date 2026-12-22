@@ -19,7 +19,7 @@ risk: medium
 
 ## Description
 
-O serviço de inteligência lê o pacote `collections` da CEAP, modela com DuckDB e dbt, roda uma Regra herdada da Rosie e publica Indícios com id estável no pacote `publication`.
+O serviço de inteligência lê o pacote `collections_ceap`, modela com DuckDB e dbt, roda uma Regra herdada da Rosie e publica Indícios com id estável no pacote `publication`.
 
 ## Outcome
 
@@ -46,7 +46,7 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 
 ## Done when
 
-- O job de inteligência lê só o `_LATEST` do `collections/v1` e grava um pacote `publication/v1/<run_id>/` (AD-2, AD-3).
+- O job de inteligência lê só o `_LATEST` de `ingestion/collections_ceap/v1` e grava um pacote `intelligence/publication/v1/<run_id>/` (AD-2, AD-3).
 - Cada Indício publicado carrega a versão da Regra e os registros-fonte (INV-1).
 - Reprocessar a mesma Coleta gera os mesmos ids de Indício (AD-4).
 - O teste de contrato confirma que o Parquet do `publication` bate com a mensagem proto (AD-11).
@@ -65,4 +65,9 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 
 ## Notes
 
-- Waits on the INIT-01 `arch-spine` (Winston) because: layout dos serviços, agendador, Node, gerenciador de pacotes e versão do buf mudam este épico.
+### Pontos para o refinamento com a [arquitetura da iniciativa](../../arch-spine-data-platform/arch-spine-data-platform.md)
+
+- **Entrada e rastreabilidade (AD-15).** O escritor atual em `contracts/python/rapadura_contracts/package.py` fixa `inputs` em uma lista vazia. Prever a extensão para registrar produtor, dataset, run e hash dos bytes do manifesto lido. Testar a mudança de `_LATEST` durante o processamento e conferir que a publicação referencia o run efetivamente lido.
+- **Pacote incompleto.** O leitor genérico verifica os arquivos listados. Testar no consumidor a ausência de `expenses.parquet` ou `source_files.parquet`, inclusive quando o manifesto omite a entrada. Uma falha deve preservar o último pacote publicado.
+- **Identidade e evidência (AD-17 e AD-19).** Testar a macro dbt com evidências em ordens diferentes e com mudança de versão da Regra. O id permanece estável. Conferir a versão publicada, a existência de cada registro-fonte e a exclusão de vínculos apenas por sobrenome.
+- **Decisões e reprocessamento (AD-18 e AD-20).** Definir como iniciar antes do primeiro snapshot de decisões do E03 e distinguir ausência inicial de snapshot corrompido. Resolver como uma nova versão da Regra dispara a reavaliação quando os runs de entrada continuam iguais. Testar esse caso separadamente da repetição sem mudanças e verificar `needs_rereview` para uma decisão de versão anterior.
