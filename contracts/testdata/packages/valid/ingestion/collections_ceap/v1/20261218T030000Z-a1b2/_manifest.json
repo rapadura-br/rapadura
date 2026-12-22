@@ -11,8 +11,8 @@
       "path": "source_files.parquet",
       "message": "rapadura.collections_ceap.v1.SourceFile",
       "rowCount": "2",
-      "sizeBytes": "3184",
-      "sha256": "7ed2ed6613a4f30b7fec1dfdb2c52e4782e2873ecdc47d7e1b425a423aee6328"
+      "sizeBytes": "3691",
+      "sha256": "eecca5decb544e91ae65165fe1d88e4e865f85061e03d4cd4851835f0af20abe"
     }
   ]
 }

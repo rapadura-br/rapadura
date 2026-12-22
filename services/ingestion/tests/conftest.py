@@ -1,5 +1,6 @@
 """Shared input for the ingestion tests: `fixtures/ceap/` zipped and served over local HTTP (no network, R-021)."""
 
+import io
 import threading
 import zipfile
 from collections.abc import Iterator
@@ -40,10 +41,28 @@ class CeapSite:
         self._zip(year).unlink()
 
 
+def in_year(csv: bytes, year: int) -> bytes:
+    """The 2026 fixture as if it were the file of `year`: the parser checks `numAno` of every row (AD-26)."""
+    rows = [line.split(b";") for line in csv.splitlines(keepends=True)]
+    column = rows[0].index(b'"numAno"')
+    for row in rows[1:]:
+        assert row[column] == b'"2026"'
+        row[column] = f'"{year}"'.encode()
+    return b"".join(b";".join(row) for row in rows)
+
+
 class _AnyYearHandler(_QuietHandler):
     def do_GET(self) -> None:
-        self.path = "/Ano-2026.csv.zip"
-        super().do_GET()
+        year = int(self.path.removeprefix("/Ano-").removesuffix(".csv.zip"))
+        with zipfile.ZipFile(Path(self.directory) / "Ano-2026.csv.zip") as bundle:
+            csv = in_year(bundle.read("Ano-2026.csv"), year)
+        body = io.BytesIO()
+        with zipfile.ZipFile(body, "w", zipfile.ZIP_DEFLATED) as bundle:
+            bundle.writestr(f"Ano-{year}.csv", csv)
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body.getvalue())))
+        self.end_headers()
+        self.wfile.write(body.getvalue())
 
 
 class _SiteHandler(_QuietHandler):

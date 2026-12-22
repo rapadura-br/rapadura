@@ -41,6 +41,7 @@ def _table(run_id: str, started_at: datetime, rows: int, source_rows: int = 7) -
                 "row_count": source_rows,
                 "fetched_at": f"{started_at:%Y-%m-%dT%H:%M:%SZ}",
                 "first_seen_run_id": run_id,
+                "content_sha256": f"{i:064x}",
             }
             for i in range(rows)
         ],

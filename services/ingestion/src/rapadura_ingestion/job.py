@@ -6,7 +6,7 @@ Clock, fetch and storage are injected so tests run against `fixtures/ceap/` with
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -29,7 +29,13 @@ from rapadura_ingestion import __version__
 from rapadura_ingestion.fetch import DownloadError, extract_csv
 from rapadura_ingestion.logging import NOTHING_CHANGED, PACKAGE_WRITTEN, YEAR_NOT_PUBLISHED
 from rapadura_ingestion.settings import Settings
-from rapadura_ingestion.sources.ceap import EXPENSE_MESSAGE, SOURCE_FILE_MESSAGE, SchemaMismatch, parse_expenses
+from rapadura_ingestion.sources.ceap import (
+    EXPENSE_MESSAGE,
+    SOURCE_FILE_MESSAGE,
+    SchemaMismatch,
+    content_sha256,
+    parse_expenses,
+)
 
 PRODUCER = "ingestion"
 DATASET = "collections_ceap"
@@ -54,6 +60,7 @@ class FetchedFile:
     url: str
     raw_key: str
     sha256: str
+    content_sha256: str
     size_bytes: int
     fetched_at: datetime
 
@@ -67,18 +74,17 @@ def source_url(base_url: str, year: int) -> str:
     return f"{base_url.rstrip('/')}/Ano-{year}.csv.zip"
 
 
-def _previous_source_files(storage: Storage) -> list[dict[str, object]]:
-    """`source_files` of the current `_LATEST` run; empty on the first run (REQ-23)."""
+def _previous_source_files(storage: Storage) -> dict[int, dict[str, object]]:
+    """`source_files` of the current `_LATEST` run by year; empty on the first run (REQ-23)."""
     try:
         latest = read_latest(storage, PRODUCER, DATASET)
     except PackageNotFoundError:
-        return []
+        return {}
     # The reader checks the files a manifest lists; only this job knows which ones the dataset must have.
     missing = {EXPENSE_MESSAGE, SOURCE_FILE_MESSAGE} - {entry.message for entry in latest.files}
     if missing:
         raise PackageIntegrityError(f"run {latest.run_id} does not list {', '.join(sorted(missing))}")
-    rows: list[dict[str, object]] = latest.read_table(SOURCE_FILE_MESSAGE).to_pylist()
-    return rows
+    return {row["year"]: row for row in latest.read_table(SOURCE_FILE_MESSAGE).to_pylist()}
 
 
 def _read_raw(storage: Storage, key: str, sha256: str) -> bytes:
@@ -89,7 +95,14 @@ def _read_raw(storage: Storage, key: str, sha256: str) -> bytes:
 
 
 def _fetch_year(
-    year: int, *, settings: Settings, storage: Storage, clock: Callable[[], datetime], fetch: Fetch, log: Logger
+    year: int,
+    *,
+    previous: Mapping[str, object],
+    settings: Settings,
+    storage: Storage,
+    clock: Callable[[], datetime],
+    fetch: Fetch,
+    log: Logger,
 ) -> FetchedFile:
     url = source_url(settings.ceap_base_url, year)
     try:
@@ -102,17 +115,31 @@ def _fetch_year(
     sha256 = hashlib.sha256(data).hexdigest()
     key = raw_key(SOURCE, sha256, "csv")
     log.info("source_fetched", year=year, url=url, size_bytes=len(data), sha256=sha256)
-    # Raw first: a file that fails to parse is the evidence needed to study the format change (AD-28).
+    try:
+        content = content_sha256(data)
+    except SchemaMismatch as error:
+        # A file in another format is the evidence needed to study the change: keep it (AD-25).
+        put_raw_if_absent(storage, SOURCE, sha256, "csv", data)
+        error.year = year
+        raise
+    # A package from before AD-30 has no `content_sha256`: every file then counts as new.
+    if previous.get("content_sha256") == content:
+        # Same rows, maybe in another order: keep the file already stored (AD-25), and check it on every run.
+        key, sha256 = str(previous["raw_key"]), str(previous["sha256"])
+        stored = _read_raw(storage, key, sha256)
+        log.info("raw_reused", year=year, raw_key=key)
+        return FetchedFile(year, url, key, sha256, content, len(stored), fetched_at)
+    # Raw before the parse: a value that fails there is evidence too (AD-28).
     written = put_raw_if_absent(storage, SOURCE, sha256, "csv", data)
     if not written:
-        # An existing key keeps its stored bytes: check them on every run, also when nothing changed.
+        # An existing key keeps its stored bytes: check them before they are used.
         _read_raw(storage, key, sha256)
     log.info("raw_stored" if written else "raw_already_present", year=year, raw_key=key)
-    return FetchedFile(year, url, key, sha256, len(data), fetched_at)
+    return FetchedFile(year, url, key, sha256, content, len(data), fetched_at)
 
 
 def _fetch_all(
-    now: datetime, known_years: set[object], fetch_year: Callable[[int], FetchedFile], count: int, log: Logger
+    now: datetime, known_years: set[int], fetch_year: Callable[[int], FetchedFile], count: int, log: Logger
 ) -> list[FetchedFile]:
     """Fetch the last `count` published years, oldest first; the clock year may not be out yet (AD-31)."""
     last_year = now.year
@@ -133,7 +160,7 @@ def _fetch_all(
 def _parse(file: FetchedFile, storage: Storage, log: Logger) -> pa.Table:
     data = _read_raw(storage, file.raw_key, file.sha256)
     try:
-        parsed = parse_expenses(data, file.raw_key)
+        parsed = parse_expenses(data, file.raw_key, file.year)
     except SchemaMismatch as error:
         error.year = file.year
         raise
@@ -155,15 +182,16 @@ def run(
     previous = _previous_source_files(storage)
 
     def fetch_year(year: int) -> FetchedFile:
-        return _fetch_year(year, settings=settings, storage=storage, clock=clock, fetch=fetch, log=log)
+        known = previous.get(year, {})
+        return _fetch_year(year, previous=known, settings=settings, storage=storage, clock=clock, fetch=fetch, log=log)
 
-    known_years = {row["year"] for row in previous}
-    files = _fetch_all(started_at.astimezone(UTC), known_years, fetch_year, settings.ceap_years, log)
-    if {file.sha256 for file in files} == {row["sha256"] for row in previous}:
+    files = _fetch_all(started_at.astimezone(UTC), set(previous), fetch_year, settings.ceap_years, log)
+    known_content = {year: row.get("content_sha256") for year, row in previous.items()}
+    if {file.year: file.content_sha256 for file in files} == known_content:
         log.info(NOTHING_CHANGED, dataset=DATASET)
         return None
 
-    known_first_seen = {row["raw_key"]: row["first_seen_run_id"] for row in previous}
+    known_first_seen = {row["raw_key"]: row["first_seen_run_id"] for row in previous.values()}
     expense_tables = [_parse(file, storage, log) for file in files]
     source_rows = [
         {
@@ -176,6 +204,7 @@ def run(
             "fetched_at": utc_timestamp(file.fetched_at),
             # A key the last package does not list (new, or left by a failed run) starts at this run.
             "first_seen_run_id": known_first_seen.get(file.raw_key, run_id),
+            "content_sha256": file.content_sha256,
         }
         for file, table in zip(files, expense_tables, strict=True)
     ]

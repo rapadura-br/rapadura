@@ -2,8 +2,8 @@
 title: "Uma Coleta da CEAP vira pacote — desenho técnico (E01)"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.4.0-draft
-status: draft
+version: 1.4.0
+status: final
 created: "2026-12-18"
 updated: "2026-12-22"
 sources:
@@ -16,7 +16,7 @@ sources:
 
 # Uma Coleta da CEAP vira pacote — desenho técnico (E01)
 
-> **Em revisão (2026-12-22).** A Câmara mudou o arquivo da CEAP. As AD-25, AD-26, AD-28, AD-29 e AD-30 abaixo são proposta e aguardam o autor. O código da branch ainda segue a versão 1.3.1.
+> **Revisão de 2026-12-22.** A Câmara mudou o arquivo da CEAP. O autor aprovou a nova redação das AD-25, AD-26, AD-28, AD-29 e AD-30.
 
 ## Table of Contents
 
@@ -278,10 +278,9 @@ Todo log é JSON por linha com `run_id` desde a partida (REQ-19); o run id nasce
 
 **Ticket do E01 (Sofia):** REQ-09 passa a citar o formato real (ponto decimal, até duas casas, negativo, vazio) e a recusa de outro formato (AD-28). **Test design (Murat):** P1-011 troca vírgula e milhar por esses casos.
 
-**Após a aprovação de 2026-12-22:** atualizar no ticket os REQ-02, REQ-09, REQ-10, REQ-14, REQ-16 e REQ-21, as histórias 1.1 e 1.2 e os vetores do test design que citam a chave de 30 colunas ou o conjunto de SHA-256.
+**Aprovado em 2026-12-22:** atualizados no ticket os REQ-02, REQ-09, REQ-10, REQ-14, REQ-16 e REQ-21, as histórias 1.1 e 1.2. O test design não cita a chave de 30 colunas nem o conjunto de SHA-256.
 
 **Fica para o `bmad-build`:** nomes de módulos internos da ingestão, cliente HTTP, biblioteca de S3, tamanho de row group do Parquet e o recorte exato da fixture.
 
 ## Open questions
-- **Bloqueia o PR #15:** o autor aprova as AD-25, AD-26, AD-28, AD-29 e AD-30 acima?
 - **Não bloqueia:** o que significa o sinal novo de `vlrLiquido`? Perguntar à Câmara antes de uma Regra que use o valor.
