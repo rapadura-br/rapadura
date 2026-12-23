@@ -1,6 +1,7 @@
 """Consumer-side checks on the actual files, independent of the producer and collection factory."""
 
 import hashlib
+import io
 import json
 import shutil
 from collections.abc import Callable
@@ -13,9 +14,9 @@ import pyarrow.parquet as pq
 import pytest
 from rapadura_contracts.package import Package
 from rapadura_contracts.schema import arrow_schema, message_descriptor
-from rapadura_contracts.storage import FileStorage
+from rapadura_contracts.storage import FileStorage, Storage
 
-from rapadura_intelligence import build, job
+from rapadura_intelligence import job
 
 pytestmark = [pytest.mark.integration, pytest.mark.p0]
 
@@ -23,19 +24,20 @@ POLITICIAN = "rapadura.publication.v1.Politician"
 INDICIO = "rapadura.publication.v1.Indicio"
 
 
-def inspect_publication(root: Path) -> tuple[str, list[tuple], list[tuple]]:
+def inspect_publication(storage: Storage) -> tuple[str, list[tuple], list[tuple]]:
     """Discover the run, its pinned source and every cited row from the storage root alone."""
-    prefix = root / "intelligence/publication/v1"
-    run = prefix / (prefix / "_LATEST").read_text()
-    manifest = json.loads((run / "_manifest.json").read_bytes())
-    assert manifest["runId"] == run.name
+    prefix = "intelligence/publication/v1"
+    run_id = storage.read(f"{prefix}/_LATEST").decode()
+    run = f"{prefix}/{run_id}"
+    manifest = json.loads(storage.read(f"{run}/_manifest.json"))
+    assert manifest["runId"] == run_id
     assert manifest["producer"] == "intelligence"
     assert manifest["dataset"] == "publication"
     assert manifest["schemaVersion"] == 1
     [source] = manifest["inputs"]
     assert (source["producer"], source["dataset"]) == ("ingestion", "collections_ceap")
-    collection = root / source["producer"] / source["dataset"] / "v1" / source["runId"]
-    original = (collection / "_manifest.json").read_bytes()
+    collection = f"ingestion/collections_ceap/v1/{source['runId']}"
+    original = storage.read(f"{collection}/_manifest.json")
     assert source["manifestSha256"] == hashlib.sha256(original).hexdigest()
 
     assert {file["path"]: file["message"] for file in manifest["files"]} == {
@@ -44,12 +46,14 @@ def inspect_publication(root: Path) -> tuple[str, list[tuple], list[tuple]]:
     }
     with duckdb.connect() as db:
         for file in manifest["files"]:
-            path = run / file["path"]
-            assert hashlib.sha256(path.read_bytes()).hexdigest() == file["sha256"]
-            assert pq.read_schema(path).equals(arrow_schema(file["message"]))
-            db.read_parquet(path).create_view(path.stem)
+            data = storage.read(f"{run}/{file['path']}")
+            assert hashlib.sha256(data).hexdigest() == file["sha256"]
+            table = pq.read_table(io.BytesIO(data))
+            assert table.schema.equals(arrow_schema(file["message"]))
+            db.register(Path(file["path"]).stem, table)
         for file in json.loads(original)["files"]:
-            db.read_parquet(collection / file["path"]).create_view(Path(file["path"]).stem)
+            data = storage.read(f"{collection}/{file['path']}")
+            db.register(Path(file["path"]).stem, pq.read_table(io.BytesIO(data)))
 
         politicians = db.execute("select * from politicians").fetchall()
         findings = db.execute("select * from indicios").fetchall()
@@ -66,7 +70,7 @@ def inspect_publication(root: Path) -> tuple[str, list[tuple], list[tuple]]:
         """).fetchall()
         assert len(resolved) == sum(len(row[5]) for row in findings)
         assert all(row[2:] == (1, 1, 1) for row in resolved)
-    return run.name, politicians, findings
+    return run_id, politicians, findings
 
 
 def test_publication_schema() -> None:
@@ -130,9 +134,9 @@ def test_first_publication(
     assert job.main(clock=fixed_clock, hex_source=hex_source) == 0
     logs = capsys.readouterr()
     assert reads.count("ingestion/collections_ceap/v1/_LATEST") == 1
-    assert all(key.startswith(f"{package.prefix}/") for key in reads)
-    run_id, politicians, findings = inspect_publication(root)
     prefix = "intelligence/publication/v1"
+    assert [key for key in reads if not key.startswith(f"{package.prefix}/")] == [f"{prefix}/_LATEST"]
+    run_id, politicians, findings = inspect_publication(FileStorage(root))
     assert writes == [
         f"{prefix}/{run_id}/politicians.parquet",
         f"{prefix}/{run_id}/indicios.parquet",
@@ -177,6 +181,7 @@ def test_first_publication(
 
 
 def test_injected_candidates_do_not_reach_either_parquet(
+    project: Path,
     tmp_path: Path,
     collection: Callable[[str], Package],
     fixed_clock: Callable[[], datetime],
@@ -185,18 +190,13 @@ def test_injected_candidates_do_not_reach_either_parquet(
 ) -> None:
     collection("00000000190")
     assert job.main(clock=fixed_clock, hex_source=hex_source) == 0
-    original_run, _, original_findings = inspect_publication(tmp_path / "storage")
+    original_run, _, original_findings = inspect_publication(FileStorage(tmp_path / "storage"))
     # Rebuild the same pinned input into a fresh destination, independent of replay policy.
     rebuilt = tmp_path / "rebuilt"
     shutil.copytree(tmp_path / "storage/ingestion", rebuilt / "ingestion")
     monkeypatch.setenv("RAPADURA_STORAGE_URI", rebuilt.as_uri())
 
     # Inject at the rule boundary in a private project without changing the eligibility filters.
-    project = tmp_path / "dbt"
-    for folder in ("models", "macros", "tests"):
-        shutil.copytree(build.PROJECT / folder, project / folder)
-    for file in ("dbt_project.yml", "profiles.yml"):
-        shutil.copyfile(build.PROJECT / file, project / file)
     (project / "models/injected.sql").write_text("""
         with direct as (select * from {{ ref('rule_ceap_invalid_supplier_document') }})
         select * from direct
@@ -209,9 +209,8 @@ def test_injected_candidates_do_not_reach_either_parquet(
     sql = refined.read_text()
     assert "ref('rule_ceap_invalid_supplier_document')" in sql
     refined.write_text(sql.replace("ref('rule_ceap_invalid_supplier_document')", "ref('injected')"))
-    monkeypatch.setattr(build, "PROJECT", project)
     assert job.main(clock=fixed_clock, hex_source=hex_source) == 0
-    rebuilt_run, politicians, findings = inspect_publication(rebuilt)
+    rebuilt_run, politicians, findings = inspect_publication(FileStorage(rebuilt))
     assert rebuilt_run != original_run
     assert findings == original_findings
     assert politicians == [("camara:007",)]
@@ -222,20 +221,17 @@ def test_injected_candidates_do_not_reach_either_parquet(
 
 @pytest.mark.p1
 def test_a_failing_build_publishes_nothing_and_logs_no_row(
+    project: Path,
     tmp_path: Path,
     collection: Callable[[str], Package],
     fixed_clock: Callable[[], datetime],
     hex_source: Callable[[int], str],
-    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     document = "00000000190"
     collection(document)
     # A data test that fails and returns the supplier document as its failing row.
-    project = tmp_path / "dbt"
-    shutil.copytree(build.PROJECT, project, ignore=shutil.ignore_patterns("target", "logs"))
     (project / "tests/leaks_document.sql").write_text("select supplier_document from {{ ref('int_ceap_expenses') }}")
-    monkeypatch.setattr(build, "PROJECT", project)
 
     assert job.main(clock=fixed_clock, hex_source=hex_source) == 1
 
