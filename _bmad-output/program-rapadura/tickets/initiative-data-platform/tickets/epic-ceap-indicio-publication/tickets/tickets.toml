@@ -40,8 +40,6 @@ references = ["architecture — _bmad-output/program-rapadura/tickets/initiative
 after = [2]
 hitl = false
 risk = "high"
-refine = true
-unknown = "Qual contrato de snapshot com descriptor o E03 disponibilizará e como o responsável pelo protocolo resolverá o conflito de E02-REQ-24 com AD-18?"
 
 [[entry]]
 id = 4
