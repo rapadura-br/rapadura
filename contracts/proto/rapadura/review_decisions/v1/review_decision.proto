@@ -1,0 +1,24 @@
+// Full snapshot of current decisions. Reviewer details and history stay in web.
+syntax = "proto3";
+
+package rapadura.review_decisions.v1;
+
+// Arrow stores these exact names (E03 D2). The zero value is invalid in a snapshot.
+enum Decision {
+  // buf:lint:ignore ENUM_VALUE_PREFIX
+  REVIEW_DECISION_UNSPECIFIED = 0;
+  // buf:lint:ignore ENUM_VALUE_PREFIX
+  REVIEW_DECISION_CONFIRMED = 1;
+  // buf:lint:ignore ENUM_VALUE_PREFIX
+  REVIEW_DECISION_DISCARDED = 2;
+}
+
+message ReviewDecision {
+  // Unique publication id, 64 lowercase hex characters.
+  string indicio_id = 1;
+  // Positive version of the rule at review time.
+  int32 rule_version = 2;
+  Decision decision = 3;
+  // UTC ISO 8601 with Z.
+  string decided_at = 4;
+}

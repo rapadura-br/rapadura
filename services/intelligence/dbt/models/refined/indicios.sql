@@ -11,10 +11,5 @@ select
     grounded.*,
     coalesce(decisions.rule_version < grounded.rule_version, false) as needs_rereview
 from grounded
-left join (
-    -- One row per Indício even if a snapshot repeats one; the snapshot contract (E03 D2) refuses duplicates.
-    select indicio_id, max(rule_version) as rule_version
-    from {{ source('review_decisions', 'decisions') }}
-    group by indicio_id
-) as decisions
+left join {{ source('review_decisions', 'decisions') }} as decisions
     on grounded.id = decisions.indicio_id
