@@ -27,35 +27,70 @@ from rapadura_contracts.storage import Storage, storage_from_uri
 from rapadura_intelligence import __version__, build
 
 RUN_ID = re.compile(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}")
+UTC_INSTANT = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?Z")
 PUBLICATION = {
     "politicians": "rapadura.publication.v1.Politician",
     "indicios": "rapadura.publication.v1.Indicio",
 }
 
 
-def _already_published(storage: Storage, collection: Package) -> bool:
+def _check_run_id(run_id: str) -> None:
+    if not RUN_ID.fullmatch(run_id):
+        raise PackageIntegrityError("invalid run id")
+    datetime.strptime(run_id[:16], "%Y%m%dT%H%M%SZ")
+
+
+def _read_reviews(storage: Storage) -> Package | None:
+    try:
+        package = read_latest(storage, "web", "review_decisions", required_messages=(build.REVIEW_DECISION,))
+    except PackageNotFoundError:
+        # Only the first publication without a prior review input may omit this source.
+        return None
+    _check_run_id(package.run_id)
+    version = package.manifest["producerVersion"]
+    if not isinstance(version, str) or not version.strip():
+        raise PackageIntegrityError("missing review producer version")
+    for field in ("startedAt", "finishedAt"):
+        instant = package.manifest[field]
+        if not isinstance(instant, str) or not UTC_INSTANT.fullmatch(instant):
+            raise PackageIntegrityError(f"invalid review {field}")
+        datetime.fromisoformat(instant)
+    if package.manifest["inputs"] or len(package.files) != 1:
+        raise PackageIntegrityError("invalid review snapshot")
+    return package
+
+
+def _already_published(storage: Storage, inputs: tuple[Package, ...]) -> bool:
     try:
         previous = read_latest(storage, "intelligence", "publication", required_messages=tuple(PUBLICATION.values()))
     except PackageNotFoundError:
         return False
 
-    if previous.manifest.get("producerVersion") != __version__:
-        # New code may give other Indícios from the same collection: publish again.
-        return False
-    match previous.manifest["inputs"]:
-        case [{"producer": "ingestion", "dataset": "collections_ceap", "runId": run, "manifestSha256": digest}] if (
-            isinstance(run, str)
-            and isinstance(digest, str)
-            and RUN_ID.fullmatch(run)
-            and re.fullmatch(r"[0-9a-f]{64}", digest)
-        ):
-            if run != collection.run_id:
-                return False
-            if digest != collection.manifest_sha256:
-                raise PackageIntegrityError("collection manifest changed for a published run")
-            return True
-        case _:
-            raise PackageIntegrityError("invalid publication inputs")
+    _check_run_id(previous.run_id)
+    recorded = previous.manifest["inputs"]
+    if not isinstance(recorded, list):
+        raise PackageIntegrityError("invalid publication inputs")
+
+    # Check every prior input, even on a new release or when another input changed.
+    remaining = {(package.manifest["producer"], package.manifest["dataset"]): package for package in inputs}
+    unchanged = previous.manifest["producerVersion"] == __version__
+    for entry in recorded:
+        package = remaining.pop((entry["producer"], entry["dataset"]), None)
+        if package is None:
+            raise PackageIntegrityError("missing, duplicate or unknown publication input")
+        _check_run_id(entry["runId"])
+        digest = entry["manifestSha256"]
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise PackageIntegrityError("invalid input manifest hash")
+        if entry["runId"] != package.run_id:
+            unchanged = False
+        elif digest != package.manifest_sha256:
+            raise PackageIntegrityError("input manifest changed for a published run")
+
+    if ("ingestion", "collections_ceap") in remaining:
+        raise PackageIntegrityError("publication lacks a collection")
+    # A first snapshot, even with zero decisions, changes the lineage.
+    return unchanged and not remaining
 
 
 def _now() -> datetime:
@@ -90,19 +125,19 @@ def main(*, clock: Callable[[], datetime] = _now, hex_source: Callable[[int], st
         collection = read_latest(
             storage, "ingestion", "collections_ceap", required_messages=(build.EXPENSE, build.SOURCE_FILE)
         )
-        if not RUN_ID.fullmatch(collection.run_id):
-            raise PackageIntegrityError("invalid collection run id")
+        _check_run_id(collection.run_id)
+        stage = "read_reviews"
+        reviews = _read_reviews(storage)
+        inputs = (collection,) if reviews is None else (collection, reviews)
         stage = "read_publication"
-        if _already_published(storage, collection):
+        if _already_published(storage, inputs):
             emit("run_finished", unchanged=True, duration_ms=round((monotonic() - start) * 1000))
             return 0
-        writer = PackageWriter(
-            storage, "intelligence", "publication", __version__, run_id, started_at, inputs=(collection,)
-        )
+        writer = PackageWriter(storage, "intelligence", "publication", __version__, run_id, started_at, inputs=inputs)
         stage = "build"
         with TemporaryDirectory(prefix="rapadura-") as directory:
             database = Path(directory) / "scratch.duckdb"
-            build.rebuild(collection, database)
+            build.rebuild(collection, database, reviews)
             stage = "publish"
             with duckdb.connect(database, read_only=True) as db:
                 for model, name in PUBLICATION.items():

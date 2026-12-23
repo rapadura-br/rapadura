@@ -5,9 +5,9 @@ title: "O Indício mantém o id e pede nova revisão"
 parent: epic-ceap-indicio-publication
 covers: [E02-REQ-16, E02-REQ-17, E02-REQ-20, E02-REQ-23, E02-REQ-24, E02-REQ-25, E02-REQ-26, E02-REQ-27, E02-REQ-28, E02-REQ-29, E02-REQ-30]
 invariants: [INV-1, INV-6, INV-10, INV-11, INV-13]
-context: [_bmad-output/program-rapadura/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, _bmad-output/test-artifacts/test-design/test-design-qa.md, _bmad-output/test-artifacts/test-design/rapadura-handoff.md, docs/testing.md, contracts/proto/rapadura/package/v1/manifest.proto]
+context: [_bmad-output/program-rapadura/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md, _bmad-output/test-artifacts/test-design/test-design-qa.md, _bmad-output/test-artifacts/test-design/rapadura-handoff.md, docs/testing.md, contracts/proto/rapadura/package/v1/manifest.proto, contracts/proto/rapadura/publication/v1/indicio.proto, _bmad-output/program-rapadura/tickets/initiative-data-platform/tickets/epic-review-and-minimal-profile/epic-review-and-minimal-profile.md]
 after: [2]
-refined: false
+refined: true
 hitl: false
 risk: high
 ---
@@ -35,7 +35,7 @@ Após o acordo com E03, o job de S2 sinaliza decisões antigas em um snapshot si
 ## Invariants & Boundaries
 
 - Binding invariants: INV-1 — fonte, INV-6 — dados pessoais, INV-10 — independência, INV-11 — contratos, INV-13 — inglês
-- Must not change: O acordo com E03 antecede esta história. O exportador e o estado de revisão pertencem ao web. As propostas de E02-REQ-24 e E02-REQ-27 não integram o aceite.
+- Must not change: O exportador e o estado de revisão pertencem ao web (E03). Esta história cria só o contrato `rapadura.review_decisions.v1` e uma fixture sintética; nenhum código do web.
 
 ## Verification
 
@@ -60,6 +60,7 @@ Verify: Comparar id, versão, nova revisão e linhagem entre rodadas com e sem d
 
 ## Notes
 
-- Unknown: Qual contrato de snapshot com descriptor o E03 disponibilizará e como o responsável pelo protocolo resolverá o conflito de E02-REQ-24 com AD-18?
+- Resolved (2026-12-23): Contrato do snapshot = D2 do E03, aprovado por Winston em 2026-12-22 ([épico E03](../../epic-review-and-minimal-profile/epic-review-and-minimal-profile.md), Notes e D2): `rapadura.review_decisions.v1.ReviewDecision` em `review_decisions.parquet`, campos obrigatórios `indicio_id`, `rule_version` (inteiro), `decision` (confirmado ou descartado), `decided_at` (UTC); uma decisão vigente por `indicio_id`; duplicata ou versão futura recusam o snapshot inteiro; publicado em `web/review_decisions/v1/<run_id>/` pelo protocolo comum, com `inputs=[]`. A D2 diz que o proto e a fixture saem antes do exportador para o E02 não esperar: esta história cria o proto em `contracts/proto/rapadura/review_decisions/v1/` (contrato primeiro, INV-11) e uma fixture sintética; o exportador continua no E03.
+- Resolved (2026-12-23): E02-REQ-24 × AD-18 não conflitam. Um snapshot novo é uma entrada nova: o `inputs` do manifesto muda e a AD-18 manda reprocessar. Só a versão da Regra mudar implica código novo da inteligência, e o S2 (PR #27) já republica quando o `producerVersion` muda. Nenhum campo novo no Manifest.
 - Assumption: risco alto por reutilização de decisão antiga. Comparar manualmente a lista de pendências com um histórico sintético de três versões.
-- Open question: após o acordo em E02-REQ-24, validar a troca isolada de v1 para v2 com e sem achados. Se houver reprocessamento, conferir id estável, versão atualizada e repetição sem escrita.
+- Verificar também: troca isolada da versão da Regra de v1 para v2 (novo `producerVersion`), com e sem achados: id estável, versão atualizada e repetição sem escrita.

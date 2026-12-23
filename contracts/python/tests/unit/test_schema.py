@@ -6,11 +6,13 @@ import pyarrow as pa
 import pytest
 from google.protobuf import descriptor_pb2
 
+from rapadura_contracts.package import file_name_for
 from rapadura_contracts.schema import (
     DESCRIPTOR_SET_ENV,
     UnsupportedProtoTypeError,
     arrow_schema,
     descriptor_set_path,
+    message_descriptor,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.p0]
@@ -207,3 +209,22 @@ def test_source_file_contract_matches_the_arch_epic() -> None:
         "content_sha256",
     ]
     assert not any(field.nullable for field in schema)
+
+
+def test_review_decision_contract_contains_only_the_current_decision() -> None:
+    name = "rapadura.review_decisions.v1.ReviewDecision"
+    assert file_name_for(name) == "review_decisions.parquet"
+    assert arrow_schema(name) == pa.schema(
+        [
+            pa.field("indicio_id", pa.utf8(), nullable=False),
+            pa.field("rule_version", pa.int32(), nullable=False),
+            pa.field("decision", pa.utf8(), nullable=False),
+            pa.field("decided_at", pa.utf8(), nullable=False),
+        ]
+    )
+    decision = message_descriptor(name).fields_by_name["decision"]
+    assert [value.name for value in decision.enum_type.values] == [
+        "REVIEW_DECISION_UNSPECIFIED",
+        "REVIEW_DECISION_CONFIRMED",
+        "REVIEW_DECISION_DISCARDED",
+    ]
