@@ -124,10 +124,12 @@ O repositório ainda precisa destes ajustes, que não estão versionados:
 
 - **Merge:** permitir só squash merge, com "Default commit message" = título do PR.
 - **Branch protection em `main`:** exigir PR, `security / gitleaks`, `security / osv`, `security / renovate-config`, `commits / pr-title` e os jobs dos workflows por pasta. Os workflows com filtro de caminho não rodam em todo PR, então use um ruleset que exija o check **só quando ele rodar**, ou um job agregador.
+  - **Bloqueado (2026-12-23):** o repositório é privado numa organização no plano gratuito, e o GitHub só oferece proteção de branch e rulesets nesse caso para repositório público ou plano pago (a API responde 403, "Upgrade to GitHub Pro or make this repository public"). Até lá, nenhum check é obrigatório: o CI só avisa, e o merge com CI vermelho depende de quem mergeia.
+  - **Caminho escolhido:** tornar o repositório público (combina com a INV-9 e não custa nada). Antes, rodar o `gitleaks` no histórico inteiro; os dados da CEAP ficam em `data/`, fora do git. Depois, criar o ruleset acima (Settings → Rules → Rulesets, alvo na branch padrão). A alternativa paga, GitHub Team, foi descartada por custo.
 - **Actions:** "Allow GitHub Actions to create and approve pull requests", necessário para o release-please.
 - **Opcional:** um GitHub App com o token em `RELEASE_TOKEN`, para o CI rodar nos PRs de release.
-- **Renovate:** instalar o app gratuito [Renovate](https://github.com/apps/renovate) na organização, só para este repositório. Ele lê o `renovate.json`, abre o painel de dependências (Dependency Dashboard) e os PRs. Confira o primeiro PR e o job `osv` nele.
-- **Canário:** depois do merge, disparar o `canary` com `drill: extra-column` e ver a issue `canary` abrir; disparar de novo sem drill e ver a issue fechar.
+- **Renovate:** instalar o app gratuito [Renovate](https://github.com/apps/renovate) na organização, só para este repositório. Ele lê o `renovate.json`, abre o painel de dependências (Dependency Dashboard) e os PRs. Confira o primeiro PR e o job `osv` nele. No painel do Mend, o modo "Dependency Updates (Renovate)" precisa ser **Interactive**: em **Silent**, o padrão da instalação, ele lê o repositório e não abre painel nem PR.
+- **Canário:** depois do merge, disparar o `canary` com `drill: extra-column` e ver a issue `canary` abrir; disparar de novo sem drill e ver a issue fechar. Feito em 2026-12-23 (registro no plano da história 1 do E04).
 
 ## Ainda falta (dono)
 
