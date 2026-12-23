@@ -86,6 +86,12 @@ def _serve(handler: type[_QuietHandler], site: Path) -> Iterator[str]:
         thread.join()
 
 
+@pytest.fixture(autouse=True)
+def _no_retry_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Retries still happen in every test, with no wait between them (production waits 10 s, then 60 s)."""
+    monkeypatch.setenv("RAPADURA_DOWNLOAD_RETRY_DELAYS_S", "[0, 0]")
+
+
 @pytest.fixture
 def ceap_site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CeapSite:
     """Handle on what `ceap_server` serves; request both."""
