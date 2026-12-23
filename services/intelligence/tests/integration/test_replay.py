@@ -35,20 +35,18 @@ def snapshot(store: Storage) -> dict[str, bytes]:
     return {key: store.read(key) for key in store.list(OUTPUT)}
 
 
-@pytest.fixture
-def previous(
-    store: Storage, collection: Collection, fixed_clock: Callable[[], datetime], hex_source: Callable[[int], str]
+def seed_publication(
+    store: Storage, fixed_clock: Callable[[], datetime], hex_source: Callable[[int], str], *inputs: Package
 ) -> Package:
     """Seed the previous, empty publication without running dbt for every mutation."""
-    source = collection(VALID)
     writer = PackageWriter(
         store,
         "intelligence",
         "publication",
-        "0.1.0",
+        job.__version__,
         new_run_id(fixed_clock, hex_source),
         fixed_clock(),
-        inputs=(source,),
+        inputs=inputs,
     )
     for message in (POLITICIAN, INDICIO):
         writer.write_table(message, pa.Table.from_pylist([], schema=arrow_schema(message)))
@@ -56,10 +54,10 @@ def previous(
 
 
 @pytest.fixture
-def observer(store: Storage, monkeypatch: pytest.MonkeyPatch) -> Mock:
-    observed = Mock(wraps=store)
-    monkeypatch.setattr(job, "storage_from_uri", lambda uri: observed)
-    return observed
+def previous(
+    store: Storage, collection: Collection, fixed_clock: Callable[[], datetime], hex_source: Callable[[int], str]
+) -> Package:
+    return seed_publication(store, fixed_clock, hex_source, collection(VALID))
 
 
 @pytest.fixture
@@ -150,12 +148,22 @@ def replace_table(package: Package, name: str, table: pa.Table) -> None:
     store.write(f"{run}/_manifest.json", json.dumps(manifest).encode())
 
 
-def test_malformed_collection_run_id_is_refused_before_first_publication(
-    store: Storage, collection: Collection, run_job: Job, observer: Mock, no_build: Mock
+@pytest.mark.parametrize("source", ["collection", "reviews"])
+@pytest.mark.parametrize("malformed", ["20261218T030000Z-zzzz", "20260229T030000Z-a1b2"])
+def test_malformed_run_id_is_refused_before_first_publication(
+    store: Storage,
+    collection: Collection,
+    reviews: Callable[..., Package],
+    run_job: Job,
+    observer: Mock,
+    no_build: Mock,
+    source: str,
+    malformed: str,
 ) -> None:
     package = collection(INVALID)
+    if source == "reviews":
+        package = reviews()
     original = f"{package.prefix}/{package.run_id}"
-    malformed = "20261218T030000Z-zzzz"
     run = f"{package.prefix}/{malformed}"
     for entry in package.files:
         store.write(f"{run}/{entry.path}", store.read(f"{original}/{entry.path}"))
@@ -376,9 +384,9 @@ def test_unverifiable_evidence_aborts_publication(
     original = build.rebuild
     failures = []
 
-    def record_failures(package: Package, database: Path) -> None:
+    def record_failures(package: Package, database: Path, reviews: Package | None) -> None:
         try:
-            original(package, database)
+            original(package, database, reviews)
         except subprocess.CalledProcessError:
             results = json.loads((database.parent / "target/run_results.json").read_bytes())["results"]
             failures.extend(row["unique_id"] for row in results if row["status"] == "fail")
@@ -396,21 +404,31 @@ def test_unverifiable_evidence_aborts_publication(
     assert read_latest(store, "intelligence", "publication").run_id == previous.run_id
 
 
-def test_new_code_publishes_again_from_the_same_collection(
-    store: Storage, collection: Collection, run_job: Job, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("document", [INVALID, VALID])
+def test_new_rule_publishes_again_from_the_same_collection(
+    store: Storage,
+    collection: Collection,
+    run_job: Job,
+    rule_version: Callable[[int], None],
+    document: str,
+    observer: Mock,
 ) -> None:
-    # Another intelligence version may give other Indícios from the same input
-    collection(INVALID)
+    collection(document)
+    rule_version(1)
     assert run_job() == 0
-    first, _, _ = inspect_publication(store)
-    monkeypatch.setattr(job, "__version__", "0.2.0")
-
+    first, _, before = inspect_publication(store)
+    rule_version(2)
     assert run_job() == 0
-
-    second, _, findings = inspect_publication(store)
+    second, _, after = inspect_publication(store)
     assert first != second
-    assert len(findings) == 1
-    assert read_latest(store, "intelligence", "publication").manifest["producerVersion"] == "0.2.0"
+    assert len(before) == len(after) == int(document == INVALID)
+    assert after == [(*row[:3], 2, *row[4:]) for row in before]
+    assert read_latest(store, "intelligence", "publication").manifest["producerVersion"] == "1.0.2"
+
+    observer.reset_mock()
+    assert run_job() == 0
+    observer.write.assert_not_called()
+    observer.put_if_absent.assert_not_called()
 
 
 def test_an_added_optional_field_does_not_stop_the_replay(
@@ -428,3 +446,180 @@ def test_an_added_optional_field_does_not_stop_the_replay(
         assert run_job() == 0
         rebuild.assert_not_called()
     assert snapshot(store) == changed
+
+
+def test_access_denied_is_not_a_missing_snapshot(
+    store: Storage, collection: Collection, run_job: Job, observer: Mock, no_build: Mock
+) -> None:
+    collection(INVALID)
+
+    def deny_reviews(key: str) -> bytes:
+        if key == "web/review_decisions/v1/_LATEST":
+            raise PermissionError
+        return store.read(key)
+
+    observer.read.side_effect = deny_reviews
+    assert run_job() == 1
+    assert snapshot(store) == {}
+    observer.write.assert_not_called()
+    observer.put_if_absent.assert_not_called()
+    no_build.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        "pointer",
+        "manifest",
+        "file",
+        "hash",
+        "digest",
+        "collection digest",
+        "duplicate input",
+        "invalid input run",
+        "invalid input digest",
+        "missing collection",
+    ],
+)
+def test_damaged_review_or_lineage_blocks_new_code(
+    store: Storage,
+    collection: Collection,
+    reviews: Callable[..., Package],
+    fixed_clock: Callable[[], datetime],
+    hex_source: Callable[[int], str],
+    run_job: Job,
+    observer: Mock,
+    no_build: Mock,
+    monkeypatch: pytest.MonkeyPatch,
+    damage: str,
+) -> None:
+    source = collection(VALID)
+    decisions = reviews()
+    previous = seed_publication(store, fixed_clock, hex_source, source, decisions)
+    monkeypatch.setattr(job, "__version__", "new-release")
+    run = f"{decisions.prefix}/{decisions.run_id}"
+    key = f"{run}/_manifest.json"
+    file = f"{run}/review_decisions.parquet"
+    if damage == "pointer":
+        remove(store, f"{decisions.prefix}/_LATEST")
+    elif damage == "manifest":
+        remove(store, key)
+    elif damage == "file":
+        remove(store, file)
+    elif damage == "hash":
+        store.write(file, b"changed")
+    elif damage in {"digest", "collection digest"}:
+        # Changing one input must never hide tampering with the other.
+        if damage == "digest":
+            collection(INVALID)
+        else:
+            reviews()
+            key = f"{source.prefix}/{source.run_id}/_manifest.json"
+        store.write(key, b" " + store.read(key))
+    else:
+        key = f"{previous.prefix}/{previous.run_id}/_manifest.json"
+        manifest = json.loads(store.read(key))
+        inputs = manifest["inputs"]
+        if damage == "duplicate input":
+            inputs.append(inputs[1])
+        elif damage == "invalid input run":
+            inputs[1]["runId"] = "invalid"
+        elif damage == "invalid input digest":
+            inputs[1]["manifestSha256"] = "invalid"
+            reviews()
+        else:
+            inputs.pop(0)
+        store.write(key, json.dumps(manifest).encode())
+
+    saved = snapshot(store)
+    assert run_job() == 1
+    no_build.assert_not_called()
+    observer.write.assert_not_called()
+    observer.put_if_absent.assert_not_called()
+    assert snapshot(store) == saved
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("producer", "bad"),
+        ("schemaVersion", 2),
+        ("inputs", "unexpected"),
+        ("files", "extra"),
+        ("producerVersion", None),
+        ("producerVersion", "  "),
+        ("startedAt", None),
+        ("startedAt", "2026-02-29T03:00:00Z"),
+        ("startedAt", "2026-12-18T03:00:00+00:00"),
+        ("finishedAt", None),
+        ("finishedAt", "2026-12-18T25:00:00Z"),
+        ("finishedAt", "2026-12-18T03:00:00"),
+    ],
+)
+def test_invalid_new_review_manifest(
+    store: Storage,
+    previous: Package,
+    reviews: Callable[..., Package],
+    run_job: Job,
+    no_build: Mock,
+    field: str,
+    value: object,
+) -> None:
+    decisions = reviews()
+    run = f"{decisions.prefix}/{decisions.run_id}"
+    key = f"{run}/_manifest.json"
+    manifest = json.loads(store.read(key))
+    if field == "inputs":
+        manifest[field] = previous.manifest["inputs"]
+    elif field == "files":
+        extra = previous.manifest["files"][0]
+        path = extra["path"]
+        store.write(f"{run}/{path}", store.read(f"{previous.prefix}/{previous.run_id}/{path}"))
+        manifest[field].append(extra)
+    elif value is None:
+        manifest.pop(field)
+    else:
+        manifest[field] = value
+    store.write(key, json.dumps(manifest).encode())
+
+    saved = snapshot(store)
+    assert run_job() == 1
+    no_build.assert_not_called()
+    assert snapshot(store) == saved
+
+
+@pytest.mark.parametrize("damage", ["missing", "int64", "nullable"])
+def test_invalid_new_review_columns(
+    store: Storage, previous: Package, reviews: Callable[..., Package], run_job: Job, damage: str
+) -> None:
+    decisions = reviews()
+    schema = arrow_schema("rapadura.review_decisions.v1.ReviewDecision")
+    if damage == "missing":
+        schema = schema.remove(schema.get_field_index("decided_at"))
+    else:
+        field = schema.field("rule_version")
+        changed = field.with_type(pa.int64()) if damage == "int64" else field.with_nullable(True)
+        schema = schema.set(schema.get_field_index(field.name), changed)
+    replace_table(decisions, "review_decisions.parquet", schema.empty_table())
+
+    saved = snapshot(store)
+    assert saved[LATEST] == previous.run_id.encode()
+    assert run_job() == 1
+    assert snapshot(store) == saved
+
+
+def test_optional_review_column_is_ignored(
+    store: Storage, collection: Collection, reviews: Callable[..., Package], run_job: Job
+) -> None:
+    collection(INVALID)
+    decisions = reviews()
+    schema = arrow_schema("rapadura.review_decisions.v1.ReviewDecision").append(pa.field("added_later", pa.string()))
+    replace_table(decisions, "review_decisions.parquet", schema.empty_table())
+    key = f"{decisions.prefix}/{decisions.run_id}/_manifest.json"
+    manifest = json.loads(store.read(key))
+    manifest["finishedAt"] = "2026-12-18T03:00:00.123Z"
+    store.write(key, json.dumps(manifest).encode())
+
+    assert run_job() == 0
+    _, _, findings = inspect_publication(store, decisions)
+    assert len(findings) == 1

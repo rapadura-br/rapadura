@@ -7,25 +7,31 @@ import sys
 from pathlib import Path
 
 import duckdb
-from rapadura_contracts.package import Package
+from rapadura_contracts.package import Package, PackageIntegrityError
+from rapadura_contracts.schema import arrow_schema
 
 EXPENSE = "rapadura.collections_ceap.v1.Expense"
 SOURCE_FILE = "rapadura.collections_ceap.v1.SourceFile"
+REVIEW_DECISION = "rapadura.review_decisions.v1.ReviewDecision"
 PROJECT = Path(__file__).resolve().parents[2] / "dbt"
 
 
-def rebuild(collection: Package, database: Path) -> None:
+def rebuild(collection: Package, database: Path, reviews: Package | None = None) -> None:
     expenses = collection.read_table(EXPENSE).select(
         ["record_key", "raw_key", "deputy_registration_id", "supplier_document"]
     )
     sources = collection.read_table(SOURCE_FILE).select(["raw_key"])
+    schema = arrow_schema(REVIEW_DECISION)
+    decisions = schema.empty_table() if reviews is None else reviews.read_table(REVIEW_DECISION).select(schema.names)
+    if not decisions.schema.equals(schema):
+        raise PackageIntegrityError("invalid required review columns")
     with duckdb.connect(database) as db:
         db.register("pinned", expenses)
         db.execute("create table expenses as select * from pinned")
         db.register("pinned_sources", sources)
         db.execute("create table source_files as select * from pinned_sources")
-        # Before the first review there is no web run to record in the manifest.
-        db.execute("create table decisions (indicio_id varchar, rule_version integer)")
+        db.register("pinned_reviews", decisions)
+        db.execute("create table decisions as select * from pinned_reviews")
 
     work = database.parent
     shutil.copyfile(PROJECT / "profiles.yml", work / "profiles.yml")
