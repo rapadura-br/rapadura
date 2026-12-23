@@ -1,10 +1,12 @@
-"""A synthetic v1 collection, built entirely through the versioned contracts."""
+"""Synthetic v1 inputs, built entirely through the versioned contracts."""
 
 import os
+import re
 import shutil
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import Mock
 
 import pyarrow as pa
 import pytest
@@ -93,3 +95,49 @@ def store(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> St
 @pytest.fixture
 def run_job(fixed_clock: Callable[[], datetime], hex_source: Callable[[int], str]) -> Callable[[], int]:
     return lambda: job.main(clock=fixed_clock, hex_source=hex_source)
+
+
+@pytest.fixture
+def reviews(fixed_clock: Callable[[], datetime], hex_source: Callable[[int], str]) -> Callable[..., Package]:
+    def create(*decisions: dict[str, object]) -> Package:
+        writer = PackageWriter(
+            storage_from_uri(os.environ["RAPADURA_STORAGE_URI"]),
+            "web",
+            "review_decisions",
+            "0.1.0",
+            new_run_id(fixed_clock, hex_source),
+            fixed_clock(),
+        )
+        message = "rapadura.review_decisions.v1.ReviewDecision"
+        defaults = {
+            "rule_version": 1,
+            "decision": "REVIEW_DECISION_CONFIRMED",
+            "decided_at": utc_timestamp(fixed_clock()),
+        }
+        rows = [defaults | row for row in decisions]
+        writer.write_table(message, pa.Table.from_pylist(rows, schema=arrow_schema(message)))
+        return writer.commit(fixed_clock())
+
+    return create
+
+
+@pytest.fixture
+def rule_version(project: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[int], None]:
+    """Simulate a new release in the isolated dbt project."""
+    model = project / "models/rules/rule_ceap_invalid_supplier_document.sql"
+    sql = model.read_text()
+
+    def release(version: int) -> None:
+        updated, count = re.subn(r"'version':\s*\d+", f"'version': {version}", sql)
+        assert count == 1
+        model.write_text(updated)
+        monkeypatch.setattr(job, "__version__", f"1.0.{version}")
+
+    return release
+
+
+@pytest.fixture
+def observer(store: Storage, monkeypatch: pytest.MonkeyPatch) -> Mock:
+    observed = Mock(wraps=store)
+    monkeypatch.setattr(job, "storage_from_uri", lambda uri: observed)
+    return observed

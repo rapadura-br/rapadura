@@ -24,7 +24,7 @@ POLITICIAN = "rapadura.publication.v1.Politician"
 INDICIO = "rapadura.publication.v1.Indicio"
 
 
-def inspect_publication(storage: Storage) -> tuple[str, list[tuple], list[tuple]]:
+def inspect_publication(storage: Storage, reviews: Package | None = None) -> tuple[str, list[tuple], list[tuple]]:
     """Discover the run, its pinned source and every cited row from the storage root alone."""
     prefix = "intelligence/publication/v1"
     run_id = storage.read(f"{prefix}/_LATEST").decode()
@@ -34,7 +34,19 @@ def inspect_publication(storage: Storage) -> tuple[str, list[tuple], list[tuple]
     assert manifest["producer"] == "intelligence"
     assert manifest["dataset"] == "publication"
     assert manifest["schemaVersion"] == 1
-    [source] = manifest["inputs"]
+    source, *extra = manifest["inputs"]
+    if reviews is None:
+        assert not extra
+    else:
+        data = storage.read(f"web/review_decisions/v1/{reviews.run_id}/_manifest.json")
+        assert extra == [
+            {
+                "producer": "web",
+                "dataset": "review_decisions",
+                "runId": reviews.run_id,
+                "manifestSha256": hashlib.sha256(data).hexdigest(),
+            }
+        ]
     assert (source["producer"], source["dataset"]) == ("ingestion", "collections_ceap")
     collection = f"ingestion/collections_ceap/v1/{source['runId']}"
     original = storage.read(f"{collection}/_manifest.json")
@@ -135,7 +147,10 @@ def test_first_publication(
     logs = capsys.readouterr()
     assert reads.count("ingestion/collections_ceap/v1/_LATEST") == 1
     prefix = "intelligence/publication/v1"
-    assert [key for key in reads if not key.startswith(f"{package.prefix}/")] == [f"{prefix}/_LATEST"]
+    assert [key for key in reads if not key.startswith(f"{package.prefix}/")] == [
+        "web/review_decisions/v1/_LATEST",
+        f"{prefix}/_LATEST",
+    ]
     run_id, politicians, findings = inspect_publication(FileStorage(root))
     assert writes == [
         f"{prefix}/{run_id}/politicians.parquet",
