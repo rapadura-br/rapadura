@@ -8,11 +8,11 @@ lastStep: 'step-05-generate-output'
 nextStep: ''
 lastSaved: '2026-12-18'
 inputDocuments:
-  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md
-  - _bmad-output/program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md
-  - _bmad-output/program-serenata-v2/prd-program-serenata-v2/prd-program-serenata-v2.md
-  - _bmad-output/program-serenata-v2/program-serenata-v2.md
-  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-*/epic-*.md
+  - _bmad-output/program-rapadura/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md
+  - _bmad-output/program-rapadura/arch-enterprise-rapadura/arch-enterprise-rapadura.md
+  - _bmad-output/program-rapadura/prd-program-rapadura/prd-program-rapadura.md
+  - _bmad-output/program-rapadura/program-rapadura.md
+  - _bmad-output/program-rapadura/tickets/initiative-data-platform/tickets/epic-*/epic-*.md
   - knowledge: adr-quality-readiness-checklist, nfr-criteria, test-levels-framework, risk-governance, test-quality, playwright-cli
 ---
 

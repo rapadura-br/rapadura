@@ -7,14 +7,14 @@ nextStep: ''
 lastSaved: '2026-12-18'
 workflowType: 'testarch-test-design'
 inputDocuments:
-  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md
-  - _bmad-output/program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md
-  - _bmad-output/program-serenata-v2/prd-program-serenata-v2/prd-program-serenata-v2.md
-  - _bmad-output/program-serenata-v2/program-serenata-v2.md
-  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/epic-ceap-collection-package.md
-  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-ceap-indicio-publication/epic-ceap-indicio-publication.md
-  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-review-and-minimal-profile/epic-review-and-minimal-profile.md
-  - _bmad-output/program-serenata-v2/tickets/initiative-data-platform/tickets/epic-scheduled-run-and-rehearsed-deploy/epic-scheduled-run-and-rehearsed-deploy.md
+  - _bmad-output/program-rapadura/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md
+  - _bmad-output/program-rapadura/arch-enterprise-rapadura/arch-enterprise-rapadura.md
+  - _bmad-output/program-rapadura/prd-program-rapadura/prd-program-rapadura.md
+  - _bmad-output/program-rapadura/program-rapadura.md
+  - _bmad-output/program-rapadura/tickets/initiative-data-platform/tickets/epic-ceap-collection-package/epic-ceap-collection-package.md
+  - _bmad-output/program-rapadura/tickets/initiative-data-platform/tickets/epic-ceap-indicio-publication/epic-ceap-indicio-publication.md
+  - _bmad-output/program-rapadura/tickets/initiative-data-platform/tickets/epic-review-and-minimal-profile/epic-review-and-minimal-profile.md
+  - _bmad-output/program-rapadura/tickets/initiative-data-platform/tickets/epic-scheduled-run-and-rehearsed-deploy/epic-scheduled-run-and-rehearsed-deploy.md
   - knowledge/adr-quality-readiness-checklist.md
   - knowledge/nfr-criteria.md
   - knowledge/test-levels-framework.md
@@ -31,8 +31,8 @@ inputDocuments:
 **Author:** Murat (TEA) com o autor
 **Status:** Architecture Review Pending
 **Project:** Rapadura (`rapadura`)
-**PRD Reference:** [PRD do programa](../../program-serenata-v2/prd-program-serenata-v2/prd-program-serenata-v2.md)
-**ADR Reference:** [arch-spine INIT-01](../../program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md) (AD-13 a AD-24) e [arch-enterprise](../../program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md) (AD-1 a AD-12)
+**PRD Reference:** [PRD do programa](../../program-rapadura/prd-program-rapadura/prd-program-rapadura.md)
+**ADR Reference:** [arch-spine INIT-01](../../program-rapadura/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md) (AD-13 a AD-24) e [arch-enterprise](../../program-rapadura/arch-enterprise-rapadura/arch-enterprise-rapadura.md) (AD-1 a AD-12)
 
 ---
 

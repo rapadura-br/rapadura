@@ -10,7 +10,7 @@
 
 ## Sobre o projeto
 
-O Rapadura é a segunda versão da [Serenata de Amor](https://serenata.ai/). A proposta é que qualquer pessoa possa buscar um político pelo nome, de presidente a vereador, e consultar fatos e indícios com as fontes e o resultado da revisão humana. O projeto usa apenas ferramentas de código aberto e fontes públicas gratuitas.
+O Rapadura é inspirado na [Operação Serenata de Amor](https://serenata.ai/). A proposta é que qualquer pessoa possa buscar um político pelo nome, de presidente a vereador, e consultar fatos e indícios com as fontes e o resultado da revisão humana. O projeto usa apenas ferramentas de código aberto e fontes públicas gratuitas.
 
 **Um indício é algo a verificar.** Ele aparece como **não verificado** até que alguém o revise. Um indício, por si só, não comprova crime. Mesmo após a confirmação, uma denúncia exige aprovação humana.
 
@@ -64,7 +64,7 @@ flowchart TD
 | 5 · Estadual | Ampliar a cobertura para a esfera estadual |
 | 6 · Municipal | Ampliar a cobertura para a esfera municipal |
 
-O [planejamento completo](_bmad-output/program-serenata-v2/roadmap.md) detalha as iniciativas, os critérios para avançar e as etapas anteriores ao lançamento público.
+O [planejamento completo](_bmad-output/program-rapadura/roadmap.md) detalha as iniciativas, os critérios para avançar e as etapas anteriores ao lançamento público.
 
 ## Desenvolvimento local
 
@@ -91,7 +91,7 @@ Nunca versione credenciais, arquivos `.env` ou dados pessoais. O Gitleaks verifi
 ## Documentos de referência
 
 - [Identidade visual](assets/brand/README.md)
-- [Programa e invariantes](_bmad-output/program-serenata-v2/program-serenata-v2.md)
-- [PRD do programa](_bmad-output/program-serenata-v2/prd-program-serenata-v2/prd-program-serenata-v2.md)
-- [Arquitetura geral](_bmad-output/program-serenata-v2/arch-enterprise-serenata-v2/arch-enterprise-serenata-v2.md)
-- [Arquitetura da plataforma de dados (INIT-01)](_bmad-output/program-serenata-v2/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md)
+- [Programa e invariantes](_bmad-output/program-rapadura/program-rapadura.md)
+- [PRD do programa](_bmad-output/program-rapadura/prd-program-rapadura/prd-program-rapadura.md)
+- [Arquitetura geral](_bmad-output/program-rapadura/arch-enterprise-rapadura/arch-enterprise-rapadura.md)
+- [Arquitetura da plataforma de dados (INIT-01)](_bmad-output/program-rapadura/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md)

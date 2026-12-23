@@ -9,7 +9,7 @@ Instruções para agentes de código (Claude Code, Codex, Cursor e afins) neste 
 
 ## Invariantes que nenhuma mudança pode quebrar
 
-Lista completa em [program-serenata-v2.md](_bmad-output/program-serenata-v2/program-serenata-v2.md#invariants). As que mais aparecem no código:
+Lista completa em [program-rapadura.md](_bmad-output/program-rapadura/program-rapadura.md#invariants). As que mais aparecem no código:
 
 - **INV-1:** todo Indício carrega a versão da Regra e os registros-fonte.
 - **INV-2/INV-3:** Indício sem Decisão de revisão aparece como "não verificado", e nunca como prova de crime.
