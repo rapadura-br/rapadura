@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/rapadura-br/rapadura/compare/ingestion-v0.2.0...ingestion-v0.2.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ingestion:** retry a download that fails for a passing reason ([#36](https://github.com/rapadura-br/rapadura/issues/36)) ([faff503](https://github.com/rapadura-br/rapadura/commit/faff5031c3b294a882a761e3a4753a6fec4975e7))
+
 ## [0.2.0](https://github.com/rapadura-br/rapadura/compare/ingestion-v0.1.0...ingestion-v0.2.0) (2026-12-23)
 
 
