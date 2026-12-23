@@ -7,6 +7,7 @@ import pytest
 
 from rapadura_ingestion.fetch import DownloadError, extract_csv, fetch_url
 from rapadura_ingestion.sources.ceap import SchemaMismatch
+from tests.conftest import CeapSite
 
 pytestmark = pytest.mark.integration
 
@@ -25,8 +26,25 @@ def test_missing_file_is_a_download_error(ceap_server: str) -> None:
 
 
 def test_non_http_urls_are_refused() -> None:
-    with pytest.raises(DownloadError, match="non-HTTP"):
+    with pytest.raises(DownloadError, match="non-HTTP") as refused:
         fetch_url("file:///etc/hosts")
+    assert refused.value.transient is False
+
+
+@pytest.mark.parametrize(("status", "transient"), [(404, False), (403, False), (429, True), (500, True), (503, True)])
+def test_only_answers_that_may_pass_are_transient(
+    ceap_site: CeapSite, ceap_server: str, status: int, transient: bool
+) -> None:
+    ceap_site.failures[2026] = status
+    with pytest.raises(DownloadError) as failed:
+        fetch_url(f"{ceap_server}/Ano-2026.csv.zip")
+    assert (failed.value.status, failed.value.transient) == (status, transient)
+
+
+def test_a_network_failure_is_transient() -> None:
+    with pytest.raises(DownloadError) as failed:
+        fetch_url("http://127.0.0.1:1/Ano-2026.csv.zip")  # nothing listens on port 1
+    assert (failed.value.status, failed.value.transient) == (None, True)
 
 
 def test_the_only_csv_is_extracted() -> None:

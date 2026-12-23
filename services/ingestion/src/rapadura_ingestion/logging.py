@@ -15,6 +15,7 @@ _INFO = 20
 PACKAGE_WRITTEN = "package_written"
 NOTHING_CHANGED = "nothing_changed"
 YEAR_NOT_PUBLISHED = "year_not_published"
+DOWNLOAD_RETRY = "download_retry"
 DOWNLOAD_FAILED = "download_failed"
 SCHEMA_MISMATCH = "schema_mismatch"
 RUN_FAILED = "run_failed"

@@ -292,6 +292,28 @@ def test_http_500_after_a_package_keeps_it(published: str, storage: Storage, job
     assert _snapshot(storage, PREFIX) == before
 
 
+def test_a_server_error_is_tried_three_times_before_the_run_fails(job: Job, ceap_site: CeapSite) -> None:
+    ceap_site.failures[2024] = 503
+
+    code, events = job()
+
+    retries = [event for event in events if event["event"] == "download_retry"]
+    assert code == 1
+    assert [(event["level"], event["attempt"], event["status"]) for event in retries] == [
+        ("warning", 1, 503),
+        ("warning", 2, 503),
+    ]
+    assert str(retries[0]["url"]).endswith("/Ano-2024.csv.zip")
+    assert (events[-1]["event"], events[-1]["year"], events[-1]["status"]) == ("download_failed", 2024, 503)
+
+
+def test_a_missing_file_is_not_tried_again(job: Job, ceap_site: CeapSite) -> None:
+    ceap_site.failures[2024] = 404
+    code, events = job()
+    assert (code, events[-1]["event"], events[-1]["status"]) == (1, "download_failed", 404)
+    assert "download_retry" not in _names(events)
+
+
 def test_a_network_failure_is_download_failed(storage: Storage, job: Job, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RAPADURA_CEAP_BASE_URL", "http://127.0.0.1:1")  # nothing listens on port 1
     code, events = job()

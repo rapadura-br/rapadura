@@ -10,8 +10,15 @@ from rapadura_contracts.package import new_run_id
 from rapadura_contracts.storage import Storage, storage_from_uri
 
 from rapadura_ingestion import job
-from rapadura_ingestion.fetch import DownloadError, fetch_url
-from rapadura_ingestion.logging import DOWNLOAD_FAILED, RUN_FAILED, SCHEMA_MISMATCH, configure_logging, get_logger
+from rapadura_ingestion.fetch import DownloadError, fetch_url, with_retries
+from rapadura_ingestion.logging import (
+    DOWNLOAD_FAILED,
+    DOWNLOAD_RETRY,
+    RUN_FAILED,
+    SCHEMA_MISMATCH,
+    configure_logging,
+    get_logger,
+)
 from rapadura_ingestion.settings import Settings
 from rapadura_ingestion.sources.ceap import SchemaMismatch
 
@@ -38,13 +45,17 @@ def main(
     log.info("run_started")
     try:
         settings = Settings()  # type: ignore[call-arg]  # values come from RAPADURA_* variables
+
+        def log_retry(url: str, attempt: int, delay: float, error: DownloadError) -> None:
+            log.warning(DOWNLOAD_RETRY, url=url, attempt=attempt, delay_s=delay, status=error.status, error=str(error))
+
         job.run(
             settings=settings,
             storage=storage or storage_from_uri(settings.storage_uri),
             clock=clock,
             run_id=run_id,
             started_at=started_at,
-            fetch=fetch,
+            fetch=with_retries(fetch, delays=settings.download_retry_delays_s, on_retry=log_retry),
             log=log,
         )
     except DownloadError as error:
