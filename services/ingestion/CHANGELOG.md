@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/rapadura-br/rapadura/compare/ingestion-v0.1.0...ingestion-v0.2.0) (2026-12-23)
+
+
+### Features
+
+* **ingestion:** survive failures, repeated runs and source format changes ([#15](https://github.com/rapadura-br/rapadura/issues/15)) ([6eb0d18](https://github.com/rapadura-br/rapadura/commit/6eb0d18161373da8019031c759372c5fe4dc5dfc))
+
 ## 0.1.0 (2026-12-21)
 
 
