@@ -1,4 +1,6 @@
 # services/intelligence — same verbs as every other service (AD-13).
+export DBT_SEND_ANONYMOUS_USAGE_STATS := "false"
+descriptor_set := module_directory() / "../../contracts/gen/rapadura.binpb"
 
 setup:
     uv sync --locked --all-groups
@@ -8,17 +10,23 @@ lint:
     uv run --locked ruff format --check .
     uv run --locked mypy src
 
-# dbt parse proves the project compiles; dbt unit tests run once models exist (E02).
-dbt-check:
-    uv run --locked dbt parse --project-dir dbt --profiles-dir dbt
+gen:
+    just --justfile ../../contracts/justfile gen
 
-dbt-unit:
-    uv run --locked dbt test --project-dir dbt --profiles-dir dbt --select "test_type:unit"
+run: gen
+    uv run --locked python -m rapadura_intelligence
 
-test *args: dbt-check
+# dbt build requires real input relations, including for unit-test type inference.
+dbt-check: gen
+    uv run --locked pytest tests/integration/test_build.py
+
+dbt-unit: dbt-check
+
+test *args: gen
     uv run --locked pytest -n auto --cov --cov-report=term {{args}}
 
+# The suite includes dbt build with unit and data tests on the local v1 collection.
 ci:
+    {{ if env("CI", "") == "" { "just gen" } else { "test -f " + descriptor_set } }}
     just lint
-    just dbt-check
-    uv run --locked pytest -n auto --cov --cov-report=xml:test-results/coverage.xml --junitxml=test-results/junit.xml
+    uv run --locked pytest -n auto --cov --cov-report=term --cov-report=xml:test-results/coverage.xml --junitxml=test-results/junit.xml

@@ -164,6 +164,7 @@ class PackageWriter:
     run_id: str
     started_at: datetime
     schema_version: int = 1
+    inputs: tuple[Package, ...] = ()
     _files: list[PackageFile] = field(default_factory=list, init=False)
     _committed: bool = field(default=False, init=False)
 
@@ -227,7 +228,15 @@ class PackageWriter:
                 }
                 for entry in self._files
             ],
-            "inputs": [],
+            "inputs": [
+                {
+                    "dataset": package.manifest["dataset"],
+                    "producer": package.manifest["producer"],
+                    "runId": package.run_id,
+                    "manifestSha256": package.manifest_sha256,
+                }
+                for package in self.inputs
+            ],
         }
         data = _manifest_bytes(manifest)
         self._create(MANIFEST_FILE, data)
