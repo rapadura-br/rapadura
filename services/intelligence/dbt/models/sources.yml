@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: collections_ceap
+    schema: main
+    tables:
+      - name: expenses
+  - name: review_decisions
+    schema: main
+    tables:
+      - name: decisions

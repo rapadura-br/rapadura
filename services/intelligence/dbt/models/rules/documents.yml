@@ -1,0 +1,47 @@
+version: 2
+
+unit_tests:
+  - name: only_complete_documents_with_wrong_check_digits
+    model: rule_ceap_invalid_supplier_document
+    given:
+      - input: ref('int_ceap_expenses')
+        rows:
+          # Synthetic values. Both valid bases start with zero.
+          - {politician_id: 'camara:1', supplier_document: '00000000191'}
+          - {politician_id: 'camara:2', supplier_document: '000.000.001-91'}
+          - {politician_id: 'camara:3', supplier_document: ' 000/00.0 001--91'}
+          - {politician_id: 'camara:4', supplier_document: '000.000.001-81'}
+          - {politician_id: 'camara:5', supplier_document: '00000000190'}
+          - {politician_id: 'camara:6', supplier_document: '01234567000195'}
+          - {politician_id: 'camara:7', supplier_document: '01.234.567/0001-95'}
+          - {politician_id: 'camara:8', supplier_document: ' 01.2 34567/0001--95'}
+          - {politician_id: 'camara:9', supplier_document: '01234567000185'}
+          - {politician_id: 'camara:10', supplier_document: '01.234.567/0001-96'}
+          - {politician_id: 'camara:10', supplier_document: ' 01/.234567/0001---96 '}
+          - {politician_id: 'camara:11', supplier_document: null}
+          - {politician_id: 'camara:12', supplier_document: ''}
+          - {politician_id: 'camara:13', supplier_document: '    '}
+          - {politician_id: 'camara:14', supplier_document: '00000000000'}
+          - {politician_id: 'camara:15', supplier_document: '00000000000000'}
+          - {politician_id: 'camara:16', supplier_document: '0000000019'}
+          - {politician_id: 'camara:17', supplier_document: '012345670001966'}
+          - {politician_id: 'camara:18', supplier_document: '***.000.001-90'}
+          - {politician_id: 'camara:19', supplier_document: '***00000000190'}
+          - {politician_id: 'camara:20', supplier_document: '01234567000196X'}
+          - {politician_id: 'camara:21', supplier_document: '000000001#90'}
+          - {politician_id: 'camara:22', supplier_document: '０0000000190'}
+          - {politician_id: 'camara:23', supplier_document: "000000001\t90"}
+          # The second digit agrees with the supplied (wrong) first digit.
+          - {politician_id: 'camara:24', supplier_document: '00000000183'}
+          - {politician_id: 'camara:25', supplier_document: '01234567000187'}
+          # A zero check digit must remain valid.
+          - {politician_id: 'camara:26', supplier_document: '01234567890'}
+    expect:
+      rows:
+        - {politician_id: 'camara:4'}
+        - {politician_id: 'camara:5'}
+        - {politician_id: 'camara:9'}
+        - {politician_id: 'camara:10'}
+        - {politician_id: 'camara:10'}
+        - {politician_id: 'camara:24'}
+        - {politician_id: 'camara:25'}
