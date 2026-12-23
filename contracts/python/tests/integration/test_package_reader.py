@@ -7,10 +7,11 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from rapadura_contracts.package import PackageIntegrityError, PackageWriter, read_latest
+from rapadura_contracts.package import PackageIntegrityError, PackageWriter, _schema_fits, read_latest
 from rapadura_contracts.storage import FileStorage
 from rapadura_testing import sample_packages
 from rapadura_testing.sample_packages import DATASET, MESSAGE, PRODUCER
@@ -159,3 +160,67 @@ def test_the_bad_hash_sample_differs_only_in_its_hash(sample_packages_dir: Path)
     assert len(data) == int(entry["sizeBytes"])
     assert pq.read_metadata(io.BytesIO(data)).num_rows == int(entry["rowCount"])
     assert hashlib.sha256(data).hexdigest() != entry["sha256"]
+
+
+def test_required_messages_depend_on_the_consumer(sample_packages_dir: Path) -> None:
+    storage = FileStorage(sample_packages_dir / "valid")
+    expense = "rapadura.collections_ceap.v1.Expense"
+
+    assert read_latest(storage, PRODUCER, DATASET, required_messages=(MESSAGE,)).run_id == NEWER
+    with pytest.raises(PackageIntegrityError, match="Expense"):
+        read_latest(storage, PRODUCER, DATASET, required_messages=(MESSAGE, expense))
+
+
+@pytest.mark.parametrize("change", ["duplicate", "renamed", "message", "schema", "invalid", "rowCount", "sizeBytes"])
+def test_matching_hash_is_not_enough(tmp_path: Path, change: str) -> None:
+    sample_packages.build(tmp_path)
+    storage = FileStorage(tmp_path / "valid")
+    run = f"{PREFIX}/{NEWER}"
+    key = f"{run}/_manifest.json"
+    manifest = json.loads(storage.read(key))
+    [entry] = manifest["files"]
+    data = storage.read(f"{run}/{entry['path']}")
+    if change == "duplicate":
+        manifest["files"].append(entry)
+    elif change == "renamed":
+        entry["path"] = "renamed.parquet"
+        storage.write(f"{run}/{entry['path']}", data)
+    elif change == "message":
+        entry["message"] = "rapadura.collections_ceap.v1.Expense"
+    elif change in {"schema", "invalid"}:
+        buffer = io.BytesIO()
+        pq.write_table(pq.read_table(io.BytesIO(data)).drop(["content_sha256"]), buffer)
+        data = buffer.getvalue() if change == "schema" else b"not parquet"
+        storage.write(f"{run}/{entry['path']}", data)
+        entry.update(sha256=hashlib.sha256(data).hexdigest(), sizeBytes=str(len(data)))
+    else:
+        entry[change] = str(int(entry[change]) + 1)
+    storage.write(key, json.dumps(manifest).encode())
+
+    if change == "schema":
+        # Ingestion must still be able to migrate pre-AD-30 packages.
+        legacy = read_latest(storage, PRODUCER, DATASET)
+        assert "content_sha256" not in legacy.read_table(MESSAGE).column_names
+    with pytest.raises(PackageIntegrityError):
+        read_latest(storage, PRODUCER, DATASET, required_messages=(MESSAGE,))
+
+
+@pytest.mark.p1
+@pytest.mark.parametrize(
+    ("actual", "expected", "fits"),
+    [
+        ([("a", "int64", False)], [("a", "int64", False)], True),
+        ([("a", "int64", False)], [("a", "int64", False), ("b", "string", True)], True),
+        ([("a", "int64", False), ("b", "string", True)], [("a", "int64", False)], True),
+        ([("a", "int64", False)], [("a", "int64", False), ("b", "string", False)], False),
+        ([("a", "int64", False), ("b", "string", False)], [("a", "int64", False)], False),
+        ([("a", "int32", False)], [("a", "int64", False)], False),
+    ],
+)
+def test_schemas_fit_when_they_differ_only_by_optional_fields(
+    actual: list[tuple[str, str, bool]], expected: list[tuple[str, str, bool]], fits: bool
+) -> None:
+    def schema(fields: list[tuple[str, str, bool]]) -> pa.Schema:
+        return pa.schema([pa.field(name, pa.type_for_alias(kind), nullable=null) for name, kind, null in fields])
+
+    assert _schema_fits(schema(actual), schema(expected)) is fits

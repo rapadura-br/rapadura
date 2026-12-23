@@ -9,16 +9,21 @@ from pathlib import Path
 import duckdb
 from rapadura_contracts.package import Package
 
+EXPENSE = "rapadura.collections_ceap.v1.Expense"
+SOURCE_FILE = "rapadura.collections_ceap.v1.SourceFile"
 PROJECT = Path(__file__).resolve().parents[2] / "dbt"
 
 
 def rebuild(collection: Package, database: Path) -> None:
-    expenses = collection.read_table("rapadura.collections_ceap.v1.Expense").select(
+    expenses = collection.read_table(EXPENSE).select(
         ["record_key", "raw_key", "deputy_registration_id", "supplier_document"]
     )
+    sources = collection.read_table(SOURCE_FILE).select(["raw_key"])
     with duckdb.connect(database) as db:
         db.register("pinned", expenses)
         db.execute("create table expenses as select * from pinned")
+        db.register("pinned_sources", sources)
+        db.execute("create table source_files as select * from pinned_sources")
         # Before the first review there is no web run to record in the manifest.
         db.execute("create table decisions (indicio_id varchar, rule_version integer)")
 

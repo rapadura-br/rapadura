@@ -5,6 +5,7 @@ sources:
     schema: main
     tables:
       - name: expenses
+      - name: source_files
   - name: review_decisions
     schema: main
     tables:
