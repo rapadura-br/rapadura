@@ -22,11 +22,15 @@ dbt-check: gen
 
 dbt-unit: dbt-check
 
-test *args: gen
+# Prepare the producer once before parallel workers run the offline collection adapter.
+prepare-collection:
+    just --justfile ../ingestion/justfile setup
+
+test *args: gen prepare-collection
     uv run --locked pytest -n auto --cov --cov-report=term {{args}}
 
 # The suite includes dbt build with unit and data tests on the local v1 collection.
-ci:
+ci: prepare-collection
     {{ if env("CI", "") == "" { "just gen" } else { "test -f " + descriptor_set } }}
     just lint
     uv run --locked pytest -n auto --cov --cov-report=term --cov-report=xml:test-results/coverage.xml --junitxml=test-results/junit.xml
