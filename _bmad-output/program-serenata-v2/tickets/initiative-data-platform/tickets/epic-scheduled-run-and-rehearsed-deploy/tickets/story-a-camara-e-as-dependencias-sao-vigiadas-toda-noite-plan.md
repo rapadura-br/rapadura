@@ -182,3 +182,18 @@ Status: built
 - **Recomendação de nova revisão:** `true` — três entradas médias corrigidas; o risco não verificado é o comportamento real no GitHub do `if: ${{ !cancelled() }}` com `timeout 40m` e das `packageRules` de `semanticCommitType` no Renovate de verdade. Patches por veredito: médio 3 entradas, baixo 4.
 - **Verificação:** `just test-tooling` (3.15) e pytest no 3.12: 47 passaram; `actionlint` limpo; `zizmor --offline` limpo (implementador); `renovate-config-validator --strict` na imagem do CI: válido; `just lint`: verde. Drill local (fixture com coluna a mais): saída 1, `schema_mismatch` 2026 `extraColumn`. Rodada real contra a Câmara: saída 0, `run_finished`, arquivos só na pasta montada.
 - **Riscos residuais:** o drill com `127.0.0.1` e `--network host` só se confirma num runner Linux; o regex do gerenciador custom só foi testado com o equivalente em Python; instalar o app do Renovate, disparar o canário com e sem drill e ver o `osv` no primeiro PR do Renovate são passos do autor.
+
+## Prova no GitHub (2026-12-23)
+
+Rodadas manuais do `canary.yml` na `main`, depois do merge do #29:
+
+| Rodada | Entrada | Resultado | Esperado? |
+|---|---|---|---|
+| [51231802036](https://github.com/rapadura-br/rapadura/actions/runs/51231802036) | `drill: extra-column` | Saída 1, `schema_mismatch` 2026 `extraColumn`; abriu a issue #31 | Sim |
+| [51231954600](https://github.com/rapadura-br/rapadura/actions/runs/51231954600) | sem drill | Saída 1, `download_failed` 2026: `Connection timed out` após ~7 min; comentou na #31 | Não: falha passageira de rede |
+| [51234267584](https://github.com/rapadura-br/rapadura/actions/runs/51234267584) | sem drill | Saída 0: 4 anos baixados, 886.661 despesas no pacote; fechou a #31 com o link | Sim |
+
+- O drill com `127.0.0.1` e `--network host` se confirmou no runner Linux, e o `if: ${{ !cancelled() }}` abriu, comentou e fechou a issue como previsto. Esses riscos residuais saem da lista.
+- A Câmara aceita conexão dos runners do GitHub; o timeout da segunda rodada não se repetiu 15 minutos depois. Daqui, o mesmo arquivo respondia 200 em 0,3 s.
+- Ainda pendentes: instalar o app do Renovate, ver o primeiro PR dele com o `osv` e pôr `security / renovate-config` na proteção da `main`.
+- Aberto: a ingestão não tenta de novo (`fetch_url` faz uma tentativa só, timeout de 300 s). Um timeout isolado abre a issue na primeira noite. Se isso virar alarme falso, a proposta é repetir a conexão com espera crescente antes de desistir, na ingestão (vale para a produção também), e não no canário. Fica para decidir com o autor.
