@@ -7,6 +7,8 @@ from urllib.parse import urlparse
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from rapadura_ingestion.fetch import RETRY_DELAYS_S
+
 
 class Settings(BaseSettings):
     """Credentials never live here: S3 keys come from the standard AWS_* variables read by boto3."""
@@ -16,12 +18,21 @@ class Settings(BaseSettings):
     storage_uri: str = Field(min_length=1)
     ceap_base_url: str = "https://www.camara.leg.br/cotas"
     ceap_years: int = Field(default=4, ge=1, le=30)
+    # JSON list, e.g. RAPADURA_DOWNLOAD_RETRY_DELAYS_S='[10, 60]'; '[]' turns retries off.
+    download_retry_delays_s: tuple[float, ...] = Field(default=RETRY_DELAYS_S, max_length=5)
 
     @field_validator("storage_uri")
     @classmethod
     def _storage_scheme(cls, value: str) -> str:
         if urlparse(value).scheme not in {"file", "s3"}:
             raise ValueError("RAPADURA_STORAGE_URI must be file://... or s3://...")
+        return value
+
+    @field_validator("download_retry_delays_s")
+    @classmethod
+    def _sane_delays(cls, value: tuple[float, ...]) -> tuple[float, ...]:
+        if any(not 0 <= delay <= 600 for delay in value):
+            raise ValueError("RAPADURA_DOWNLOAD_RETRY_DELAYS_S entries must be between 0 and 600 seconds")
         return value
 
     @field_validator("ceap_base_url")
