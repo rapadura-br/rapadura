@@ -1,6 +1,6 @@
 {
   "name": "@rapadura/contracts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Package protocol (AD-15) for the Rapadura web service; generated proto types live in ../gen/ts.",

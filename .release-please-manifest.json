@@ -1,5 +1,5 @@
 {
-  "contracts": "0.1.0",
+  "contracts": "0.2.0",
   "services/ingestion": "0.1.0",
   "services/intelligence": "0.1.0",
   "services/web": "0.0.0"

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0](https://github.com/rapadura-br/rapadura/compare/contracts-v0.1.0...contracts-v0.2.0) (2026-12-23)
+
+
+### Features
+
+* **contracts:** read the latest package from TypeScript ([#20](https://github.com/rapadura-br/rapadura/issues/20)) ([6a546db](https://github.com/rapadura-br/rapadura/commit/6a546dbbcfbcddb49313e1ed7dcf96f1cf262224))
+* **ingestion:** survive failures, repeated runs and source format changes ([#15](https://github.com/rapadura-br/rapadura/issues/15)) ([6eb0d18](https://github.com/rapadura-br/rapadura/commit/6eb0d18161373da8019031c759372c5fe4dc5dfc))
+* **intelligence:** keep the last publication across replays and failures ([#27](https://github.com/rapadura-br/rapadura/issues/27)) ([7c1b817](https://github.com/rapadura-br/rapadura/commit/7c1b8171ba82f0c06482be59163ed1bb2a80858a))
+* **intelligence:** publish Indícios for invalid CEAP supplier documents ([#19](https://github.com/rapadura-br/rapadura/issues/19)) ([f1cc128](https://github.com/rapadura-br/rapadura/commit/f1cc1289cc23bcdb95775bd6f60745b1f70204ef))
+
 ## 0.1.0 (2026-12-21)
 
 
