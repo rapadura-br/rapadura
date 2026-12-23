@@ -30,4 +30,5 @@ jobs:
     with:
       project: services/intelligence
       needs-s3: false
+      needs-descriptor-set: true
       image: "intelligence"

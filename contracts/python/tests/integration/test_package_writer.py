@@ -231,3 +231,39 @@ def test_raw_put_refuses_a_wrong_hash_and_bad_key_parts(tmp_path: Path) -> None:
         put_raw_if_absent(storage, "ceap", "0" * 64, "csv", b"data")
     with pytest.raises(ValueError, match="invalid raw key"):
         raw_key("../ceap", "0" * 64, "csv")
+
+
+def test_inputs_preserve_the_original_manifest_bytes_hash(
+    tmp_path: Path, fixed_clock: Callable[[], datetime], hex_source: Callable[[int], str]
+) -> None:
+    storage = FileStorage(tmp_path)
+    collection = _writer(storage, fixed_clock, hex_source)
+    collection.write_table(SOURCE_FILE, _source_files(1))
+    assert collection.commit(fixed_clock()).manifest["inputs"] == []
+
+    # The same proto3 JSON can have multiple serializations.
+    key = f"{collection.run_prefix}/_manifest.json"
+    original = b"  " + storage.read(key)
+    storage.write(key, original)
+    pinned = read_latest(storage, "ingestion", "collections_ceap")
+    writer = PackageWriter(
+        storage,
+        "intelligence",
+        "publication",
+        "0.1.0",
+        new_run_id(fixed_clock, hex_source),
+        fixed_clock(),
+        inputs=(pinned,),
+    )
+    politician = "rapadura.publication.v1.Politician"
+    writer.write_table(politician, pa.Table.from_pylist([], schema=arrow_schema(politician)))
+    writer.commit(fixed_clock())
+
+    assert read_latest(storage, "intelligence", "publication").manifest["inputs"] == [
+        {
+            "producer": "ingestion",
+            "dataset": "collections_ceap",
+            "runId": collection.run_id,
+            "manifestSha256": hashlib.sha256(original).hexdigest(),
+        }
+    ]
