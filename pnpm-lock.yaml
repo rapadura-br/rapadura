@@ -232,7 +232,7 @@ importers:
         version: 1.66.1
       '@seontechnologies/playwright-utils':
         specifier: 4.7.0
-        version: 4.7.0(@playwright/test@1.66.1)(ajv@8.20.0)(js-yaml@5.6.0)(zod@4.6.7)
+        version: 4.7.0(@playwright/test@1.66.1)(ajv@8.20.0)(js-yaml@5.6.1)(zod@4.6.7)
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -243,8 +243,8 @@ importers:
         specifier: 8.20.0
         version: 8.20.0
       js-yaml:
-        specifier: 5.6.0
-        version: 5.6.0
+        specifier: 5.6.1
+        version: 5.6.1
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -913,8 +913,8 @@ packages:
   js-tokens@10.0.3:
     resolution: {integrity: sha512-hnxC4JqFGFv1VxK/R5b7j+0IrrwQlaGkMk/QDe6Ft3J58/5EPrsIMuvjwoxGwtemG98IKH0XtgE1nBOxfImggA==}
 
-  js-yaml@5.6.0:
-    resolution: {integrity: sha512-fF1WnlbTX3gxmLf3gjj8qXnXFVMA1E7UcYQeUhI+FwyvAVE5kxaGqJWBIqBVyyxItIGfo3wU3xRzBJxR6iSG1g==}
+  js-yaml@5.6.1:
+    resolution: {integrity: sha512-4JvNA7WykflevZVCbqF7eXF6rlAf6MJnjaHtglP4ZL5IILblKtqDvlrQPoGZ9UayRXn+C8SRMCMj7YV7YJlPrw==}
     hasBin: true
 
   json-schema-traverse@1.0.0:
@@ -1541,7 +1541,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@seontechnologies/playwright-utils@4.7.0(@playwright/test@1.66.1)(ajv@8.20.0)(js-yaml@5.6.0)(zod@4.6.7)':
+  '@seontechnologies/playwright-utils@4.7.0(@playwright/test@1.66.1)(ajv@8.20.0)(js-yaml@5.6.1)(zod@4.6.7)':
     dependencies:
       '@playwright/test': 1.66.1
       adm-zip: 0.6.1
@@ -1554,7 +1554,7 @@ snapshots:
       unpdf: 1.9.1
     optionalDependencies:
       ajv: 8.20.0
-      js-yaml: 5.6.0
+      js-yaml: 5.6.1
       zod: 4.6.7
     transitivePeerDependencies:
       - '@napi-rs/canvas'
@@ -1868,7 +1868,7 @@ snapshots:
 
   js-tokens@10.0.3: {}
 
-  js-yaml@5.6.0:
+  js-yaml@5.6.1:
     dependencies:
       argparse: 3.0.4
 
