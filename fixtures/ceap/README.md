@@ -28,6 +28,16 @@ Duas edições sobre os dados reais:
 
 Fornecedor sem documento (`txtCNPJCPF` vazio) e documento mascarado (com `*`) não existem nos quatro arquivos reais. Para esses casos do R-019, use `rapadura_testing.documents`.
 
+## Da Coleta à publicação (E01 → E02)
+
+Na raiz do repositório, rode `just intelligence::ci` para verificar a integração e a cobertura do serviço. Para investigar só a matriz do E01, use `just intelligence::test -k e01`. O recorte mantém o limite de 80% do serviço inteiro e pode sair com erro de cobertura mesmo quando todos os casos passam.
+
+O `just` prepara o ambiente da ingestão com o lockfile antes de iniciar os testes em paralelo. Cada teste usa uma raiz temporária `file://`. O adaptador `build_collection.py` roda via `uv` offline no Python 3.15 da ingestão. Ele adapta os CSVs de 2023 e 2024 em memória e entrega os ZIPs ao ponto de entrada do E01 sem consultar a Câmara. O Python 3.14 da inteligência lê o pacote gerado e executa o `dbt build`.
+
+- Dois cadastros sintéticos (`001` e `002`) têm despesas do mesmo fornecedor com o CNPJ inválido da linha 3 de 2023, inclusive os dois no mesmo ZIP de 2024. A auditoria confere o cadastro, a linha e a URL do ZIP de cada evidência. Os controles são um CNPJ válido com pontuação irregular, a máscara da fábrica e uma liderança sem cadastro, com `nuDeputadoId` preenchido e CNPJ inválido.
+- O sinal do líquido e a presença da legislatura variam entre Coletas. Em outro cenário, as duas linhas idênticas de 2024 recebem o mesmo cadastro. As duas ocorrências mantêm chaves e IDs distintos e estáveis após a reconstrução.
+- A suíte confere os schemas e a linhagem, repete o run intacto e altera apenas os bytes do manifesto. Também remove ou altera cada Parquet de entrada em testes isolados e verifica que nenhum pacote é publicado em caso de falha.
+
 ## Regras
 
 - Só dados públicos da Câmara, com CPF e nome de pessoa física trocados por valores fictícios. Nomes de parlamentares ficam.

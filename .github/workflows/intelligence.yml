@@ -5,6 +5,7 @@ on:
   pull_request:
     paths: &paths
       - "services/intelligence/**"
+      - "services/ingestion/**"
       - "fixtures/ceap/**"
       - "contracts/**"
       - "infra/compose.test.yaml"
