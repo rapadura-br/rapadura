@@ -64,6 +64,21 @@ jobs:
           path: osv.json
           retention-days: 14
 
+  renovate-config:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: renovate-config-validator (strict)
+        # No file argument: the validator then reads renovate.json as repository config, not as global config.
+        run: |
+          test -f renovate.json
+          docker run --rm -v "$PWD:/repo:ro" -w /repo --entrypoint renovate-config-validator \
+            ghcr.io/renovatebot/renovate:45.49.1@sha256:b7a5489eed2c3db651fbbd34d01595831e48e81226e1d58c8882d26d67fd0f8c \
+            --strict
+
   tooling:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
