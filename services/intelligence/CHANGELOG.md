@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/rapadura-br/rapadura/compare/intelligence-v0.1.0...intelligence-v0.2.0) (2026-12-23)
+
+
+### Features
+
+* **intelligence:** keep the last publication across replays and failures ([#27](https://github.com/rapadura-br/rapadura/issues/27)) ([7c1b817](https://github.com/rapadura-br/rapadura/commit/7c1b8171ba82f0c06482be59163ed1bb2a80858a))
+* **intelligence:** publish Indícios for invalid CEAP supplier documents ([#19](https://github.com/rapadura-br/rapadura/issues/19)) ([f1cc128](https://github.com/rapadura-br/rapadura/commit/f1cc1289cc23bcdb95775bd6f60745b1f70204ef))
+
 ## 0.1.0 (2026-12-21)
 
 
