@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/rapadura-br/rapadura/compare/contracts-v0.2.0...contracts-v0.3.0) (2026-12-23)
+
+
+### Features
+
+* **intelligence:** flag Indícios whose review predates the rule version ([#40](https://github.com/rapadura-br/rapadura/issues/40)) ([e562f94](https://github.com/rapadura-br/rapadura/commit/e562f94c9ddabda878c88f9ac2229f7498acd2f1))
+
 ## [0.2.0](https://github.com/rapadura-br/rapadura/compare/contracts-v0.1.0...contracts-v0.2.0) (2026-12-23)
 
 
