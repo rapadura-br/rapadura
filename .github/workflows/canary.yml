@@ -1,0 +1,84 @@
+# canary: nightly run of the ingestion image against the real Câmara site (R-021, E04-REQ-01 to 03).
+# Storage is a temporary file:// folder; the result opens, comments on or closes the `canary` issue (GITHUB_TOKEN only).
+# The image is built from the checkout (main on the schedule): release.yml has no stable tag to pull.
+name: canary
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+    inputs:
+      drill:
+        description: "extra-column serves the fixture with one more column from 127.0.0.1 (P1-008 drill)"
+        type: choice
+        options: [none, extra-column]
+        default: none
+      base_url:
+        description: "Optional CEAP base URL (default: the real site)"
+        type: string
+        required: false
+        default: ""
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  canary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the ingestion image
+        run: docker build -f services/ingestion/Dockerfile -t rapadura-ingestion:canary .
+      - name: Run the ingestion against the source
+        id: ingestion
+        env:
+          # Security: inputs passed through env: to prevent script injection
+          DRILL: ${{ inputs.drill }}
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          store="$RUNNER_TEMP/canary-store"
+          log="$RUNNER_TEMP/canary.log"
+          mkdir -p "$store"
+          url="https://www.camara.leg.br/cotas"
+          if [ "$DRILL" = "extra-column" ]; then
+            python3 scripts/ci/canary_fixture.py "$RUNNER_TEMP/drill"
+            python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/drill" > /dev/null 2>&1 &
+            curl --silent --fail --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8765/
+            url="http://127.0.0.1:8765"
+          elif [ -n "$BASE_URL" ]; then
+            url="$BASE_URL"
+          fi
+          set +e
+          # A hung run ends as exit 124 and is reported, instead of hitting the job timeout.
+          timeout 40m docker run --rm --read-only --tmpfs /tmp --network host \
+            --user "$(id -u):$(id -g)" \
+            -v "$store:/canary-store" \
+            -e RAPADURA_STORAGE_URI="file:///canary-store" \
+            -e RAPADURA_CEAP_BASE_URL="$url" \
+            rapadura-ingestion:canary | tee "$log"
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+          echo "ingestion exited with $code"
+      - name: Open, comment on or close the canary issue
+        # Runs even when the build or the drill setup failed: no exit code then counts as a failure.
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EXIT_CODE: ${{ steps.ingestion.outputs.exit-code }}
+        run: python3 scripts/ci/canary_alert.py --exit-code "${EXIT_CODE:-1}" --log "$RUNNER_TEMP/canary.log"
+      - name: Fail when the ingestion failed
+        if: ${{ !cancelled() }}
+        env:
+          EXIT_CODE: ${{ steps.ingestion.outputs.exit-code }}
+        run: |
+          if [ "${EXIT_CODE:-1}" != "0" ]; then echo "::error::ingestion exited with ${EXIT_CODE:-none}"; exit 1; fi
