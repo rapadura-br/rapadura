@@ -6,6 +6,7 @@ Pipelines no GitHub Actions. Cada workflow chama os mesmos `just … ci` que rod
 
 | Workflow | Dispara quando muda | O que roda |
 | --- | --- | --- |
+| `ci.yml` | todo PR e push na `main` | Escolhe os projetos afetados (`scripts/ci/changed_projects.py`), chama os quatro workflows abaixo e resume tudo no check `ci`, obrigatório na `main` |
 | `contracts.yml` | `contracts/**`, `pnpm-lock.yaml`, infra de teste | `buf lint` (STANDARD), `buf breaking` contra `main` (P0-003), codegen (AD-14), Python e TS |
 | `ingestion.yml` | `services/ingestion/**`, **`contracts/**`**, `fixtures/ceap/**` | Ruff, mypy, pytest com o S3 local (P0-004), cobertura ≥ 80%, build da imagem |
 | `intelligence.yml` | `services/intelligence/**`, **`contracts/**`**, `fixtures/ceap/**` | Ruff, mypy, `dbt parse`, pytest, cobertura ≥ 80%, build da imagem |
@@ -15,9 +16,9 @@ Pipelines no GitHub Actions. Cada workflow chama os mesmos `just … ci` que rod
 | `commits.yml` | PR aberto ou título editado | Título do PR em Conventional Commits |
 | `release.yml` | push em `main` | release-please e publicação das imagens no GHCR |
 
-`_python-service.yml` e `_node-package.yml` são workflows reutilizáveis (`workflow_call`). Os inputs são dados, nunca comandos.
+`_python-service.yml`, `_node-package.yml` e os quatro workflows de projeto são reutilizáveis (`workflow_call`). Um arquivo novo que afeta um projeto entra na lista de `changed_projects.py`. Os inputs são dados, nunca comandos.
 
-**B-4 / R-013:** `contracts/**` está no filtro de caminho de **todos** os consumidores. Mudou um contrato, todos os serviços rodam. O PR de prova do P1-007 (quebrar um campo e ver o CI vermelho) é da história 1.3 do E01, aberto pelo autor.
+**B-4 / R-013:** `contracts/**` seleciona **todos** os projetos. Mudou um contrato, todos os serviços rodam. O PR de prova do P1-007 (quebrar um campo e ver o CI vermelho) é da história 1.3 do E01, aberto pelo autor.
 
 **P0-001:** o job `ts` do `contracts.yml` roda o leitor TypeScript (`readLatest`, em `contracts/ts`) contra os mesmos pacotes-exemplo e o mesmo `contracts/testdata/packages/expected.json` do pytest. Se Python e TypeScript resolverem runs diferentes num desses cinco casos, ou um deles aceitar um caso que o outro recusa, o CI fica vermelho. As demais recusas (manifesto de outro pacote, arquivo ausente, JSON inválido) têm testes espelhados nas duas linguagens, não um oráculo comum. O `just ci` de `contracts/ts` gera `contracts/gen/ts` antes do tsc e do Vitest, porque esse job não tem passo de codegen próprio.
 
@@ -123,7 +124,7 @@ As versões Python são **dinâmicas** (`__version__` com o marcador `# x-releas
 O repositório ainda precisa destes ajustes, que não estão versionados:
 
 - **Merge:** permitir só squash merge, com "Default commit message" = título do PR.
-- **Branch protection em `main`:** exigir PR, `security / gitleaks`, `security / osv`, `security / renovate-config`, `commits / pr-title` e os jobs dos workflows por pasta. Os workflows com filtro de caminho não rodam em todo PR, então use um ruleset que exija o check **só quando ele rodar**, ou um job agregador.
+- **Ruleset `main` (ativo desde 2026-12-24):** exige PR com squash e os checks `ci`, `gitleaks`, `osv`, `renovate-config`, `tooling` e `pr-title`. Impede apagar a `main` ou reescrever o histórico. Não exige aprovação enquanto o projeto tiver uma pessoa só. Nos PRs do release-please os checks só começam depois de alguém clicar em **Approve and run workflows** no próprio PR, a cada atualização do robô.
 - **Actions:** "Allow GitHub Actions to create and approve pull requests", necessário para o release-please.
 - **Opcional:** um GitHub App com o token em `RELEASE_TOKEN`, para o CI rodar nos PRs de release.
 - **Renovate:** instalar o app gratuito [Renovate](https://github.com/apps/renovate) na organização, só para este repositório. Ele lê o `renovate.json`, abre o painel de dependências (Dependency Dashboard) e os PRs. Confira o primeiro PR e o job `osv` nele.
