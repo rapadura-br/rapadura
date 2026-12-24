@@ -185,7 +185,7 @@ flowchart LR
 - **Binds:** all
 - **Prevents:** um serviço quebrar contrato ou segurança sem o CI acusar.
 - **Rule:** CI runs, per changed folder: lint, type check, unit tests, contract tests, and the image build.
-- **Rule:** CI runs gitleaks on every push and OSV-Scanner on every lockfile. CI fails on any high or critical finding (AD-12).
+- **Rule:** CI runs gitleaks on every pull request and every push to `main`, and OSV-Scanner on every lockfile. CI fails on any high or critical finding (AD-12).
 - **Rule:** The test suite includes one end-to-end run: a CEAP fixture goes through the three services and a Playwright test sees the Indício on the profile.
 - **Why:** o detalhe da estratégia de testes vem do Murat; esta regra fixa só o mínimo que os quatro épicos compartilham.
 

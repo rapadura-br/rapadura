@@ -289,7 +289,7 @@ Cada risco pontuado aparece em uma única linha, no nível onde a falha fica obs
 - `contracts/`: `buf lint`, `buf breaking`, testes do protocolo em Python e TS, e P0-003. Mudança aqui dispara os workflows de todos os serviços (B-4).
 - `services/ingestion` e `services/intelligence`: Ruff, mypy, pytest (unit e integration com S3 local), `dbt build` com unit tests e data tests sobre a fixture.
 - `services/web`: Biome, tsc, Vitest (unit e integration com Postgres real) e Playwright API.
-- Todo push: gitleaks. Todo lockfile alterado: OSV-Scanner.
+- Todo PR e push na `main`: gitleaks. Todo lockfile alterado: OSV-Scanner.
 - PRs que tocam `services/` ou `contracts/`: E2E do caminho dourado (P0-012) com as imagens do PR.
 
 **Why run in PRs:** a fixture é pequena e não há infraestrutura paga.

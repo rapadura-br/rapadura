@@ -80,7 +80,7 @@ Formato de todo pacote:
 | Trilho | Decisão |
 |---|---|
 | **CI/CD** | GitHub Actions. Um workflow por serviço, disparado só pela pasta dele e por `contracts/`. Cada workflow testa, constrói a imagem e faz o deploy do próprio serviço. |
-| **Segredos** | `.env` fora do git; segredos no cofre do CI. Scanner de segredos em todo push (INV-7). |
+| **Segredos** | `.env` fora do git; segredos no cofre do CI. Scanner de segredos no commit local, em todo PR e na `main` (INV-7). |
 | **Identidade** | Perfil público só leitura, sem conta. Login apenas para revisores, dentro do **web**. |
 | **Observabilidade** | Logs estruturados em JSON por serviço, com o `run_id` do pacote como id de correlação. O `_manifest.json` de cada rodada é o registro de execução. Sem stack de observabilidade dedicada no começo. |
 | **Medição de acesso (OKR-2)** | Nenhuma no começo (decisão do autor). Revisitar antes do lançamento público (OQ-8). |

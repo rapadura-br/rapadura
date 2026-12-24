@@ -1,10 +1,11 @@
-# security: gitleaks on every push (INV-7) and OSV-Scanner on every lockfile, failing on CVSS >= 7.0 (AD-12, P0-008).
+# security: gitleaks on every pull request and push to main (INV-7) and OSV-Scanner on every lockfile, failing on CVSS >= 7.0 (AD-12, P0-008).
 # Nightly re-scan catches vulnerabilities published after merge.
 name: security
 
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
