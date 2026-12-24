@@ -13,9 +13,10 @@ has_proto := `find proto -name '*.proto' -print -quit 2>/dev/null`
 setup:
     just python::setup
 
-# gen/ts/package.json marks the generated TypeScript as ES modules: it sits outside the contracts/ts package.
+# gen/ts/package.json marks the generated TypeScript as ES modules: it sits outside the contracts/ts package. The link
+# lets plain Node (the web jobs) resolve its `@bufbuild/protobuf` import, which only Vitest did before.
 gen:
-    {{ if has_proto == "" { "echo 'gen: no .proto files yet (E01 adds the first contract)'" } else { "mkdir -p gen && " + buf + " build -o gen/rapadura.binpb && " + buf + " generate && echo '{ \"type\": \"module\" }' > gen/ts/package.json" } }}
+    {{ if has_proto == "" { "echo 'gen: no .proto files yet (E01 adds the first contract)'" } else { "mkdir -p gen && " + buf + " build -o gen/rapadura.binpb && " + buf + " generate && echo '{ \"type\": \"module\" }' > gen/ts/package.json && ln -sfn ../../ts/node_modules gen/ts/node_modules" } }}
 
 proto-lint:
     {{ if has_proto == "" { "echo 'buf lint: no .proto files yet'" } else { buf + " lint" } }}

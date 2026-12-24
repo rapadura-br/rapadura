@@ -1,5 +1,5 @@
 // Package protocol for TypeScript (AD-15): resolves the same run as the Python library from
-// contracts/testdata/packages (P0-001). Read-only: packages are written through the Python library.
+// contracts/testdata/packages (P0-001), and writes runs in the same order.
 export type {
   File as ManifestFile,
   Input as ManifestInput,
@@ -15,4 +15,13 @@ export {
   PackageNotFoundError,
   readLatest,
 } from './package.ts';
-export { checkStorageKey, FileStorage, type Storage, StorageKeyNotFoundError } from './storage.ts';
+export {
+  checkStorageKey,
+  FileStorage,
+  S3Storage,
+  type Storage,
+  StorageKeyNotFoundError,
+  storageFromUri,
+  type WritableStorage,
+} from './storage.ts';
+export { fileNameFor, newRunId, PackageWriter, RunExistsError, utcTimestamp } from './writer.ts';

@@ -32,7 +32,7 @@ cp .env.example .env    # nunca versione o .env (INV-7)
 | `just test` | Sobe o S3 local e roda tudo: contracts (py e ts), ingestion, intelligence, web (unit) e os testes das ferramentas de CI |
 | `just <serviço>::test` | Um serviço só, por exemplo `just ingestion::test` |
 | `just <serviço>::test -m p0` | Só os P0 (pytest); no web, `just web::test-api --grep @p0` |
-| `just services-up` / `just services-down` | Sobe ou derruba as dependências de teste (VersityGW; os testes do web sobem o `postgres` sozinhos) |
+| `just services-up` / `just services-down` | Sobe ou derruba as dependências de teste (VersityGW; os testes do web e de `contracts/ts` sobem sozinhos o que usam) |
 | `just web::test-api` | Playwright, projeto `api`, sem browser |
 | `just web::test-e2e` | Playwright, projeto `e2e`, Chromium. Na primeira vez, rode `pnpm --dir services/web exec playwright install chromium` |
 | `just web::burn-in` | Repete os specs alterados em relação a `main` (5×, sem retry) |

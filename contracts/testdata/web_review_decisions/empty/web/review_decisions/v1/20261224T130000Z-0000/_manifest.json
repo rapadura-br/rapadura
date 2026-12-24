@@ -1,0 +1,17 @@
+{
+  "runId": "20261224T130000Z-0000",
+  "producer": "web",
+  "producerVersion": "0.0.0",
+  "dataset": "review_decisions",
+  "schemaVersion": 1,
+  "startedAt": "2026-12-24T13:00:00Z",
+  "finishedAt": "2026-12-24T13:00:00Z",
+  "files": [
+    {
+      "path": "review_decisions.parquet",
+      "message": "rapadura.review_decisions.v1.ReviewDecision",
+      "sizeBytes": "173",
+      "sha256": "a7ca7d1cada5b51346ca0616739475c05acc270f82b713685413deecd642ec48"
+    }
+  ]
+}

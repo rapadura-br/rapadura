@@ -19,16 +19,28 @@ create-reviewer *args:
 reset-reviewer *args:
     node scripts/reset-reviewer.ts {{args}}
 
-lint:
+lint: gen
     pnpm exec biome check .
     pnpm exec tsc --noEmit
+
+# Generated contracts (AD-14), which the jobs import. CI has no step of its own for it.
+gen:
+    just --justfile ../../contracts/justfile gen
+
+# Send the current review decisions to the intelligence service. `--now` ignores the 15-minute window.
+export-decisions *args: gen
+    node scripts/export-decisions.ts {{args}}
 
 # Postgres on localhost:5433, needed by every test below.
 postgres:
     docker compose -f ../../infra/compose.test.yaml up -d --wait postgres
 
+# Local S3 emulator on localhost:7070, for the package jobs.
+s3:
+    docker compose -f ../../infra/compose.test.yaml up -d --wait s3
+
 # Unit and integration tests (Vitest) with the 80% line gate on app/server.
-test *args: postgres
+test *args: gen postgres s3
     pnpm exec vitest run --coverage {{args}}
 
 # Playwright API project (no browser).
@@ -43,6 +55,6 @@ test-e2e *args: postgres
 burn-in: postgres
     node scripts/burn-in-changed.ts
 
-ci: postgres
+ci: postgres s3
     just lint
     CI=true pnpm exec vitest run --coverage

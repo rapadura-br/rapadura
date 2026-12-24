@@ -37,5 +37,6 @@ allowBuilds:
 # Security overrides (OSV gate, 2026-12-18). exceljs 4.4.0 (latest, via playwright-utils file-utils) pins
 # vulnerable versions. Re-check and drop when exceljs ships a fixed release.
 overrides:
+  '@esbuild-kit/core-utils>esbuild': 0.28.2 # GHSA-67mh-4wv8-2f99; drizzle-kit still pulls this retired loader
   'exceljs>unzipper': 0.12.5 # GHSA-2756-j7rr-9464 (CVSS 8.1, zip slip)
   'exceljs>uuid': 14.0.3 # GHSA-w5hq-g745-h8pq (CVSS 7.5)

@@ -118,3 +118,11 @@ export const reviewDecisions = pgTable(
     check('review_decisions_decision', sql`${table.decision} in ('confirmed', 'discarded')`),
   ],
 );
+
+/** One row per snapshot sent to the intelligence service (AD-38). */
+export const reviewExports = pgTable('review_exports', {
+  runId: text('run_id').primaryKey(),
+  // Highest decision the snapshot includes.
+  lastSeq: bigint('last_seq', { mode: 'number' }).notNull(),
+  exportedAt: instant('exported_at').notNull(),
+});
