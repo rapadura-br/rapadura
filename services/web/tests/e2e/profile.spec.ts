@@ -2,7 +2,7 @@ import { expect, test } from '../support/merged-fixtures.ts';
 
 /**
  * Reference UI spec for the AD-24 end-to-end run (P0-012, P0-011, P0-010). Marked fixme until the CEAP fixture
- * flows through ingestion -> intelligence -> web loader (E03/E04). Selectors are the data-testids agreed in the
+ * flows through ingestion -> intelligence -> web loader (E03 S4). Selectors are the data-testids agreed in the
  * test-design handoff.
  */
 test.describe('Politician profile', () => {
@@ -10,7 +10,7 @@ test.describe('Politician profile', () => {
     page,
     interceptNetworkCall,
   }) => {
-    // Network-first: declare the spy before navigating. TODO(E03): set the real profile data route.
+    // Network-first: declare the spy before navigating. TODO(E03 S4).
     const profileData = interceptNetworkCall({ url: '**/politicos/**' });
 
     await page.goto('/politicos/camara:204554');

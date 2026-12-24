@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { base32Decode, totp, totpFromBase32 } from '../support/helpers/totp.ts';
+import { base32Decode, totp, totpFromBase32 } from '../../app/server/auth/totp.ts';
 
 // RFC 6238 Appendix B, SHA-1 seed "12345678901234567890".
 const RFC_KEY = Buffer.from('12345678901234567890', 'ascii');

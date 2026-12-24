@@ -67,7 +67,9 @@ jobs:
       - name: Install Chromium
         if: matrix.project == 'e2e'
         run: pnpm exec playwright install --with-deps chromium
-      # TODO(E03): start Postgres + the web service under test (compose.test.yaml + webServer) before this step.
+      # Each worker clones its own database and starts its own service (tests/support/site-fixture.ts).
+      - name: Start Postgres
+        run: docker compose -f ../../infra/compose.test.yaml up -d --wait postgres
       - name: Run Playwright (${{ matrix.project }})
         env:
           PW_PROJECT: ${{ matrix.project }}
@@ -112,6 +114,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      - run: docker compose -f ../../infra/compose.test.yaml up -d --wait postgres
       - name: Burn in changed specs (5x, no retries)
         env:
           BURN_IN_BASE_BRANCH: origin/${{ github.base_ref }}
