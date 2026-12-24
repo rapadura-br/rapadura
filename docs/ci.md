@@ -124,7 +124,7 @@ As versões Python são **dinâmicas** (`__version__` com o marcador `# x-releas
 O repositório ainda precisa destes ajustes, que não estão versionados:
 
 - **Merge:** permitir só squash merge, com "Default commit message" = título do PR.
-- **Ruleset `main` (ativo desde 2026-12-24):** exige PR com squash e os checks `ci`, `gitleaks`, `osv`, `renovate-config`, `tooling` e `pr-title`. Impede apagar a `main` ou reescrever o histórico. Não exige aprovação enquanto o projeto tiver uma pessoa só. Se um PR do release-please ficar sem checks, feche e reabra: os checks rodam em nome de quem reabriu.
+- **Ruleset `main` (ativo desde 2026-12-24):** exige PR com squash e os checks `ci`, `gitleaks`, `osv`, `renovate-config`, `tooling` e `pr-title`. Impede apagar a `main` ou reescrever o histórico. Não exige aprovação enquanto o projeto tiver uma pessoa só. Nos PRs do release-please os checks só começam depois de alguém clicar em **Approve and run workflows** no próprio PR, a cada atualização do robô.
 - **Actions:** "Allow GitHub Actions to create and approve pull requests", necessário para o release-please.
 - **Opcional:** um GitHub App com o token em `RELEASE_TOKEN`, para o CI rodar nos PRs de release.
 - **Renovate:** instalar o app gratuito [Renovate](https://github.com/apps/renovate) na organização, só para este repositório. Ele lê o `renovate.json`, abre o painel de dependências (Dependency Dashboard) e os PRs. Confira o primeiro PR e o job `osv` nele.
