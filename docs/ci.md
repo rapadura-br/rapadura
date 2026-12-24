@@ -10,7 +10,7 @@ Pipelines no GitHub Actions. Cada workflow chama os mesmos `just … ci` que rod
 | `ingestion.yml` | `services/ingestion/**`, **`contracts/**`**, `fixtures/ceap/**` | Ruff, mypy, pytest com o S3 local (P0-004), cobertura ≥ 80%, build da imagem |
 | `intelligence.yml` | `services/intelligence/**`, **`contracts/**`**, `fixtures/ceap/**` | Ruff, mypy, `dbt parse`, pytest, cobertura ≥ 80%, build da imagem |
 | `web.yml` | `services/web/**`, **`contracts/**`**, lockfile e config pnpm | Biome, tsc, Vitest (≥ 80% em `app/server`), Playwright `api` e `e2e` (2 shards), burn-in dos specs alterados, build da imagem |
-| `security.yml` | todo push e PR, mais noturno às 04:17 UTC | gitleaks no histórico inteiro, OSV-Scanner em todos os lockfiles com gate de CVSS ≥ 7.0, `renovate-config-validator --strict`, testes dos scripts de `scripts/ci` |
+| `security.yml` | todo PR e push na `main`, mais noturno às 04:17 UTC | gitleaks no histórico inteiro, OSV-Scanner em todos os lockfiles com gate de CVSS ≥ 7.0, `renovate-config-validator --strict`, testes dos scripts de `scripts/ci` |
 | `canary.yml` | noturno às 05:41 UTC e disparo manual | Ingestão contra o site real da Câmara e alerta na issue `canary` (veja [Canário noturno](#canário-noturno)) |
 | `commits.yml` | PR aberto ou título editado | Título do PR em Conventional Commits |
 | `release.yml` | push em `main` | release-please e publicação das imagens no GHCR |
@@ -134,3 +134,4 @@ O repositório ainda precisa destes ajustes, que não estão versionados:
 - O E2E de três serviços (AD-24) entra quando o web subir: Postgres e o serviço sob teste no job `playwright`, marcado com `TODO(E03)`.
 - Ensaio semanal de restauração do `pg_dump`: E04.
 - Notificações: hoje são os e-mails padrão do GitHub em falha; Slack quando houver canal.
+- **Minutos do Actions (autor):** dezembro de 2026 gastou cerca de 1.860 dos 2.000 minutos da cota em uma semana de trabalho. O `security` já roda só no PR e na `main`. Falta otimizar o resto antes de um mês inteiro de desenvolvimento, ou abrir o repositório, porque repositório público não gasta a cota.

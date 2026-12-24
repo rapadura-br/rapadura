@@ -168,7 +168,7 @@ Proposta de 22/12/2026. As perguntas abertas em Notes condicionam o aceite.
   - Oracle Always Free (VM ARM Ampere): a maior folga sem custo. Riscos: falta de vaga na região, recuperação de VM ociosa, e as imagens precisam de build `arm64`.
   - Recomendação: ensaiar no notebook agora; produção na Oracle grátis; plano B uma VM paga de 4 GB (AWS, que o autor conhece, ou VPS barata). O Compose (AD-5) torna a troca barata.
 
-- Constraint (2026-12-24, do E03): segurança do web, AD-37 a AD-40 do desenho do E03. O deploy cria três papéis no Postgres com senhas próprias. O contêiner do site não recebe credencial de armazenamento, e os jobs do web não leem o `rapadura-raw`. O Caddy sobrescreve o cabeçalho de IP do cliente. Provar cada item no compose ou no ensaio.
+- Constraint (2026-12-24, do E03): segurança do web, AD-37 a AD-40 do desenho do E03. O deploy cria três papéis no Postgres com senhas próprias. O contêiner do site não recebe credencial de armazenamento, e os jobs do web não leem o `rapadura-raw`. O Caddy sobrescreve o cabeçalho de IP do cliente. Provar cada item no compose ou no ensaio. Falta escolher o servidor SMTP gratuito para a recuperação de senha. Sem ele, a recuperação fica desligada.
 
 - Constraint (2026-12-22, do E01): o protocolo de pacote grava o `_LATEST` sem condição. Duas rodadas da mesma ingestão ao mesmo tempo podem desfazer a publicação mais nova, por exemplo na virada do ano (AD-31). O agendamento deve garantir uma rodada por vez: um timer do systemd por job, sem `Persistent` que dispare duas, e o `just run-pipeline` em sequência. Testar ao refinar este épico.
 - Resolved (2026-12-18): o `arch-spine` do INIT-01 saiu final. AD-18, AD-23 e AD-24 regem este épico.

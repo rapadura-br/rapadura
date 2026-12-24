@@ -364,7 +364,7 @@ Isso é aceitável para a Onda 0 e precisa ser revisto antes do lançamento púb
 
 **Mitigation Strategy:**
 
-1. gitleaks em pre-commit e em todo push.
+1. gitleaks em pre-commit, em todo PR e na `main`.
 2. OSV-Scanner em todo lockfile, falhando em alta ou crítica.
 3. Renovate ligado (E04).
 4. Um teste de prova com segredo falso, que precisa barrar o commit.
