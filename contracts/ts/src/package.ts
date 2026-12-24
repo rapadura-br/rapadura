@@ -1,6 +1,6 @@
 // Package protocol reader (AD-15, AD-30), the TypeScript mirror of `read_latest` in rapadura_contracts.package.
 // Layout under the storage root: `<producer>/<dataset>/v<major>/<run_id>/{<rows>.parquet, _manifest.json}` and
-// `<producer>/<dataset>/v<major>/_LATEST`. This library only reads; producers write through the Python library.
+// `<producer>/<dataset>/v<major>/_LATEST`. The writer is in writer.ts.
 import { createHash } from 'node:crypto';
 import { fromJsonString } from '@bufbuild/protobuf';
 import { type Manifest, ManifestSchema } from '../../gen/ts/rapadura/package/v1/manifest_pb.ts';
@@ -53,7 +53,7 @@ export function datasetPrefix(producer: string, dataset: string, schemaVersion =
   return `${producer}/${dataset}/v${schemaVersion}`;
 }
 
-function sha256Hex(data: Uint8Array): string {
+export function sha256Hex(data: Uint8Array): string {
   return createHash('sha256').update(data).digest('hex');
 }
 

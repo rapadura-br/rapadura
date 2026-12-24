@@ -14,6 +14,8 @@ Cada diretório é uma raiz de armazenamento com o dataset `ingestion/collection
 
 `expected.json` traz o mesmo resultado em forma legível por máquina: `runId` e `manifestSha256` do run resolvido, ou `error: "integrity"`. Os testes das duas linguagens leem esse arquivo.
 
+Os pacotes de decisões que o web grava ficam em `../web_review_decisions/`. O teste do web confere que ainda grava igual, e o de `contracts/python` confere que o leitor Python os aceita. Para refazer, a partir de `services/web`: `node tests/support/decision-samples.ts`.
+
 Os arquivos são comparados por hash, byte a byte: não edite à mão. Para refazer, a partir de `contracts/python`:
 
 ```sh

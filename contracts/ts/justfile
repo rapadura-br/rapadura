@@ -10,8 +10,12 @@ lint: gen
     pnpm exec biome check .
     pnpm exec tsc --noEmit
 
-test *args: gen
+# Local S3 emulator of the storage tests.
+s3:
+    docker compose -f ../../infra/compose.test.yaml up -d --wait s3
+
+test *args: gen s3
     pnpm exec vitest run --coverage {{args}}
 
-ci: lint
+ci: lint s3
     CI=true pnpm exec vitest run --coverage

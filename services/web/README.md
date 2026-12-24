@@ -13,6 +13,8 @@ As variáveis estão em [`.env.example`](../../.env.example). O serviço valida 
 3. Rode `just web::create-reviewer --name "Nome" --email pessoa@exemplo.org`. O comando mostra a senha, o segredo TOTP e os códigos de reserva uma única vez, e pede o primeiro código do aplicativo.
 4. Rode `just web::start`.
 
+`just web::export-decisions` manda as decisões vigentes para a inteligência, em `RAPADURA_STORAGE_URI`. Ele não grava nada quando nenhuma decisão mudou ou quando o último envio tem menos de 15 minutos; `--now` ignora essa janela. O motivo e o revisor nunca saem do banco. O comando usa o papel `rapadura_jobs`; o processo do site não recebe credencial de armazenamento.
+
 Para quem perdeu o acesso: `just web::reset-reviewer --email pessoa@exemplo.org`.
 
 ## Rotas
