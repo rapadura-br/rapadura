@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/rapadura-br/rapadura/compare/contracts-v0.3.0...contracts-v0.4.0) (2026-12-24)
+
+
+### Features
+
+* **web:** export review decisions to the intelligence service ([#52](https://github.com/rapadura-br/rapadura/issues/52)) ([aff68a0](https://github.com/rapadura-br/rapadura/commit/aff68a066c1cb64139563077abaa0cff1c3281fe))
+
+
+### Bug Fixes
+
+* **contracts:** accept added optional fields inside nested messages ([#55](https://github.com/rapadura-br/rapadura/issues/55)) ([0629ab0](https://github.com/rapadura-br/rapadura/commit/0629ab022f06b6c15cfdfdc52cda50fd29284acf))
+
 ## [0.3.0](https://github.com/rapadura-br/rapadura/compare/contracts-v0.2.0...contracts-v0.3.0) (2026-12-23)
 
 
