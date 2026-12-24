@@ -107,16 +107,30 @@ class PackageFile:
     sha256: str
 
 
-def _schema_fits(actual: pa.Schema, expected: pa.Schema) -> bool:
-    """Additive compatibility (AD-14): same types where both have a field; a field only one side has is nullable."""
-    for column in actual:
-        index = expected.get_field_index(column.name)
-        if index == -1:
-            if not column.nullable:
-                return False
-        elif expected.field(index).type != column.type:
-            return False
-    return all(column.nullable or actual.get_field_index(column.name) != -1 for column in expected)
+def _schema_fits(actual: pa.Schema | pa.StructType, expected: pa.Schema | pa.StructType) -> bool:
+    """Additive compatibility (AD-14, AD-36), inside structs too.
+
+    A field only one side has is nullable. A field both have keeps its type, and is never nullable where the contract
+    requires it. A repeated name is ambiguous, so it never fits.
+    """
+    found = {column.name: column for column in actual}
+    known = {column.name: column for column in expected}
+    return len(found) == len(actual) and all(
+        _field_fits(found[name], known[name])
+        if name in found and name in known
+        else (found.get(name) or known[name]).nullable
+        for name in found.keys() | known.keys()
+    )
+
+
+def _field_fits(actual: pa.Field, expected: pa.Field) -> bool:
+    if actual.nullable and not expected.nullable:
+        return False
+    if pa.types.is_list(actual.type) and pa.types.is_list(expected.type):
+        return _field_fits(actual.type.value_field, expected.type.value_field)
+    if pa.types.is_struct(actual.type) and pa.types.is_struct(expected.type):
+        return _schema_fits(actual.type, expected.type)
+    return bool(actual.type == expected.type)
 
 
 @dataclass(frozen=True, slots=True)

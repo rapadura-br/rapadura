@@ -431,12 +431,21 @@ def test_new_rule_publishes_again_from_the_same_collection(
     observer.put_if_absent.assert_not_called()
 
 
+@pytest.mark.parametrize("inside_evidence", [False, True])
 def test_an_added_optional_field_does_not_stop_the_replay(
-    store: Storage, previous: Package, run_job: Job, monkeypatch: pytest.MonkeyPatch
+    store: Storage, previous: Package, run_job: Job, monkeypatch: pytest.MonkeyPatch, inside_evidence: bool
 ) -> None:
-    # AD-14: a publication written before an optional field was added stays readable
+    # AD-14, AD-36: a publication that differs by an optional field stays readable
     before = snapshot(store)
-    schema = arrow_schema(INDICIO).append(pa.field("added_later", pa.string(), nullable=True))
+    schema = arrow_schema(INDICIO)
+    added = pa.field("added_later", pa.string(), nullable=True)
+    if inside_evidence:
+        index = schema.get_field_index("evidence")
+        item = schema.field(index).type.value_field
+        wider = item.with_type(pa.struct([*item.type, added]))
+        schema = schema.set(index, schema.field(index).with_type(pa.list_(wider)))
+    else:
+        schema = schema.append(added)
     replace_table(previous, "indicios.parquet", pa.Table.from_pylist([], schema=schema))
     changed = snapshot(store)
     assert changed != before
