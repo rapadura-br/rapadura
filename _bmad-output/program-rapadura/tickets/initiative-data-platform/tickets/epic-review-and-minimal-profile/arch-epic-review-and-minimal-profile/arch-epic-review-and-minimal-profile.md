@@ -67,7 +67,7 @@ O DuckDB 2.0.1 grava colunas `NOT NULL` como não anuláveis no Parquet (testado
 | `GET /review` | Revisor | Todos os deputados da publicação, com a contagem de Indícios por estado | S1 (sintético), S3 (real) |
 | `GET /review/politicos/:politicianId` | Revisor | Indícios, evidências e histórico de decisões. Sem Indício, a página diz isso | S1 |
 | `POST /review/decisions` | Revisor | Grava uma decisão | S1 |
-| `/api/auth/*` | Público, com limite por IP | Só entrada, código TOTP, sessão e saída (AD-37). O resto responde 404 | S1 |
+| `/api/auth/*` | Público, com limite por IP | Só entrada, códigos, recuperação de senha, sessão e saída (AD-37). O resto responde 404 | S1 |
 
 `POST /review/decisions` recebe `indicioId`, `ruleVersion`, `decision` (`confirm` ou `discard`) e `reason`.
 
@@ -96,7 +96,7 @@ Todos são `optional`, com números novos.
 
 | Comando | O que faz | Sai com 0 sem gravar quando |
 |---|---|---|
-| `create-reviewer` | Cria a conta e conclui a inscrição do TOTP no terminal do servidor | — |
+| `create-reviewer` | Cria a conta, conclui a inscrição do TOTP e mostra uma vez os códigos de reserva, no terminal do servidor | — |
 | `reset-reviewer` | Troca senha e TOTP e encerra todas as sessões | — |
 | `load-publication` | Carrega o `_LATEST` da publicação | O run já está ativo |
 | `export-decisions` | Grava o snapshot de decisões | Nada mudou, ou o último export tem menos de 15 minutos |
@@ -196,6 +196,7 @@ sequenceDiagram
 |---|---|---|
 | Alguém entra como revisor | Senha e TOTP, conta criada só no servidor, limite por IP, bloqueio após códigos errados (AD-37) | P0-006, P1-009 |
 | Sessão roubada ou esquecida aberta | 12 horas de validade, `reset-reviewer` encerra todas (AD-37) | Teste de sessão expirada e encerrada (S1) |
+| Alguém invade o e-mail do revisor e troca a senha | A troca não cria sessão e não dispensa o segundo fator (AD-37) | Teste de API: senha trocada sem código não entra (S1) |
 | Outro site envia uma decisão em nome do revisor | `Origin` conferido e cookie `SameSite` (AD-41) | Teste de API com `Origin` alheio (S1) |
 | Falha no site altera ou apaga decisões | Papel do banco sem `UPDATE` e `DELETE`, mais o gatilho (AD-34, AD-39) | Teste no Postgres com o papel do site (S1) |
 | Falha no site alcança pacotes ou CPF do raw | Site sem credencial de armazenamento (AD-40) | Checagem do compose (E04) |
@@ -250,12 +251,16 @@ O hash do manifesto acusa corrupção, mas não prova autoria. Quem puder gravar
 ### AD-37 — Acesso de revisor
 - **Binds:** S1, E04
 - **Prevents:** acesso à revisão só com a senha; caminho da biblioteca exposto sem querer.
-- **Rule:** The web service forwards only these Better Auth paths: `/sign-in/email`, `/two-factor/verify-totp`, `/get-session`, and `/sign-out`. Every other `/api/auth` path answers 404.
-- **Rule:** The `create-reviewer` command completes TOTP enrollment on the server. The web service has no enrollment page and no password recovery page.
+- **Rule:** The web service forwards only these Better Auth paths: `/sign-in/email`, `/two-factor/verify-totp`, `/two-factor/verify-backup-code`, `/request-password-reset`, `/reset-password`, `/get-session`, and `/sign-out`. Every other `/api/auth` path answers 404.
+- **Rule:** The `create-reviewer` command completes TOTP enrollment on the server. The web service has no enrollment page.
+- **Rule:** Each backup code replaces the TOTP code once.
+- **Rule:** The password reset link arrives by email, works once, and expires after 30 minutes. A reset ends all sessions of the reviewer and never creates a session. The next login still requires the TOTP code or a backup code.
+- **Rule:** The reset request gives the same answer for a known and an unknown email.
+- **Rule:** The web service reads the SMTP settings from `RAPADURA_*` variables. IF no SMTP server is set, THEN both reset paths answer 404.
 - **Rule:** One server guard protects every `/review` route and action. The guard requires a valid session and `twoFactorEnabled = true`, read from Postgres on each request.
 - **Rule:** A reviewer session expires 12 hours after login, without renewal. The web service rejects a request that sets `trustDevice`.
 - **Rule:** The rate limiter is on in every environment, stores its counts in Postgres, and reads its limits from `RAPADURA_*` variables.
-- **Why:** nenhuma conta sem segundo fator chega a existir na internet. O preço é que a recuperação de acesso exige entrar no servidor.
+- **Why:** nenhuma conta sem segundo fator chega a existir na internet. O autor pediu a recuperação pelo site em 2026-12-24. Quem perder a senha, o celular e os códigos de reserva usa `reset-reviewer` no servidor.
 
 ### AD-38 — Exportação por job
 - **Binds:** S2, E04
@@ -315,7 +320,7 @@ Conferido no npm em 2026-12-24. O patch exato fica no lockfile. O restante segue
 | Épico, E03-REQ-25 e E03-REQ-26 | Já ajustados: nome, partido e UF vêm do cadastro do deputado na Coleta |
 | Épico, D1 estacionada | `dim_politician` por legislatura fica descartada com a CEAP (AD-32) |
 | Programa, INV-6 | Passa a admitir nome parlamentar, partido e UF (decisão do autor em 2026-12-24, já aplicada) |
-| E04 | Já anotado no épico: papéis do banco e credenciais separadas por serviço, cabeçalho de IP no Caddy, `pg_dump` cifrado e o timer de exportação |
+| E04 | Já anotado no épico: papéis do banco e credenciais separadas por serviço, cabeçalho de IP no Caddy, servidor SMTP, `pg_dump` cifrado e o timer de exportação |
 | INIT-02 | Buscar o histórico de partido e mandato em outra fonte da Câmara |
 
 Fica para `bmad-build`: componentes de tela, texto dos cartões, organização das rotas e limites exatos de login em produção (com o E04). Busca e índice público de deputados ficam para o INIT-06.
