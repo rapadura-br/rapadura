@@ -14,7 +14,7 @@ Lista completa em [program-rapadura.md](_bmad-output/program-rapadura/program-ra
 - **INV-1:** todo Indício carrega a versão da Regra e os registros-fonte.
 - **INV-2/INV-3:** Indício sem Decisão de revisão aparece como "não verificado", e nunca como prova de crime.
 - **INV-4:** vínculo só por sobrenome igual fica fora do perfil público.
-- **INV-6:** dado pessoal só aparece em superfície pública quando é evidência citada.
+- **INV-6:** dado pessoal só aparece em superfície pública quando é evidência citada ou identificação do mandato (nome parlamentar, partido e UF).
 - **INV-7:** nenhuma credencial no repositório. Nunca leia nem versione `.env*`; use `.env.example`.
 - **INV-8:** a ingestão nunca sobrescreve uma Coleta gravada (gravação condicional no S3).
 - **INV-9:** só ferramentas open source e fontes públicas gratuitas.

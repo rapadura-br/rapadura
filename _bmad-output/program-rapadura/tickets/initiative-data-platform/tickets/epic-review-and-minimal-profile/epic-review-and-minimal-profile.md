@@ -20,6 +20,7 @@ sources:
   - contracts/proto/rapadura/package/v1/manifest.proto
   - contracts/proto/rapadura/collections_ceap/v1/expense.proto
 companions:
+  - _bmad-output/program-rapadura/tickets/initiative-data-platform/tickets/epic-review-and-minimal-profile/arch-epic-review-and-minimal-profile/arch-epic-review-and-minimal-profile.md
   - _bmad-output/program-rapadura/arch-enterprise-rapadura/arch-enterprise-rapadura.md
   - _bmad-output/program-rapadura/tickets/initiative-data-platform/arch-spine-data-platform/arch-spine-data-platform.md
   - _bmad-output/test-artifacts/test-design/test-design-architecture.md
@@ -58,7 +59,7 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 - **INV-9 — Ferramentas:** O programa deve usar somente ferramentas abertas e fontes públicas gratuitas.
 - **INV-2 — Rótulo não verificado:** SE um Indício não tem Decisão de revisão, ENTÃO o serviço de visualização deve mostrar o rótulo "não verificado".
 - **INV-3 — Indício não é culpa:** O serviço de visualização deve apresentar cada Indício como algo a checar, nunca como prova de crime.
-- **INV-6 — Dado pessoal só como evidência:** SE um dado pessoal não é evidência citada de um Indício, ENTÃO o programa deve manter esse dado fora de toda superfície pública.
+- **INV-6 — Dado pessoal só como evidência:** SE um dado pessoal não é evidência citada de um Indício nem identificação pública do mandato (nome parlamentar, partido e UF), ENTÃO o programa deve manter esse dado fora de toda superfície pública.
 - **INV-10 — Serviços independentes:** Cada serviço deve ser implantável sem implantar os outros serviços.
 - **INV-11 — Contratos entre serviços:** Cada serviço deve trocar dados com outro serviço só por um contrato versionado.
 - **INV-12 — Dentro da LGPD:** O programa deve tratar dado pessoal só com base legal prevista na LGPD.
@@ -100,8 +101,8 @@ Proposta de 22/12/2026. As decisões D1 a D4 em Notes condicionam o aceite.
 - **E03-REQ-22 — Falha:** SE a carga falhar, ENTÃO o perfil deve preservar a última publicação íntegra.
 - **E03-REQ-23 — Idempotência:** SE o run íntegro já estiver ativo, ENTÃO a carga deve terminar com 0 sem regravar dados.
 - **E03-REQ-24 — Rastreabilidade:** O perfil deve associar cada Indício ao cadastro direto, à Regra versionada e às evidências citadas na publicação.
-- **E03-REQ-25 — Exibição:** O produtor de `publication` deve fornecer os campos opcionais aprovados em Notes apenas a partir da despesa citada.
-- **E03-REQ-26 — Minimização:** SE faltar citação ou autorização de exposição, ENTÃO o perfil deve omitir o dado pessoal.
+- **E03-REQ-25 — Exibição:** O produtor de `publication` deve fornecer os campos opcionais de evidência aprovados em Notes apenas a partir da despesa citada, e a identificação do mandato a partir do cadastro direto na Coleta.
+- **E03-REQ-26 — Minimização:** SE um dado pessoal não é evidência citada nem identificação do mandato (INV-6), ENTÃO o perfil deve omitir esse dado.
 
 ### Rodada integrada (AD-20, AD-24 e P0-012)
 
@@ -166,6 +167,9 @@ Proposta de 22/12/2026. As decisões D1 a D4 em Notes condicionam o aceite.
 - Decision (2026-12-22, Winston, com a delegação do autor): D2 aprovado como está abaixo: uma decisão vigente por `indicio_id`, `rule_version` inteira, `decision` confirmada ou descartada, `decided_at` em UTC; recusa de duplicata e de versão futura. O proto e a fixture saem no início de S2, para o E02 S3 não esperar o exportador.
 - Decision (2026-12-22, autor): D3. O Indício descartado continua no perfil público, com o status "descartado". A decisão muda só o status: confirmado, descartado ou não verificado. Quando a Regra sobe de versão, o status volta a "não verificado" até nova revisão. Substitui a proposta anterior de retirar o cartão.
 - Decision (2026-12-22, Winston, com a delegação do autor): D4 aprovado: S1 → S2 → S3 → S4. S1 e S2 podem começar antes do merge do E02 S1.
+- Decision (2026-12-24, autor): o site público mostra também os deputados sem Indício, com o texto "nenhum Indício nas Regras atuais". A INV-6 passa a admitir nome parlamentar, partido e UF. A tela de revisão lista todos os deputados da publicação.
+- Decision (2026-12-24, autor): partido, D1. A CEAP repete um só valor de partido, UF e legislatura por deputado em todos os anos. O perfil mostra "partido informado pela Câmara", nunca o da época da despesa. A `dim_politician` por legislatura fica descartada, e o histórico virá de outra fonte no INIT-02. Substitui a ideia estacionada em 2026-12-22.
+- Decision (2026-12-24, autor): segurança é prioridade deste épico. Ameaças e defesas estão no desenho técnico (AD-37 e AD-39 a AD-41).
 - Assumption: S2 entrega o escritor e usa leitor Python de teste independente. S3 espera E01 S3 pelo leitor TypeScript. Essa dependência direta falta no quadro pai, que só declara E02. Acrescentá-la na próxima revisão da iniciativa.
 - Assumption: risco alto. Conferir com segundo leitor uma sequência de confirmação, descarte e mudança de versão com dois cadastros sintéticos.
 - Parked: OKR-1, OKR-2, OKR-3 são indiretos em todas as histórias. Telemetria aguarda OQ-8. Limiares de login em produção ficam para o ensaio com E04.
