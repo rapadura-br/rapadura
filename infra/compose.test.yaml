@@ -16,7 +16,7 @@ services:
       - /data
 
   postgres:
-    # Web database for API/E2E tests (E03). Not started by default: `just services-up s3 postgres`.
+    # Web database for the tests of services/web, which start it by themselves (`just web::test`).
     image: postgres:19.0-alpine
     environment:
       POSTGRES_USER: rapadura

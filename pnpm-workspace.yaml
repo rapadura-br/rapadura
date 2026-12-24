@@ -31,6 +31,7 @@ minimumReleaseAgeExclude:
 # pnpm blocks dependency install scripts by default; allow only what was reviewed (2026-12-18).
 allowBuilds:
   '@bufbuild/buf': true # selects the platform binary
+  esbuild: false # its postinstall only swaps a JS shim for the binary; the shim is enough for dev tooling
   '@seontechnologies/playwright-utils': false # postinstall runs `git submodule update`, only meaningful in its own repo
 
 # Security overrides (OSV gate, 2026-12-18). exceljs 4.4.0 (latest, via playwright-utils file-utils) pins

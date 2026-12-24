@@ -16,8 +16,8 @@ export function base32Decode(secret: string): Buffer {
 }
 
 /**
- * RFC 6238 TOTP (HMAC-SHA1) for the test reviewer (B-3): the setup reads the enrolled secret and the
- * test computes the current code, so login never needs a human or a sleep.
+ * RFC 6238 TOTP (HMAC-SHA1), used only for the test reviewer (B-3): `--json` and the tests read the secret and
+ * compute the current code, so login never needs a human or a sleep.
  */
 export function totp(key: Buffer, { at = Date.now(), stepSeconds = 30, digits = 6 } = {}): string {
   const counter = BigInt(Math.floor(at / 1000 / stepSeconds));

@@ -18,7 +18,6 @@ export default defineConfig({
     ['junit', { outputFile: 'test-results/junit-playwright.xml' }],
   ],
   use: {
-    baseURL: process.env.BASE_URL ?? 'http://localhost:5173',
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
     trace: 'retain-on-failure-and-retries',
@@ -29,5 +28,5 @@ export default defineConfig({
     { name: 'api', testDir: './tests/api' },
     { name: 'e2e', testDir: './tests/e2e', use: { ...devices['Desktop Chrome'] } },
   ],
-  // TODO(E03): start the web service under test here (`webServer`) once React Router app exists.
+  // No `webServer`: each worker starts its own service on its own database (tests/support/site-fixture.ts).
 });
