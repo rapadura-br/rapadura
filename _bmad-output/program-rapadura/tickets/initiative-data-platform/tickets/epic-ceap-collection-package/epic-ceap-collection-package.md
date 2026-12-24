@@ -43,7 +43,7 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 
 ## Invariants
 
-- **INV-6 — Dado pessoal só como evidência:** SE um dado pessoal não é evidência citada de um Indício, ENTÃO o programa deve manter esse dado fora de toda superfície pública.
+- **INV-6 — Dado pessoal só como evidência:** SE um dado pessoal não é evidência citada de um Indício nem identificação pública do mandato (nome parlamentar, partido e UF), ENTÃO o programa deve manter esse dado fora de toda superfície pública.
 - **INV-7 — Sem credenciais:** O repositório público não deve conter credenciais.
 - **INV-8 — Raw imutável:** O serviço de ingestão nunca deve sobrescrever uma Coleta já gravada.
 - **INV-9 — Só open source:** O programa deve depender só de ferramentas open source e de fontes públicas gratuitas.
