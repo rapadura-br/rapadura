@@ -131,7 +131,7 @@ O repositório ainda precisa destes ajustes, que não estão versionados:
 
 ## Ainda falta (dono)
 
-- O E2E de três serviços (AD-24) entra quando o web subir: Postgres e o serviço sob teste no job `playwright`, marcado com `TODO(E03)`.
+- O E2E de três serviços (AD-24) entra na história 4 do E03. O job `playwright` já sobe o Postgres e o web com dados sintéticos.
 - Ensaio semanal de restauração do `pg_dump`: E04.
 - Notificações: hoje são os e-mails padrão do GitHub em falha; Slack quando houver canal.
 - **Minutos do Actions (autor):** dezembro de 2026 gastou cerca de 1.860 dos 2.000 minutos da cota em uma semana de trabalho. O `security` já roda só no PR e na `main`. Falta otimizar o resto antes de um mês inteiro de desenvolvimento, ou abrir o repositório, porque repositório público não gasta a cota.

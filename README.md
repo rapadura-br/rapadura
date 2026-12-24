@@ -49,7 +49,7 @@ flowchart TD
 | [Contratos](contracts/) | Protobuf, Buf, Python e TypeScript | Definir os formatos e o protocolo dos pacotes |
 | [Ingestão](services/ingestion/) | Python 3.15 e S3 | Coletar e preservar os dados de origem |
 | [Inteligência](services/intelligence/) | Python 3.14, dbt e DuckDB | Preparar os dados, aplicar regras e publicar indícios |
-| [Web](services/web/) | Node.js 26, TypeScript, Vitest e Playwright | Base de testes para o perfil e a área de revisão |
+| [Web](services/web/) | Node.js 26, TypeScript, Vitest e Playwright | Perfil público e área de revisão, por enquanto com dados sintéticos |
 | [Infraestrutura local](infra/) | Docker Compose, VersityGW e PostgreSQL 19 | Simular o S3 e fornecer um banco de dados para testes |
 
 ## Roadmap

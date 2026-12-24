@@ -1,25 +1,48 @@
 # services/web — public profile + reviewer area (TypeScript, pnpm workspace package @rapadura/web).
 
+build:
+    pnpm exec react-router build
+
+# Run the built service from the RAPADURA_* environment.
+start: build
+    node server/main.js
+
+# Apply pending migrations as RAPADURA_DATABASE_OWNER_URL.
+migrate:
+    node scripts/migrate.ts
+
+# just web::create-reviewer --name "Nome" --email pessoa@exemplo.org
+create-reviewer *args:
+    node scripts/create-reviewer.ts {{args}}
+
+# New password and TOTP for a reviewer who lost access. Ends their sessions.
+reset-reviewer *args:
+    node scripts/reset-reviewer.ts {{args}}
+
 lint:
     pnpm exec biome check .
     pnpm exec tsc --noEmit
 
-# Unit tests (Vitest) with the 80% line gate on app/server.
-test *args:
+# Postgres on localhost:5433, needed by every test below.
+postgres:
+    docker compose -f ../../infra/compose.test.yaml up -d --wait postgres
+
+# Unit and integration tests (Vitest) with the 80% line gate on app/server.
+test *args: postgres
     pnpm exec vitest run --coverage {{args}}
 
 # Playwright API project (no browser).
-test-api *args:
+test-api *args: postgres
     pnpm exec playwright test --project=api {{args}}
 
 # Playwright E2E project (Chromium). Needs `pnpm exec playwright install chromium` once.
-test-e2e *args:
+test-e2e *args: postgres
     pnpm exec playwright test --project=e2e {{args}}
 
 # Repeat changed specs to catch flakiness before merge.
-burn-in:
+burn-in: postgres
     node scripts/burn-in-changed.ts
 
-ci:
+ci: postgres
     just lint
     CI=true pnpm exec vitest run --coverage

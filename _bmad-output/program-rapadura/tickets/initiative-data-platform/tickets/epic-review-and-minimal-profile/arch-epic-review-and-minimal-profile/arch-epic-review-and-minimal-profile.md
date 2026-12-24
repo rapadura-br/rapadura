@@ -292,7 +292,7 @@ O hash do manifesto acusa corrupção, mas não prova autoria. Quem puder gravar
 - **Rule:** The web service renders source text only as escaped text.
 - **Rule:** The producer and the web service each accept `document_url` only with `https` and the host `www.camara.leg.br`. Otherwise they omit the link.
 - **Rule:** `POST /review/decisions` requires an `Origin` header equal to the site origin.
-- **Rule:** Every response carries the CSP with a nonce, `frame-ancestors 'none'`, `nosniff`, and `Referrer-Policy: no-referrer`. Every `/review` response carries `Cache-Control: no-store`.
+- **Rule:** Every response carries the CSP with a nonce, `frame-ancestors 'none'`, `nosniff`, and `Referrer-Policy: same-origin` (story 1 changed it from `no-referrer`, which makes browsers send `Origin: null` in our own forms). Every `/review` response carries `Cache-Control: no-store`.
 - **Rule:** IF a deputy has no Indício, THEN the profile shows "nenhum Indício nas Regras atuais". The profile never presents the deputy as cleared.
 
 ## Stack

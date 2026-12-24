@@ -32,7 +32,7 @@ cp .env.example .env    # nunca versione o .env (INV-7)
 | `just test` | Sobe o S3 local e roda tudo: contracts (py e ts), ingestion, intelligence, web (unit) e os testes das ferramentas de CI |
 | `just <serviço>::test` | Um serviço só, por exemplo `just ingestion::test` |
 | `just <serviço>::test -m p0` | Só os P0 (pytest); no web, `just web::test-api --grep @p0` |
-| `just services-up` / `just services-down` | Sobe ou derruba as dependências de teste (VersityGW; `postgres` a partir do E03) |
+| `just services-up` / `just services-down` | Sobe ou derruba as dependências de teste (VersityGW; os testes do web sobem o `postgres` sozinhos) |
 | `just web::test-api` | Playwright, projeto `api`, sem browser |
 | `just web::test-e2e` | Playwright, projeto `e2e`, Chromium. Na primeira vez, rode `pnpm --dir services/web exec playwright install chromium` |
 | `just web::burn-in` | Repete os specs alterados em relação a `main` (5×, sem retry) |
@@ -64,18 +64,19 @@ Factories: `rapadura_testing.documents` gera CPF e CNPJ válidos e inválidos e 
 
 ### TypeScript (`services/web/tests/`)
 
-- `support/merged-fixtures.ts` é o **único** lugar de onde os specs importam `test`. Ele junta `apiRequest`, `interceptNetworkCall`, `networkErrorMonitor`, `recurse` e a auth da `@seontechnologies/playwright-utils`.
-- `support/auth-fixture.ts` é o AuthProvider do Better Auth (e-mail, senha e TOTP). O revisor de teste vem de `RAPADURA_TEST_REVIEWER_*`, que o setup do E03 preenche chamando o CLI `create-reviewer` (B-3).
-- `support/helpers/totp.ts` calcula o código TOTP a partir do segredo (RFC 6238, testado com os vetores oficiais).
-- `support/factories/` guarda as factories com override (`reviewerFactory({ email })`).
-- `api/` tem specs Playwright sem browser, e `e2e/` o caminho de ponta a ponta da AD-24. Os specs de referência estão como `fixme` até o web existir (E03).
+- `support/merged-fixtures.ts` é o **único** lugar de onde os specs importam `test`. Os specs de `api/` importam `apiTest`, sem as fixtures que abrem navegador; os de `e2e/` importam `test`, que soma `interceptNetworkCall` e `networkErrorMonitor` da `@seontechnologies/playwright-utils`.
+- `support/site-fixture.ts` sobe, por worker, um banco clonado do template migrado, um servidor SMTP local e o web compilado, com o papel `rapadura_web`. O revisor vem do comando real `create-reviewer --json` (B-3), e `reviewerRequest` já chega com a sessão completa.
+- `support/services.ts` faz o mesmo para os testes de integração do Vitest, sem HTTP. O tempo passa alterando `session.expires_at` e `rate_limit.last_request` no banco, nunca com espera.
+- `app/server/auth/totp.ts` calcula o código TOTP a partir do segredo (RFC 6238, testado com os vetores oficiais).
+- `support/factories/` guarda as factories com override (`reviewerFactory({ email })`, `indicioFactory({ ruleVersion })`) e `publish()`, que grava uma publicação sintética com o papel `rapadura_jobs`.
+- `api/` tem specs Playwright sem browser, e `e2e/` o caminho de ponta a ponta da AD-24. O spec do pipeline inteiro segue `fixme` até a história 4 do E03.
 
 ## Boas práticas
 
 - **Seletores:** use `data-testid` do contrato do handoff (`indicio-card`, `indicio-review-label`, `indicio-evidence-list`, `review-confirm`, `review-discard`, `totp-code`), depois `getByRole`. Nunca CSS de layout.
 - **Rede primeiro:** declare `interceptNetworkCall` **antes** do `page.goto` e aguarde depois.
 - **Sem espera fixa:** nada de `waitForTimeout` ou `time.sleep` em teste. Para algo eventualmente consistente, use `recurse`.
-- **Isolamento:** cada teste cria o próprio dado e a própria raiz de storage; no web, um banco por worker clonado do template migrado (E03).
+- **Isolamento:** cada teste cria o próprio dado e a própria raiz de storage; no web, um banco por worker clonado do template migrado.
 - **Determinismo:** relógio, aleatoriedade e rede vêm de fixtures. Um teste que falha 1 vez em 100 é dívida crítica.
 - **Asserções com significado:** compare o resultado com um valor esperado que poderia ser diferente. O hook bloqueia asserções tautológicas.
 

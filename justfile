@@ -21,7 +21,7 @@ setup:
     just intelligence::setup
     pre-commit install --install-hooks --hook-type pre-commit --hook-type commit-msg
 
-# Start the local test dependencies (S3 emulator; add `postgres` from E03 on).
+# Start the local test dependencies (S3 emulator; the web tests start `postgres` themselves).
 services-up *names="s3":
     {{compose_test}} up -d --wait {{names}}
 
