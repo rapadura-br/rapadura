@@ -1,6 +1,6 @@
 {
   "name": "@rapadura/web",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Public profile site and reviewer area (React Router 8, AD-10/AD-21/AD-22).",
