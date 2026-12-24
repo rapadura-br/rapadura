@@ -47,3 +47,4 @@ services/intelligence/dbt/.user.yml
 # Shared sample packages are test fixtures, not local data (R-003)
 !contracts/testdata/packages/
 !contracts/testdata/packages/**/*.parquet
+!contracts/testdata/web_review_decisions/**/*.parquet

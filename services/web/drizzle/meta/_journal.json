@@ -15,6 +15,13 @@
       "when": 1798130990275,
       "tag": "0001_roles_and_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798131641513,
+      "tag": "0002_review_exports",
+      "breakpoints": true
     }
   ]
 }
