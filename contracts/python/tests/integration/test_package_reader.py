@@ -215,6 +215,9 @@ def test_matching_hash_is_not_enough(tmp_path: Path, change: str) -> None:
         ([("a", "int64", False)], [("a", "int64", False), ("b", "string", False)], False),
         ([("a", "int64", False), ("b", "string", False)], [("a", "int64", False)], False),
         ([("a", "int32", False)], [("a", "int64", False)], False),
+        ([("a", "int64", True)], [("a", "int64", False)], False),
+        ([("a", "int64", False)], [("a", "int64", True)], True),
+        ([("a", "int64", False), ("a", "int64", False)], [("a", "int64", False)], False),
     ],
 )
 def test_schemas_fit_when_they_differ_only_by_optional_fields(
@@ -223,4 +226,31 @@ def test_schemas_fit_when_they_differ_only_by_optional_fields(
     def schema(fields: list[tuple[str, str, bool]]) -> pa.Schema:
         return pa.schema([pa.field(name, pa.type_for_alias(kind), nullable=null) for name, kind, null in fields])
 
-    assert _schema_fits(schema(actual), schema(expected)) is fits
+    def nested(fields: list[tuple[str, str, bool]]) -> pa.Schema:
+        item = pa.field("item", pa.struct(list(schema(fields))), nullable=False)
+        return pa.schema([pa.field("rows", pa.list_(item), nullable=False)])
+
+    def stored(value: pa.Schema) -> pa.Schema:
+        """The schema as `verify` sees it, after Parquet."""
+        buffer = io.BytesIO()
+        pq.write_table(value.empty_table(), buffer)
+        return pq.read_metadata(buffer).schema.to_arrow_schema()
+
+    assert _schema_fits(stored(schema(actual)), schema(expected)) is fits
+    # AD-36: the same rule inside the structs of a repeated message, such as Evidence.
+    assert _schema_fits(stored(nested(actual)), nested(expected)) is fits
+
+
+@pytest.mark.p1
+def test_nested_values_keep_their_shape() -> None:
+    def schema(kind: pa.DataType) -> pa.Schema:
+        return pa.schema([pa.field("rows", kind, nullable=False)])
+
+    struct = pa.struct([pa.field("a", pa.string(), nullable=False)])
+    rows = schema(pa.list_(pa.field("item", struct, nullable=False)))
+
+    assert _schema_fits(rows, rows)
+    assert not _schema_fits(schema(pa.list_(pa.field("item", struct, nullable=True))), rows)
+    assert not _schema_fits(schema(struct), rows)
+    assert not _schema_fits(rows, schema(struct))
+    assert not _schema_fits(schema(pa.list_(pa.field("item", pa.string(), nullable=False))), rows)
