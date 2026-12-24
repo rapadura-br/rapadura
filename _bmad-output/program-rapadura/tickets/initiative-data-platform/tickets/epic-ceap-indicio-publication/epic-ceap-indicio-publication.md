@@ -49,7 +49,7 @@ Habilitador: a Onda 0 move todos os OKRs só indiretamente (PRD, INIT-01).
 
 - **INV-1 — Fonte obrigatória:** O serviço de inteligência deve anexar a versão da Regra e os registros-fonte a todo Indício.
 - **INV-4 — Sobrenome fora do público:** SE um Vínculo se apoia só em sobrenome igual, ENTÃO o serviço de inteligência deve manter o Indício fora do perfil público.
-- **INV-6 — Dado pessoal só como evidência:** SE um dado pessoal não é evidência citada de um Indício, ENTÃO o programa deve manter esse dado fora de toda superfície pública.
+- **INV-6 — Dado pessoal só como evidência:** SE um dado pessoal não é evidência citada de um Indício nem identificação pública do mandato (nome parlamentar, partido e UF), ENTÃO o programa deve manter esse dado fora de toda superfície pública.
 - **INV-9 — Só open source:** O programa deve depender só de ferramentas open source e de fontes públicas gratuitas.
 - **INV-10 — Serviços independentes:** Cada serviço deve ser implantável sem implantar os outros serviços.
 - **INV-11 — Contratos entre serviços:** Cada serviço deve trocar dados com outro serviço só por um contrato versionado.

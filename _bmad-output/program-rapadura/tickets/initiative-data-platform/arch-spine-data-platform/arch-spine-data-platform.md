@@ -5,7 +5,7 @@ label: "Architecture Spine"
 version: 1.0.0
 status: final
 created: "2026-12-18"
-updated: "2026-12-18"
+updated: "2026-12-24"
 sources:
   - _bmad-output/program-rapadura/tickets/initiative-data-platform/initiative-data-platform.md
   - _bmad-output/program-rapadura/arch-enterprise-rapadura/arch-enterprise-rapadura.md
@@ -107,6 +107,7 @@ flowchart LR
 - **Rule:** Each row message maps to an Arrow schema through one function in the contracts library. Producers write Parquet only with that schema.
 - **Rule:** The type map is fixed: `string`→utf8, `int64`→int64, `int32`→int32, `bool`→bool, `double`→float64, enum→utf8 holding the value name, `repeated`→list, nested message→struct. Contracts use no `Timestamp`, `Any`, `map`, or `oneof`.
 - **Rule:** A proto3 `optional` scalar maps to a nullable Arrow column; every other field maps to a non-nullable column (E01 AD-29).
+- **Rule:** Package readers accept a new nullable field inside a nested struct, as they accept a new nullable column (E03 AD-36).
 - **Why:** os Parquet nunca carregam Protobuf em execução (AD-11); o mapa fixo é a ponte única. Gerar no build é escolha do autor; o descriptor set evita gerador Python e mantém o build simples.
 
 ### AD-15 — Protocolo de pacote
@@ -137,7 +138,7 @@ flowchart LR
 - **Binds:** E01, E02, E03, E04
 - **Prevents:** orquestrador central acoplando serviços (INV-10); rodada repetida gerando trabalho ou pacote duplicado.
 - **Rule:** Each job compares the input run ids in its last manifest with the current `_LATEST` of each input. IF no input changed, THEN the job exits with code 0 and writes no package.
-- **Rule:** In production, systemd timers on the VM start each job with `docker compose run --rm <job>`. Ingestion runs daily, intelligence hourly, and the web loader every 15 minutes.
+- **Rule:** In production, systemd timers on the VM start each job with `docker compose run --rm <job>`. Ingestion runs daily, intelligence hourly, and the web loader every 15 minutes. The decision export runs after the web loader, in the same timer (E03 AD-38).
 - **Rule:** In dev, `just run-pipeline` runs ingestion, intelligence, and the web loader in sequence.
 - **Why:** cada job decide sozinho pelo `_LATEST`; nada precisa saber da ordem dos outros.
 
@@ -277,9 +278,9 @@ erDiagram
 |---|---|---|---|
 | `rapadura.package.v1.Manifest` | campos fechados ([E01 arch-epic](../tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md)) | E01 | `contracts/proto/rapadura/package/v1/manifest.proto` |
 | `rapadura.collections_ceap.v1` | campos fechados ([E01 arch-epic](../tickets/epic-ceap-collection-package/arch-epic-ceap-collection-package/arch-epic-ceap-collection-package.md)) | E01 | `contracts/proto/rapadura/collections_ceap/v1/` |
-| `rapadura.publication.v1` | a criar | E02 | `contracts/proto/rapadura/publication/v1/` |
-| `rapadura.review_decisions.v1` | a criar | E03 | `contracts/proto/rapadura/review_decisions/v1/` |
-| Tabelas do Postgres do web | a criar | E03 | `services/web/drizzle/` |
+| `rapadura.publication.v1` | mínimo publicado. Campos de exibição no [E03 arch-epic](../tickets/epic-review-and-minimal-profile/arch-epic-review-and-minimal-profile/arch-epic-review-and-minimal-profile.md) | E02 | `contracts/proto/rapadura/publication/v1/` |
+| `rapadura.review_decisions.v1` | campos fechados | E03 | `contracts/proto/rapadura/review_decisions/v1/` |
+| Tabelas do Postgres do web | definidas no [E03 arch-epic](../tickets/epic-review-and-minimal-profile/arch-epic-review-and-minimal-profile/arch-epic-review-and-minimal-profile.md) | E03 | `services/web/drizzle/` |
 
 Os campos de cada contrato ficam com o épico dono (Explicitly deferred decisions).
 

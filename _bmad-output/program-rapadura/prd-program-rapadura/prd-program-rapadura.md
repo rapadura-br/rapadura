@@ -78,7 +78,7 @@ Regras escritas em português no padrão EARS (decisão do autor). Todo código 
 - **INV-3 — Indício não é culpa:** O serviço de visualização deve apresentar cada Indício como algo a checar, nunca como prova de crime.
 - **INV-4 — Sobrenome fora do público:** SE um Vínculo se apoia só em sobrenome igual, ENTÃO o serviço de inteligência deve manter o Indício fora do perfil público.
 - **INV-5 — Denúncia com revisão:** SE uma Denúncia não tem aprovação humana, ENTÃO o serviço de visualização deve bloquear a exportação dela.
-- **INV-6 — Dado pessoal só como evidência:** SE um dado pessoal não é evidência citada de um Indício, ENTÃO o programa deve manter esse dado fora de toda superfície pública.
+- **INV-6 — Dado pessoal só como evidência:** SE um dado pessoal não é evidência citada de um Indício nem identificação pública do mandato (nome parlamentar, partido e UF), ENTÃO o programa deve manter esse dado fora de toda superfície pública.
 - **INV-7 — Sem credenciais:** O repositório público não deve conter credenciais.
 - **INV-8 — Raw imutável:** O serviço de ingestão nunca deve sobrescrever uma Coleta já gravada.
 - **INV-9 — Só open source:** O programa deve depender só de ferramentas open source e de fontes públicas gratuitas.
