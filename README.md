@@ -2,10 +2,7 @@
 
 ![Rapadura é doce, mas não dá mole.](assets/brand/banner.svg)
 
-[![Contracts](https://github.com/rapadura-br/rapadura/actions/workflows/contracts.yml/badge.svg?branch=main)](https://github.com/rapadura-br/rapadura/actions/workflows/contracts.yml)
-[![Ingestion](https://github.com/rapadura-br/rapadura/actions/workflows/ingestion.yml/badge.svg?branch=main)](https://github.com/rapadura-br/rapadura/actions/workflows/ingestion.yml)
-[![Intelligence](https://github.com/rapadura-br/rapadura/actions/workflows/intelligence.yml/badge.svg?branch=main)](https://github.com/rapadura-br/rapadura/actions/workflows/intelligence.yml)
-[![Web](https://github.com/rapadura-br/rapadura/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/rapadura-br/rapadura/actions/workflows/web.yml)
+[![CI](https://github.com/rapadura-br/rapadura/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rapadura-br/rapadura/actions/workflows/ci.yml)
 [![Security](https://github.com/rapadura-br/rapadura/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/rapadura-br/rapadura/actions/workflows/security.yml)
 
 ## Sobre o projeto

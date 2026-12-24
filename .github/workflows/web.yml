@@ -2,29 +2,8 @@
 name: web
 
 on:
-  pull_request:
-    paths: &paths
-      - "services/web/**"
-      - "fixtures/ceap/**"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "package.json"
-      - "biome.json"
-      - "contracts/**"
-      - "infra/compose.test.yaml"
-      - "justfile"
-      - ".github/workflows/_python-service.yml"
-      - ".github/workflows/_node-package.yml"
-      - "scripts/ci/junit_reconcile.py"
-      - ".github/workflows/web.yml"
-  push:
-    branches: [main]
-    paths: *paths
+  workflow_call: # ci.yml decides when
   workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read

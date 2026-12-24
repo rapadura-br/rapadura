@@ -2,23 +2,8 @@
 name: contracts
 
 on:
-  pull_request:
-    paths: &paths
-      - "contracts/**"
-      - "infra/compose.test.yaml"
-      - "justfile"
-      - ".github/workflows/_python-service.yml"
-      - ".github/workflows/_node-package.yml"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/contracts.yml"
-  push:
-    branches: [main]
-    paths: *paths
+  workflow_call: # ci.yml decides when
   workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
