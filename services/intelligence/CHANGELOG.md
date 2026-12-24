@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/rapadura-br/rapadura/compare/intelligence-v0.3.0...intelligence-v0.3.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **contracts:** accept added optional fields inside nested messages ([#55](https://github.com/rapadura-br/rapadura/issues/55)) ([0629ab0](https://github.com/rapadura-br/rapadura/commit/0629ab022f06b6c15cfdfdc52cda50fd29284acf))
+
 ## [0.3.0](https://github.com/rapadura-br/rapadura/compare/intelligence-v0.2.0...intelligence-v0.3.0) (2026-12-23)
 
 
