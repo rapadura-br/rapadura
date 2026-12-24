@@ -90,7 +90,7 @@ fix(web)!: drop the legacy profile route
 ```
 
 - **Tipos:** `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `revert`, `style`.
-- **Escopos sugeridos:** `contracts`, `ingestion`, `intelligence`, `web`, `infra`, `ci`, `deps`, `docs`, `release`, `bmad`.
+- **Escopos sugeridos:** `contracts`, `ingestion`, `intelligence`, `web`, `infra`, `ci`, `deps`, `docs`, `release`, `bmad`. O `main` é só dos PRs do release-please.
 - **Quebra:** `!` depois do tipo ou rodapé `BREAKING CHANGE:`.
 
 Onde é verificado:

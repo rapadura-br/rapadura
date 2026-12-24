@@ -30,6 +30,7 @@ jobs:
             chore
             revert
             style
+          # `main` is the scope of release-please: `chore(main): release web 0.2.0`.
           scopes: |
             contracts
             ingestion
@@ -40,6 +41,7 @@ jobs:
             deps
             docs
             release
+            main
             bmad
           requireScope: false
           subjectPattern: ^(?![A-Z]).+$
