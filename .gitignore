@@ -48,3 +48,4 @@ services/intelligence/dbt/.user.yml
 !contracts/testdata/packages/
 !contracts/testdata/packages/**/*.parquet
 !contracts/testdata/web_review_decisions/**/*.parquet
+!contracts/testdata/publications/**/*.parquet

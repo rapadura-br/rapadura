@@ -1,0 +1,35 @@
+version: 2
+
+unit_tests:
+  - name: a_citation_carries_only_public_fields
+    model: int_ceap_expenses
+    given:
+      - input: ref('stg_ceap__expenses')
+        rows:
+          # Synthetic values.
+          - {record_key: 'company', supplier_document: '012.345.670/0019-6', supplier_name: 'Papelaria', issue_date: '2024-02-29', document_value_cents: 0, document_url: 'https://www.camara.leg.br/cota-parlamentar/nota-fiscal-eletronica?ideDocumentoFiscal=1'}
+          - {record_key: 'person', supplier_document: '000.000.001-90', supplier_name: 'Maria', issue_date: '2023-02-29', document_value_cents: -150, document_url: 'http://www.camara.leg.br/1.pdf'}
+          - {record_key: 'masked', supplier_document: '***.000.001-**', supplier_name: 'Maria', issue_date: '', document_url: 'https://www.camara.leg.br@evil.test/1.pdf'}
+          - {record_key: 'none', supplier_document: null, supplier_name: 'Maria', issue_date: null, document_url: 'https://evil.test/www.camara.leg.br/'}
+          - {record_key: 'sole-trader', supplier_document: '01234567000196', supplier_name: 'Maria 000.000.001-90', issue_date: '29/02/2024', document_url: 'https://www.camara.leg.br.evil.test/'}
+          - {record_key: 'sole-trader-plain', supplier_document: '01234567000196', supplier_name: '00000000190 Maria', issue_date: '2024-2-9', document_url: "https://www.camara.leg.br/'><script>"}
+          - {record_key: 'trade-root', supplier_document: '01234567000196', supplier_name: '01.234.567 Maria', issue_date: '2024-13-01', document_url: 'https://www.camara.leg.br:8443/1.pdf'}
+    expect:
+      format: sql
+      rows: |
+        select key as record_key, null::varchar as raw_key, null::varchar as politician_id,
+            null::varchar as deputy_name, null::varchar as party, null::varchar as state, document as supplier_document,
+            struct_pack(
+                dataset := 'collections_ceap', raw_key := null::varchar, record_key := key, issue_date := issued,
+                document_value_cents := cents::bigint, document_url := url, supplier_is_individual := individual,
+                supplier_name := supplier) as citation
+        from (values
+            ('company', '012.345.670/0019-6', '2024-02-29', 0,
+             'https://www.camara.leg.br/cota-parlamentar/nota-fiscal-eletronica?ideDocumentoFiscal=1', false, 'Papelaria'),
+            ('person', '000.000.001-90', null, -150, null, true, null),
+            ('masked', '***.000.001-**', null, null, null, null, null),
+            ('none', null, null, null, null, null, null),
+            ('sole-trader', '01234567000196', null, null, null, false, null),
+            ('sole-trader-plain', '01234567000196', null, null, null, false, null),
+            ('trade-root', '01234567000196', null, null, null, false, '01.234.567 Maria')
+        ) as expected(key, document, issued, cents, url, individual, supplier)

@@ -1,5 +1,6 @@
 import { data, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 import { IndicioCard, STATE_LABEL } from '../../components/indicio.tsx';
+import { Mandate, politicianName } from '../../components/mandate.tsx';
 import { SignOut } from '../../components/sign-out.tsx';
 import { getServices, requireReviewer } from '../../server/context.ts';
 import { getProfile } from '../../server/db/publication.ts';
@@ -18,15 +19,17 @@ export async function loader({ context, params, request }: LoaderFunctionArgs) {
 }
 
 export default function ReviewPolitician() {
-  const { reviewer, politicianId, indicios, history } = useLoaderData<typeof loader>();
+  const { reviewer, indicios, history, ...politician } = useLoaderData<typeof loader>();
+  const name = politicianName(politician);
   return (
     <>
-      <title>{`Revisão de ${politicianId} | Rapadura`}</title>
-      <h1>Revisão de {politicianId}</h1>
+      <title>{`Revisão de ${name} | Rapadura`}</title>
+      <h1>Revisão de {name}</h1>
       <SignOut reviewer={reviewer} />
       <p>
         <a href="/review">Todos os parlamentares</a>
       </p>
+      <Mandate politician={politician} />
       {indicios.length === 0 && <p>Nenhum Indício nas Regras atuais.</p>}
       {indicios.map((indicio) => {
         const decisions = history.filter(({ indicioId }) => indicioId === indicio.id);

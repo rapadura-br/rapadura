@@ -53,6 +53,12 @@ export function datasetPrefix(producer: string, dataset: string, schemaVersion =
   return `${producer}/${dataset}/v${schemaVersion}`;
 }
 
+/** Parquet file of a row message: snake_case plural, e.g. `SourceFile` -> `source_files.parquet`. */
+export function fileNameFor(message: string): string {
+  const short = message.slice(message.lastIndexOf('.') + 1);
+  return `${short.replace(/(?<!^)(?=[A-Z])/g, '_').toLowerCase()}s.parquet`;
+}
+
 export function sha256Hex(data: Uint8Array): string {
   return createHash('sha256').update(data).digest('hex');
 }
@@ -99,10 +105,28 @@ export class Package {
     return this.verifiedBytes(entry);
   }
 
-  /** Reject with `PackageIntegrityError` unless every listed file matches its manifest hash. */
-  async verify(): Promise<void> {
+  /**
+   * Reject with `PackageIntegrityError` unless the manifest lists each required message once, under its own file name,
+   * and every listed file matches its hash and size. Rows and columns need a Parquet reader: the consumer checks them
+   * with `schemaFits` and `rowCount`.
+   */
+  async verify(requiredMessages: readonly string[] = []): Promise<void> {
+    const messages = new Set(this.files.map(({ message }) => message));
+    const missing = requiredMessages.filter((message) => !messages.has(message));
+    if (missing.length > 0) {
+      throw new PackageIntegrityError(`run ${this.runId} lacks required messages: ${missing.sort().join(', ')}`);
+    }
+    if (messages.size !== this.files.length || new Set(this.files.map(({ path }) => path)).size !== this.files.length) {
+      throw new PackageIntegrityError(`run ${this.runId} repeats a file path or message`);
+    }
     for (const entry of this.files) {
-      await this.verifiedBytes(entry);
+      if (entry.path !== fileNameFor(entry.message)) {
+        throw new PackageIntegrityError(`invalid file path for ${entry.message} in run ${this.runId}`);
+      }
+      const data = await this.verifiedBytes(entry);
+      if (BigInt(data.length) !== entry.sizeBytes) {
+        throw new PackageIntegrityError(`size of ${entry.path} in run ${this.runId} differs from the manifest`);
+      }
     }
   }
 
@@ -160,7 +184,7 @@ export async function readLatest(
   storage: Storage,
   producer: string,
   dataset: string,
-  schemaVersion = 1,
+  { schemaVersion = 1, requiredMessages = [] }: { schemaVersion?: number; requiredMessages?: readonly string[] } = {},
 ): Promise<Package> {
   const prefix = datasetPrefix(producer, dataset, schemaVersion);
   const runId = await readRunId(storage, prefix);
@@ -195,6 +219,6 @@ export async function readLatest(
     throw new PackageIntegrityError(`${MANIFEST_FILE} of run ${runId} lists no files`);
   }
   const resolved = new Package(storage, prefix, manifest, sha256Hex(data));
-  await resolved.verify();
+  await resolved.verify(requiredMessages);
   return resolved;
 }

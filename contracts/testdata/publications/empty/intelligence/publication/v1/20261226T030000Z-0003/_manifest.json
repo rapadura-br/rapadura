@@ -1,0 +1,23 @@
+{
+  "runId": "20261226T030000Z-0003",
+  "producer": "intelligence",
+  "producerVersion": "0.0.0",
+  "dataset": "publication",
+  "schemaVersion": 1,
+  "startedAt": "2026-12-26T03:00:00Z",
+  "finishedAt": "2026-12-26T03:05:00Z",
+  "files": [
+    {
+      "path": "politicians.parquet",
+      "message": "rapadura.publication.v1.Politician",
+      "sizeBytes": "809",
+      "sha256": "2b51a94d49cd4ec7d16eec1576804084c88f6a509791cb702358a3d6a91c6e23"
+    },
+    {
+      "path": "indicios.parquet",
+      "message": "rapadura.publication.v1.Indicio",
+      "sizeBytes": "2861",
+      "sha256": "a506fd178285ed177e8cff98c5e55697665cd52cfab6089f39304bf1e1bb49b7"
+    }
+  ]
+}

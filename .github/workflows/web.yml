@@ -43,6 +43,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The specs run the real load-publication command, which imports the generated contracts.
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.60.0
+      - run: just gen
       - name: Install Chromium
         if: matrix.project == 'e2e'
         run: pnpm exec playwright install --with-deps chromium
@@ -92,6 +97,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The specs run the real load-publication command, which imports the generated contracts.
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.60.0
+      - run: just gen
       - run: pnpm exec playwright install --with-deps chromium
       - run: docker compose -f ../../infra/compose.test.yaml up -d --wait postgres
       - name: Burn in changed specs (5x, no retries)

@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { create, toJsonString } from '@bufbuild/protobuf';
 import { FileSchema, type Manifest, ManifestSchema } from '../../gen/ts/rapadura/package/v1/manifest_pb.ts';
-import { datasetPrefix, LATEST_FILE, MANIFEST_FILE, type PackageFile, sha256Hex } from './package.ts';
+import { datasetPrefix, fileNameFor, LATEST_FILE, MANIFEST_FILE, type PackageFile, sha256Hex } from './package.ts';
 import type { WritableStorage } from './storage.ts';
 
 /** The run id already names stored files; a producer never replaces them (REQ-15). */
@@ -17,12 +17,6 @@ export const utcTimestamp = (moment: Date): string => `${moment.toISOString().sl
 /** UTC start time plus 4 random hex characters, e.g. `20261218T030000Z-a1b2`. */
 export const newRunId = (startedAt: Date, suffix = randomBytes(2).toString('hex')): string =>
   `${utcTimestamp(startedAt).replace(/[-:]/g, '')}-${suffix}`;
-
-/** Parquet file of a row message: snake_case plural, e.g. `SourceFile` -> `source_files.parquet`. */
-export function fileNameFor(message: string): string {
-  const short = message.slice(message.lastIndexOf('.') + 1);
-  return `${short.replace(/(?<!^)(?=[A-Z])/g, '_').toLowerCase()}s.parquet`;
-}
 
 /** Writes one run without inputs: `writeFile` for each row message, then `commit`. */
 export class PackageWriter {

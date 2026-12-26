@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -44,6 +45,10 @@ export const politicians = pgTable(
       .notNull()
       .references(() => publicationRuns.runId, { onDelete: 'cascade' }),
     politicianId: text('politician_id').notNull(),
+    // As reported by the Câmara for the deputy, never at the date of an expense (AD-32).
+    deputyName: text('deputy_name'),
+    party: text('party'),
+    state: text('state'),
   },
   (table) => [primaryKey({ columns: [table.runId, table.politicianId] })],
 );
@@ -83,6 +88,11 @@ export const evidence = pgTable(
     dataset: text('dataset').notNull(),
     rawKey: text('raw_key').notNull(),
     recordKey: text('record_key').notNull(),
+    issueDate: date('issue_date', { mode: 'string' }),
+    documentValueCents: bigint('document_value_cents', { mode: 'bigint' }),
+    documentUrl: text('document_url'),
+    supplierIsIndividual: boolean('supplier_is_individual'),
+    supplierName: text('supplier_name'),
   },
   (table) => [
     primaryKey({ columns: [table.runId, table.indicioId, table.position] }),
@@ -90,6 +100,9 @@ export const evidence = pgTable(
       columns: [table.runId, table.indicioId],
       foreignColumns: [indicios.runId, indicios.id],
     }).onDelete('cascade'),
+    // The last barrier behind the producer and the loader (INV-6, AD-41).
+    check('evidence_official_link', sql`starts_with(${table.documentUrl}, 'https://www.camara.leg.br/')`),
+    check('evidence_company_name', sql`${table.supplierName} is null or ${table.supplierIsIndividual} is false`),
   ],
 );
 

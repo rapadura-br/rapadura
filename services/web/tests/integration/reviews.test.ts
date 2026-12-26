@@ -180,8 +180,12 @@ describe('publication', () => {
     await saveDecision(db, { ...base, indicioId: found[1]?.id ?? '', decision: 'discarded' });
     const listed = await listPoliticians(db);
     expect(listed).toHaveLength(2);
-    expect(listed).toContainEqual({ politicianId: busy, unverified: 1, confirmed: 1, discarded: 1 });
-    expect(listed).toContainEqual({ politicianId: clean, unverified: 0, confirmed: 0, discarded: 0 });
+    expect(listed).toContainEqual(
+      expect.objectContaining({ politicianId: busy, unverified: 1, confirmed: 1, discarded: 1 }),
+    );
+    expect(listed).toContainEqual(
+      expect.objectContaining({ politicianId: clean, unverified: 0, confirmed: 0, discarded: 0 }),
+    );
   });
 });
 

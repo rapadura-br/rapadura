@@ -1,0 +1,19 @@
+version: 2
+
+unit_tests:
+  - name: a_field_with_two_values_is_left_out
+    model: politicians
+    given:
+      - input: ref('int_ceap_expenses')
+        rows:
+          - {politician_id: 'camara:1', deputy_name: 'Ana', party: 'AAA', state: 'SP'}
+          - {politician_id: 'camara:1', deputy_name: 'Ana', party: 'BBB', state: null}
+          # Same name, another registration.
+          - {politician_id: 'camara:2', deputy_name: 'Ana', party: 'BBB', state: 'RJ'}
+          - {politician_id: 'camara:3', deputy_name: null, party: null, state: null}
+          - {politician_id: null, deputy_name: 'Leadership', party: null, state: 'NA'}
+    expect:
+      rows:
+        - {politician_id: 'camara:1', deputy_name: 'Ana', party: null, state: 'SP'}
+        - {politician_id: 'camara:2', deputy_name: 'Ana', party: 'BBB', state: 'RJ'}
+        - {politician_id: 'camara:3', deputy_name: null, party: null, state: null}

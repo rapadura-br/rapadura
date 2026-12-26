@@ -7,6 +7,7 @@ export type {
 } from '../../gen/ts/rapadura/package/v1/manifest_pb.ts';
 export {
   datasetPrefix,
+  fileNameFor,
   LATEST_FILE,
   MANIFEST_FILE,
   Package,
@@ -15,6 +16,7 @@ export {
   PackageNotFoundError,
   readLatest,
 } from './package.ts';
+export { messageDescriptor, type ParquetElement, schemaFits } from './schema.ts';
 export {
   checkStorageKey,
   FileStorage,
@@ -24,4 +26,4 @@ export {
   storageFromUri,
   type WritableStorage,
 } from './storage.ts';
-export { fileNameFor, newRunId, PackageWriter, RunExistsError, utcTimestamp } from './writer.ts';
+export { newRunId, PackageWriter, RunExistsError, utcTimestamp } from './writer.ts';

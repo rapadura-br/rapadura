@@ -121,7 +121,8 @@ def test_pin_replay_and_replace(
     assert run_job() == 0
     second, politicians, findings = inspect_publication(store)
     assert first != second
-    assert politicians == findings == []
+    assert len(politicians) == 1
+    assert findings == []
     latest = read_latest(store, "intelligence", "publication")
     assert latest.manifest["inputs"][0]["runId"] == b.run_id
     assert all(store.read(key) == data for key, data in saved.items() if key != LATEST)
@@ -395,7 +396,10 @@ def test_unverifiable_evidence_aborts_publication(
     monkeypatch.setattr(build, "rebuild", record_failures)
     saved = snapshot(store)
     assert run_job() == 1
-    assert failures == ["test.rapadura_intelligence.evidence_origin"]
+    expected = {"test.rapadura_intelligence.evidence_origin"}
+    if flaw == "politician":
+        expected.add("test.rapadura_intelligence.publication")
+    assert set(failures) == expected
     logs = capsys.readouterr()
     assert INVALID not in logs.out
     assert not logs.err

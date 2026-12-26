@@ -21,6 +21,8 @@ export type Site = {
   logs(): string;
   /** Run the real `create-reviewer --json` command (B-3). */
   createReviewer(name?: string): Promise<Reviewer>;
+  /** Run the real `load-publication` command on a local storage root. Returns what it wrote to the log. */
+  loadPublication(root: string): Promise<string>;
 };
 
 type WorkerFixtures = { site: Site };
@@ -114,6 +116,16 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
           const args = ['scripts/create-reviewer.ts', '--json', '--name', name, '--email', email];
           const { stdout } = await promisify(execFile)(process.execPath, args, { env });
           return { name, ...(JSON.parse(stdout) as Credentials) };
+        },
+        loadPublication: async (root) => {
+          const { stdout } = await promisify(execFile)(process.execPath, ['scripts/load-publication.ts'], {
+            env: {
+              PATH: process.env.PATH,
+              RAPADURA_DATABASE_JOBS_URL: database.jobsUrl,
+              RAPADURA_STORAGE_URI: `file://${root}`,
+            },
+          });
+          return stdout;
         },
       });
       service.removeAllListeners('exit');

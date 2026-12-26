@@ -1,4 +1,5 @@
 import { type LoaderFunctionArgs, useLoaderData } from 'react-router';
+import { politicianName } from '../../components/mandate.tsx';
 import { SignOut } from '../../components/sign-out.tsx';
 import { getServices, requireReviewer } from '../../server/context.ts';
 import { listPoliticians } from '../../server/db/publication.ts';
@@ -19,6 +20,7 @@ export default function ReviewPoliticians() {
         <thead>
           <tr>
             <th scope="col">Parlamentar</th>
+            <th scope="col">Partido e UF</th>
             <th scope="col">Não verificados</th>
             <th scope="col">Confirmados</th>
             <th scope="col">Descartados</th>
@@ -29,9 +31,10 @@ export default function ReviewPoliticians() {
             <tr key={politician.politicianId} data-testid="review-politician">
               <th scope="row">
                 <a href={`/review/politicos/${encodeURIComponent(politician.politicianId)}`}>
-                  {politician.politicianId}
+                  {politicianName(politician)}
                 </a>
               </th>
+              <td>{[politician.party, politician.state].filter(Boolean).join('-')}</td>
               <td>{politician.unverified}</td>
               <td>{politician.confirmed}</td>
               <td>{politician.discarded}</td>
