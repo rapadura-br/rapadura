@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/rapadura-br/rapadura/compare/intelligence-v0.3.1...intelligence-v0.4.0) (2026-12-26)
+
+
+### Features
+
+* **web:** show the published CEAP evidence on the profile ([#60](https://github.com/rapadura-br/rapadura/issues/60)) ([b96f724](https://github.com/rapadura-br/rapadura/commit/b96f72498e7db67bdf9e5b743959335f91ef7d98))
+
 ## [0.3.1](https://github.com/rapadura-br/rapadura/compare/intelligence-v0.3.0...intelligence-v0.3.1) (2026-12-24)
 
 
