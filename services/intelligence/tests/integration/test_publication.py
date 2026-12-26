@@ -18,6 +18,8 @@ from rapadura_contracts.storage import FileStorage, Storage
 
 from rapadura_intelligence import job
 
+from .conftest import DOCUMENT_URL
+
 pytestmark = [pytest.mark.integration, pytest.mark.p0]
 
 POLITICIAN = "rapadura.publication.v1.Politician"
@@ -89,8 +91,26 @@ def test_publication_schema() -> None:
     def required(name: str, dtype: pa.DataType | None = None) -> pa.Field:
         return pa.field(name, dtype or pa.string(), nullable=False)
 
-    evidence = pa.struct([required("dataset"), required("raw_key"), required("record_key")])
-    assert arrow_schema(POLITICIAN) == pa.schema([required("politician_id")])
+    evidence = pa.struct(
+        [
+            required("dataset"),
+            required("raw_key"),
+            required("record_key"),
+            pa.field("issue_date", pa.string()),
+            pa.field("document_value_cents", pa.int64()),
+            pa.field("document_url", pa.string()),
+            pa.field("supplier_is_individual", pa.bool_()),
+            pa.field("supplier_name", pa.string()),
+        ]
+    )
+    assert arrow_schema(POLITICIAN) == pa.schema(
+        [
+            required("politician_id"),
+            pa.field("deputy_name", pa.string()),
+            pa.field("party", pa.string()),
+            pa.field("state", pa.string()),
+        ]
+    )
     assert arrow_schema(INDICIO) == pa.schema(
         [
             required("id"),
@@ -158,7 +178,8 @@ def test_first_publication(
         f"{prefix}/{run_id}/_manifest.json",
         f"{prefix}/_LATEST",
     ]
-    assert politicians == [("camara:007",)] * expected
+    # With or without a finding (AD-32).
+    assert politicians == [("camara:007", "Fixture Deputy", "ABC", "SP")]
     assert (
         findings
         == [
@@ -173,6 +194,11 @@ def test_first_publication(
                         "dataset": "collections_ceap",
                         "record_key": f"ceap:{'a' * 64}:1",
                         "raw_key": f"rapadura-raw/ceap/{'f' * 64}.csv",
+                        "issue_date": "2026-02-03",
+                        "document_value_cents": -12345,
+                        "document_url": DOCUMENT_URL,
+                        "supplier_is_individual": True,
+                        "supplier_name": None,
                     }
                 ],
                 "DIRECT_ID",
@@ -228,7 +254,7 @@ def test_injected_candidates_do_not_reach_either_parquet(
     rebuilt_run, politicians, findings = inspect_publication(FileStorage(rebuilt))
     assert rebuilt_run != original_run
     assert findings == original_findings
-    assert politicians == [("camara:007",)]
+    assert politicians == [("camara:007", "Fixture Deputy", "ABC", "SP")]
     [finding] = findings
     assert finding[6] == "DIRECT_ID"
     assert len(finding[5]) == 1

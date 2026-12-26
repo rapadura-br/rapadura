@@ -17,6 +17,7 @@ from rapadura_contracts.storage import Storage, storage_from_uri
 from rapadura_intelligence import build, job
 
 EXPENSE = "rapadura.collections_ceap.v1.Expense"
+DOCUMENT_URL = "https://www.camara.leg.br/cota-parlamentar/documentos/publ/1/2026/2.pdf"
 SOURCE = "rapadura.collections_ceap.v1.SourceFile"
 
 
@@ -55,6 +56,11 @@ def collection(fixed_clock: Callable[[], datetime], hex_source: Callable[[int], 
                 "source_line": line,
                 "deputy_registration_id": registration,
                 "deputy_name": "Fixture Deputy",
+                "party": "ABC",
+                "state": "SP",
+                "issue_date": "2026-02-03",
+                "document_value_cents": -12345,
+                "document_url": DOCUMENT_URL,
                 "supplier_name": "Fixture Supplier",
                 "supplier_document": supplier,
                 "subquota_description": "Raw fixture description",

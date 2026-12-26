@@ -116,6 +116,34 @@ describe('manifest bytes (AD-30)', () => {
 });
 
 describe('refusals', () => {
+  it('accepts the messages the consumer requires, and refuses a run without one', async () => {
+    const storage = sampleStorage('valid');
+    const expense = 'rapadura.collections_ceap.v1.Expense';
+    await expect(readLatest(storage, PRODUCER, DATASET, { requiredMessages: [MESSAGE] })).resolves.toBeDefined();
+    await expect(readLatest(storage, PRODUCER, DATASET, { requiredMessages: [MESSAGE, expense] })).rejects.toThrow(
+      `lacks required messages: ${expense}`,
+    );
+  });
+
+  it.each(['duplicate', 'renamed', 'sizeBytes'])(
+    'refuses a manifest with matching hashes and a flaw: %s',
+    async (flaw) => {
+      const storage = await MemoryStorage.fromSample('valid');
+      const manifest = await storedManifest(storage);
+      const files = manifest.files as Record<string, string>[];
+      const [entry = {}] = files;
+      if (flaw === 'duplicate') files.push({ ...entry });
+      if (flaw === 'renamed') {
+        storage.write(`${PREFIX}/${NEWER}/renamed.parquet`, await storage.read(`${PREFIX}/${NEWER}/${entry.path}`));
+        entry.path = 'renamed.parquet';
+      }
+      if (flaw === 'sizeBytes') entry.sizeBytes = String(Number(entry.sizeBytes) + 1);
+      storage.write(NEWER_MANIFEST, JSON.stringify(manifest));
+
+      await expect(readLatest(storage, PRODUCER, DATASET)).rejects.toThrow(PackageIntegrityError);
+    },
+  );
+
   it('rejects with PackageNotFoundError when the dataset has no _LATEST', async () => {
     await expect(readLatest(new MemoryStorage(), PRODUCER, DATASET)).rejects.toThrow(PackageNotFoundError);
     await expect(readLatest(new MemoryStorage(), PRODUCER, DATASET)).rejects.toThrow(`${PREFIX} has no _LATEST`);

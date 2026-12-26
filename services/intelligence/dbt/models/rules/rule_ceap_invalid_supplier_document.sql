@@ -3,8 +3,8 @@
 
 with normalized as (
     select
-        record_key, raw_key, politician_id,
-        translate(supplier_document, ' ./-', '') as document
+        politician_id, citation,
+        {{ document_digits('supplier_document') }} as document
     from {{ ref('int_ceap_expenses') }}
 ),
 eligible as (
@@ -33,7 +33,7 @@ select
     '{{ rule.rule_id }}' as rule_id,
     {{ rule.version }} as rule_version,
     '{{ rule.severity }}' as severity,
-    [struct_pack(dataset := 'collections_ceap', raw_key := raw_key, record_key := record_key)] as evidence,
+    [citation] as evidence,
     'DIRECT_ID' as match_basis
 from remainders
 where digits[-2] <> case when first_remainder < 2 then 0 else 11 - first_remainder end

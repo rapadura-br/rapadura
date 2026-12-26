@@ -107,7 +107,11 @@ def audit(package: Package, duplicates: bool, negative: bool, nullable: bool, ma
     expected = (
         {(2024, 1): "001", (2024, 2): "001"} if duplicates else {(2023, 3): "001", (2024, 1): "002", (2024, 2): "001"}
     )
-    assert sorted(politicians) == sorted({(f"camara:{registration}",) for registration in expected.values()})
+    # Every registration of the collection, with or without a finding. The fixture has no party.
+    assert sorted(politicians) == [
+        (f"camara:{registration}", f"Fixture Deputy {registration}", None, "NA")
+        for registration in sorted({"003", "004", *registrations})
+    ]
     assert len(findings) == len(expected)
     ids = {}
     for finding_id, politician, rule, version, severity, evidence, basis, rereview in findings:
@@ -123,6 +127,10 @@ def audit(package: Package, duplicates: bool, negative: bool, nullable: bool, ma
         registration = expected.pop((year, expense["source_line"]))
         assert expense["deputy_registration_id"] == registration
         assert politician == f"camara:{registration}"
+        assert reference["issue_date"] == expense["issue_date"]
+        assert reference["document_value_cents"] == expense["document_value_cents"]
+        assert reference["document_url"] is None
+        assert (reference["supplier_is_individual"], reference["supplier_name"]) == (False, "Fixture Supplier")
         cents = 7825 if year == 2023 else 32820
         assert expense["net_value_cents"] == (-cents if negative else cents)
         assert (expense["legislature_year"], expense["legislature_code"]) == ((None, None) if nullable else (2023, 57))

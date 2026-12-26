@@ -31,6 +31,10 @@ gen:
 export-decisions *args: gen
     node scripts/export-decisions.ts {{args}}
 
+# Show the latest publication of the intelligence service on the site.
+load-publication: gen
+    node scripts/load-publication.ts
+
 # Postgres on localhost:5433, needed by every test below.
 postgres:
     docker compose -f ../../infra/compose.test.yaml up -d --wait postgres
@@ -44,15 +48,15 @@ test *args: gen postgres s3
     pnpm exec vitest run --coverage {{args}}
 
 # Playwright API project (no browser).
-test-api *args: postgres
+test-api *args: gen postgres
     pnpm exec playwright test --project=api {{args}}
 
 # Playwright E2E project (Chromium). Needs `pnpm exec playwright install chromium` once.
-test-e2e *args: postgres
+test-e2e *args: gen postgres
     pnpm exec playwright test --project=e2e {{args}}
 
 # Repeat changed specs to catch flakiness before merge.
-burn-in: postgres
+burn-in: gen postgres
     node scripts/burn-in-changed.ts
 
 ci: postgres s3

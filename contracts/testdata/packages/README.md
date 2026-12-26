@@ -16,6 +16,8 @@ Cada diretório é uma raiz de armazenamento com o dataset `ingestion/collection
 
 Os pacotes de decisões que o web grava ficam em `../web_review_decisions/`. O teste do web confere que ainda grava igual, e o de `contracts/python` confere que o leitor Python os aceita. Para refazer, a partir de `services/web`: `node tests/support/decision-samples.ts`.
 
+As publicações que o carregador do web lê ficam em `../publications/`: pacotes bons, vazios, antigos, com campos futuros, com dados que não podem aparecer e com defeitos. O teste de `contracts/python` confere que o contrato atual e o anterior leem o que devem, e o do web, que a carga aceita ou recusa cada um. Para refazer, a partir de `contracts/python`: `uv run python -m rapadura_testing.sample_publications ../testdata/publications`.
+
 Os arquivos são comparados por hash, byte a byte: não edite à mão. Para refazer, a partir de `contracts/python`:
 
 ```sh

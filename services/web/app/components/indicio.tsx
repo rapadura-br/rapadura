@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PublishedIndicio } from '../server/db/publication.ts';
 import type { ReviewState } from '../server/db/review-state.ts';
+import { CitationItem } from './citation.tsx';
 
 export const STATE_LABEL: Record<ReviewState, string> = {
   unverified: 'não verificado',
@@ -33,10 +34,7 @@ export function IndicioCard({ indicio, children }: { indicio: PublishedIndicio; 
       <h3>Registros citados</h3>
       <ul data-testid="indicio-evidence-list">
         {indicio.evidence.map((citation) => (
-          <li key={`${citation.dataset}:${citation.recordKey}`}>
-            <code>{citation.dataset}</code>, registro <code>{citation.recordKey}</code>, arquivo{' '}
-            <code>{citation.rawKey}</code>
-          </li>
+          <CitationItem key={`${citation.dataset}:${citation.rawKey}:${citation.recordKey}`} citation={citation} />
         ))}
       </ul>
       {children}

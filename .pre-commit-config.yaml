@@ -30,7 +30,7 @@ repos:
         exclude: *vendored
       - id: end-of-file-fixer
         # Sample packages are hashed byte for byte, and `_LATEST` has no final newline (AD-15, AD-30).
-        exclude: &byte_exact ^(\.agents/|\.claude/skills/|_bmad/|_bmad-output/|contracts/testdata/packages/[^/]+/)
+        exclude: &byte_exact ^(\.agents/|\.claude/skills/|_bmad/|_bmad-output/|contracts/testdata/(packages/[^/]+|publications|web_review_decisions)/)
       - id: trailing-whitespace
         exclude: *byte_exact
       - id: check-added-large-files

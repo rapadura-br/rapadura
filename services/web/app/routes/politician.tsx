@@ -1,5 +1,6 @@
 import { data, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 import { IndicioCard } from '../components/indicio.tsx';
+import { Mandate, politicianName } from '../components/mandate.tsx';
 import { getServices } from '../server/context.ts';
 import { getProfile } from '../server/db/publication.ts';
 
@@ -10,11 +11,13 @@ export async function loader({ context, params }: LoaderFunctionArgs) {
 }
 
 export default function PoliticianProfile() {
-  const { politicianId, indicios } = useLoaderData<typeof loader>();
+  const { indicios, ...politician } = useLoaderData<typeof loader>();
+  const name = politicianName(politician);
   return (
     <>
-      <title>{`${politicianId} | Rapadura`}</title>
-      <h1>Parlamentar {politicianId}</h1>
+      <title>{`${name} | Rapadura`}</title>
+      <h1>{name}</h1>
+      <Mandate politician={politician} />
       {indicios.length === 0 ? (
         <p>
           Nenhum Indício nas Regras atuais. As Regras cobrem só parte dos gastos, e isto não é um atestado sobre o

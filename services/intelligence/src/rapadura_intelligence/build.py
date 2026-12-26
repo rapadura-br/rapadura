@@ -13,13 +13,25 @@ from rapadura_contracts.schema import arrow_schema
 EXPENSE = "rapadura.collections_ceap.v1.Expense"
 SOURCE_FILE = "rapadura.collections_ceap.v1.SourceFile"
 REVIEW_DECISION = "rapadura.review_decisions.v1.ReviewDecision"
+# The dbt project sees nothing else of an expense.
+EXPENSE_COLUMNS = [
+    "record_key",
+    "raw_key",
+    "deputy_registration_id",
+    "deputy_name",
+    "party",
+    "state",
+    "supplier_document",
+    "supplier_name",
+    "issue_date",
+    "document_value_cents",
+    "document_url",
+]
 PROJECT = Path(__file__).resolve().parents[2] / "dbt"
 
 
 def rebuild(collection: Package, database: Path, reviews: Package | None = None) -> None:
-    expenses = collection.read_table(EXPENSE).select(
-        ["record_key", "raw_key", "deputy_registration_id", "supplier_document"]
-    )
+    expenses = collection.read_table(EXPENSE).select(EXPENSE_COLUMNS)
     sources = collection.read_table(SOURCE_FILE).select(["raw_key"])
     schema = arrow_schema(REVIEW_DECISION)
     decisions = schema.empty_table() if reviews is None else reviews.read_table(REVIEW_DECISION).select(schema.names)

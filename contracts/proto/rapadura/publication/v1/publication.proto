@@ -1,16 +1,34 @@
-// Minimal publication for the first CEAP rule (AD-17).
+// Publication of the first CEAP rule (AD-17). Every `optional` field may be absent: older packages do not have it, and
+// the producer leaves it out when the source has no safe value (E03 D1, INV-6).
 syntax = "proto3";
 
 package rapadura.publication.v1;
 
+// One row per deputy with a direct registration id in the collection, with or without an Indício (AD-32).
 message Politician {
   string politician_id = 1;
+  // The three fields below are what the Câmara reports for the deputy, never the value at the date of an expense.
+  // Absent when the collection has more than one value for the deputy.
+  optional string deputy_name = 2;
+  optional string party = 3;
+  optional string state = 4;
 }
 
 message Evidence {
   string dataset = 1;
   string raw_key = 2;
   string record_key = 3;
+  // YYYY-MM-DD, as printed on the document.
+  optional string issue_date = 4;
+  // Value of the document with the sign of the source. Never the net or the refunded value.
+  optional int64 document_value_cents = 5;
+  // Only https on www.camara.leg.br.
+  optional string document_url = 6;
+  // true for an 11-digit document (CPF), false for a 14-digit one (CNPJ), absent for anything else.
+  optional bool supplier_is_individual = 7;
+  // Only when supplier_is_individual is false and the name has no CPF in it. The document itself never leaves the
+  // collection.
+  optional string supplier_name = 8;
 }
 
 // Arrow stores the exact value names specified by the publication contract.
