@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/rapadura-br/rapadura/compare/web-v0.1.0...web-v0.2.0) (2026-12-26)
+
+
+### Features
+
+* **web:** export review decisions to the intelligence service ([#52](https://github.com/rapadura-br/rapadura/issues/52)) ([aff68a0](https://github.com/rapadura-br/rapadura/commit/aff68a066c1cb64139563077abaa0cff1c3281fe))
+
 ## 0.1.0 (2026-12-24)
 
 
