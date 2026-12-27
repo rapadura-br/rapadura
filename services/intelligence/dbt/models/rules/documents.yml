@@ -31,6 +31,13 @@ unit_tests:
           - {politician_id: 'camara:21', supplier_document: '000000001#90'}
           - {politician_id: 'camara:22', supplier_document: '０0000000190'}
           - {politician_id: 'camara:23', supplier_document: "000000001\t90"}
+          # Codes of the source, in its format, are not a CNPJ.
+          - {politician_id: 'camara:27', supplier_document: '000.000.000/0000-6'}
+          - {politician_id: 'camara:28', supplier_document: '000.000.000/0001-0'}
+          - {politician_id: 'camara:29', supplier_document: '00000000000099'}
+          # Twelve leading zeros exclude nothing else: eleven stay in, and so does a CPF.
+          - {politician_id: 'camara:30', supplier_document: '000.000.000/0010-0'}
+          - {politician_id: 'camara:31', supplier_document: '00000000012'}
           # The second digit agrees with the supplied (wrong) first digit.
           - {politician_id: 'camara:24', supplier_document: '00000000183'}
           - {politician_id: 'camara:25', supplier_document: '01234567000187'}
@@ -45,3 +52,5 @@ unit_tests:
         - {politician_id: 'camara:10'}
         - {politician_id: 'camara:24'}
         - {politician_id: 'camara:25'}
+        - {politician_id: 'camara:30'}
+        - {politician_id: 'camara:31'}

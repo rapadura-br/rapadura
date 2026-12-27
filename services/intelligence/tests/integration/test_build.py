@@ -26,7 +26,7 @@ def test_build_from_empty_database(tmp_path: Path, collection: Callable[[str], P
     manifest = json.loads((target / "manifest.json").read_bytes())
     nodes = manifest["nodes"]
     rule = nodes["model.rapadura_intelligence.rule_ceap_invalid_supplier_document"]
-    assert rule["config"]["meta"] == {"rule_id": "ceap_invalid_supplier_document", "version": 1, "severity": "LOW"}
+    assert rule["config"]["meta"] == {"rule_id": "ceap_invalid_supplier_document", "version": 2, "severity": "LOW"}
     results = json.loads((target / "run_results.json").read_bytes())["results"]
     passed = {result["unique_id"].split(".")[0] for result in results if result["status"] == "pass"}
     assert {"test", "unit_test"} <= passed

@@ -19,7 +19,7 @@ A linha conta a partir da primeira linha de dados do arquivo da fixture.
 | Linha repetida (chave `:0` e `:1`, AD-26) | 2024, linhas 2 e 3 |
 | CNPJ com a máscara torta da fonte (`085.324.290/0013-1`), dígito certo | 2023, linha 1 |
 | CPF com a máscara torta da fonte (`111.444.777/35  -`), dígito certo | 2023, linha 5 |
-| CNPJ com dígito verificador errado | 2023, linha 3 |
+| Código da Câmara para fornecedor estrangeiro (`000.000.000/0001-0`), que não é um CNPJ | 2023, linha 3 |
 
 Duas edições sobre os dados reais:
 
@@ -34,7 +34,7 @@ Na raiz do repositório, rode `just intelligence::ci` para verificar a integraç
 
 O `just` prepara o ambiente da ingestão com o lockfile antes de iniciar os testes em paralelo. Cada teste usa uma raiz temporária `file://`. O adaptador `build_collection.py` roda via `uv` offline no Python 3.15 da ingestão. Ele adapta os CSVs de 2023 e 2024 em memória e entrega os ZIPs ao ponto de entrada do E01 sem consultar a Câmara. O Python 3.14 da inteligência lê o pacote gerado e executa o `dbt build`.
 
-- Dois cadastros sintéticos (`001` e `002`) têm despesas do mesmo fornecedor com o CNPJ inválido da linha 3 de 2023, inclusive os dois no mesmo ZIP de 2024. A auditoria confere o cadastro, a linha e a URL do ZIP de cada evidência. Os controles são um CNPJ válido com pontuação irregular, a máscara da fábrica e uma liderança sem cadastro, com `nuDeputadoId` preenchido e CNPJ inválido.
+- Dois cadastros sintéticos (`001` e `002`) têm despesas do mesmo fornecedor com um CNPJ sintético de dígito errado (`012.345.670/0019-6`), inclusive os dois no mesmo ZIP de 2024. A auditoria confere o cadastro, a linha e a URL do ZIP de cada evidência. Os controles são um CNPJ válido com pontuação irregular, o código de fornecedor estrangeiro da linha 3 de 2023, a máscara da fábrica e uma liderança sem cadastro, com `nuDeputadoId` preenchido e CNPJ inválido.
 - O sinal do líquido e a presença da legislatura variam entre Coletas. Em outro cenário, as duas linhas idênticas de 2024 recebem o mesmo cadastro. As duas ocorrências mantêm chaves e IDs distintos e estáveis após a reconstrução.
 - A suíte confere os schemas e a linhagem, repete o run intacto e altera apenas os bytes do manifesto. Também remove ou altera cada Parquet de entrada em testes isolados e verifica que nenhum pacote é publicado em caso de falha.
 

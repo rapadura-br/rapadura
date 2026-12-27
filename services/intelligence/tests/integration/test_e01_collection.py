@@ -22,7 +22,8 @@ from .test_publication import inspect_publication
 
 pytestmark = [pytest.mark.integration, pytest.mark.p0]
 
-INVALID = "000.000.000/0001-0"
+INVALID = "012.345.670/0019-6"
+SOURCE_CODE = "000.000.000/0001-0"
 VALID = "085.324.290/0013-1"
 OUTPUT = "intelligence/publication/v1"
 RULE = "ceap_invalid_supplier_document"
@@ -75,7 +76,7 @@ def collect(
 
 def check_privacy(logs: str, masked: str, *outputs: object) -> None:
     text = logs + repr(outputs)
-    for document in (VALID, INVALID, masked):
+    for document in (VALID, INVALID, SOURCE_CODE, masked):
         assert document not in text
         if document != masked:
             assert "".join(filter(str.isdigit, document)) not in text
@@ -93,7 +94,7 @@ def audit(package: Package, duplicates: bool, negative: bool, nullable: bool, ma
     # Verify the controls reached the rule with the attributes that make each exclusion meaningful.
     registrations = ["001", "001"] if duplicates else ["001", "002", "001"]
     assert sorted((x["deputy_registration_id"], x["supplier_document"]) for x in expenses) == sorted(
-        [("", INVALID), ("003", VALID), ("004", masked), *((r, INVALID) for r in registrations)]
+        [("", INVALID), ("003", VALID), ("004", masked), ("005", SOURCE_CODE), *((r, INVALID) for r in registrations)]
     )
     eligible = [x for x in expenses if x["supplier_document"] == INVALID and x["deputy_registration_id"]]
     assert len({x["record_key"] for x in eligible}) == len(registrations)
@@ -110,12 +111,12 @@ def audit(package: Package, duplicates: bool, negative: bool, nullable: bool, ma
     # Every registration of the collection, with or without a finding. The fixture has no party.
     assert sorted(politicians) == [
         (f"camara:{registration}", f"Fixture Deputy {registration}", None, "NA")
-        for registration in sorted({"003", "004", *registrations})
+        for registration in sorted({"003", "004", "005", *registrations})
     ]
     assert len(findings) == len(expected)
     ids = {}
     for finding_id, politician, rule, version, severity, evidence, basis, rereview in findings:
-        assert (rule, version, severity, basis, rereview) == (RULE, 1, "LOW", "DIRECT_ID", False)
+        assert (rule, version, severity, basis, rereview) == (RULE, 2, "LOW", "DIRECT_ID", False)
         [reference] = evidence
         assert reference["dataset"] == "collections_ceap"
         key = reference["record_key"]
