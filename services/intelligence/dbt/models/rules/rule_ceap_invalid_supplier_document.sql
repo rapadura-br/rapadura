@@ -1,4 +1,4 @@
-{% set rule = {'rule_id': 'ceap_invalid_supplier_document', 'version': 1, 'severity': 'LOW'} %}
+{% set rule = {'rule_id': 'ceap_invalid_supplier_document', 'version': 2, 'severity': 'LOW'} %}
 {{ config(meta=rule) }}
 
 with normalized as (
@@ -15,6 +15,9 @@ eligible as (
     from normalized
     where regexp_full_match(document, '[0-9]{11}|[0-9]{14}')
       and not regexp_full_match(document, '0+')
+      -- Codes the source uses for its own services (internal phone, post office, foreign supplier). A real CNPJ has
+      -- a branch number, from 0001, in the last four of these twelve digits.
+      and not regexp_full_match(document, '0{12}[0-9]{2}')
 ),
 remainders as (
     -- The second product can use the supplied first digit: a mismatch there already qualifies.

@@ -63,10 +63,10 @@ As decisões de 22/12/2026 estão em Notes. As propostas em aberto ficam fora do
 - **E02-REQ-02 — Coleta completa:** SE faltar `expenses.parquet` ou `source_files.parquet` no manifesto ou no armazenamento, ENTÃO o consumidor deve recusar a Coleta.
 - **E02-REQ-03 — Integridade:** SE faltar manifesto ou divergir produtor, dataset, versão, run, schema ou hash, ENTÃO o job deve recusar a entrada antes do processamento.
 - **E02-REQ-04 — Reconstrução:** QUANDO processa entradas, o job deve reconstruir em DuckDB descartável as camadas dbt `trusted/staging`, `trusted/intermediate`, `rules` e `refined` (AD-20).
-- **E02-REQ-05 — Regra versionada:** O modelo `rule_ceap_invalid_supplier_document` deve declarar `rule_id = ceap_invalid_supplier_document`, `version = 1` e `severity = LOW` fixa em `meta`.
+- **E02-REQ-05 — Regra versionada:** O modelo `rule_ceap_invalid_supplier_document` deve declarar `rule_id = ceap_invalid_supplier_document`, `version = 2` e `severity = LOW` fixa em `meta`.
 - **E02-REQ-06 — Dígitos incorretos:** QUANDO o CPF ou CNPJ numérico completo em `supplier_document` falha nos dígitos verificadores, a Regra deve gerar um candidato por registro elegível.
 - **E02-REQ-07 — Documento válido:** SE os dígitos conferem, com ou sem pontuação, ENTÃO a Regra deve ignorar o registro.
-- **E02-REQ-08 — Documento inconclusivo:** SE o documento estiver ausente, vazio, mascarado, incompleto, não numérico, só com zeros ou com comprimento inválido, ENTÃO a Regra deve ignorá-lo.
+- **E02-REQ-08 — Documento inconclusivo:** SE o documento estiver ausente, vazio, mascarado, incompleto, não numérico, só com zeros, com 14 dígitos e os 12 primeiros zerados, ou com comprimento inválido, ENTÃO a Regra deve ignorá-lo.
 - **E02-REQ-09 — Independência:** A Regra deve classificar a despesa independentemente da legislatura, sem ler `net_value_cents` (AD-28 e AD-29).
 - **E02-REQ-10 — Político:** QUANDO existe `deputy_registration_id`, o serviço deve identificar o Político por `camara:<deputy_registration_id>`.
 - **E02-REQ-11 — Atribuição:** SE falta `deputy_registration_id` (inclusive em liderança) ou o vínculo é `SURNAME_ONLY`, ENTÃO o serviço deve excluir o candidato da publicação.
@@ -148,6 +148,7 @@ Corte aprovado em 22/12/2026. Os OKRs são indiretos em todas as histórias.
 - Resolved (2026-12-23): S3 · E02-REQ-24 — a troca isolada de versão vem com código novo, e o S2 republica quando o `producerVersion` muda; sem campo novo no Manifest. Pergunta original: Como detectar mudança isolada de versão após saída vazia? A proposta para o responsável pelo protocolo é registrar a versão opcional no Manifest e reprocessar uma vez se ausente.
 - Resolved (2026-12-23): E02-REQ-24 × AD-18 — snapshot novo muda `inputs` (AD-18 reprocessa); só versão da Regra muda `producerVersion` (S2). Conflito original: AD-18 e P1-002 encerram a rodada com runs iguais. A proposta de S3 reprocessa quando só muda a versão da Regra. Conciliar com a arquitetura antes de S3.
 - Resolved (2026-12-22): o PR #15 já traz a legislatura anulável, a chave de 11 colunas e o `content_sha256` (commit 2020e04). S1 e S2 usam pacotes sintéticos; S4 confere o contrato depois do merge.
+- Decision (2026-12-27, autor): a Regra passa à versão 2 (REQ-05 e REQ-08). No ensaio com a CEAP real de 2023 a 2026, a versão 1 gerou 33.773 Indícios em 834 deputados, todos vindos de cinco códigos que a Câmara usa no lugar do CNPJ (ramal, celular funcional, Correios, linha direta e fornecedor estrangeiro). Um CNPJ real tem o número da filial, a partir de 0001, nas posições 9 a 12; por isso 12 zeros iniciais nunca são um CNPJ. A versão 2 não encontra Indícios nesses anos.
 - Assumption: Para E02-REQ-07 e E02-REQ-08, preservar zeros iniciais e reconhecer máscaras antes de retirar espaços, pontos, barras e hífens. Conferir 11 ou 14 dígitos ASCII, inclusive com pontuação irregular.
 - Assumption: risco alto pela atribuição pública indevida. Além do aceite, auditar uma amostra sintética de ponta a ponta com um segundo leitor.
 - Parked: OKR-1, OKR-2, OKR-3 mantêm as medidas do programa. A Onda 0 habilita os três sem medir conversão nesta entrega.

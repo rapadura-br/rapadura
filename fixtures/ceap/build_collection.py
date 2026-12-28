@@ -11,6 +11,8 @@ from pathlib import Path
 from rapadura_ingestion.__main__ import main
 
 BASE_URL = "https://fixture.invalid/cotas"
+# Wrong check digits, in the format of the source.
+INVALID_DOCUMENT = "012.345.670/0019-6"
 type Row = dict[str, str]
 
 
@@ -61,11 +63,10 @@ def build() -> int:
     if not os.environ.get("RAPADURA_STORAGE_URI", "").startswith("file://"):
         parser.error("The collection fixture requires local file storage")
 
-    valid, control, invalid = sample(2023)[:3]
-    document = invalid["txtCNPJCPF"]
+    valid, control, foreign = sample(2023)[:3]
 
     def eligible(row: Row, registration: str) -> Row:
-        expense = synthetic(row, registration, document)
+        expense = synthetic(row, registration, INVALID_DOCUMENT)
         if args.negative:
             expense["vlrLiquido"] = "-" + row["vlrLiquido"]
         if args.nullable:
@@ -77,10 +78,12 @@ def build() -> int:
     if args.duplicates:
         newer = [eligible(row, "001") for row in repeated]
     else:
-        older.append(eligible(invalid, "001"))
+        older.append(eligible(foreign, "001"))
         # Two registrations with the same supplier in one ZIP: authorship must not swap between lines.
         newer = [eligible(repeated[0], "002"), eligible(repeated[1], "001")]
-    older.append(synthetic(invalid, "", document))
+    older.append(synthetic(foreign, "", INVALID_DOCUMENT))
+    # The code the source uses for a foreign supplier is not a CNPJ.
+    older.append(synthetic(foreign, "005", foreign["txtCNPJCPF"]))
 
     archives = {
         f"{BASE_URL}/Ano-2023.csv.zip": archive(2023, older),

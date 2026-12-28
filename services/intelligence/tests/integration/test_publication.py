@@ -187,7 +187,7 @@ def test_first_publication(
                 "df4d13381b82b69ad328f7d50b324cc4f35cbc6f23ef22cd4b5060118d175bb5",
                 "camara:007",
                 "ceap_invalid_supplier_document",
-                1,
+                2,
                 "LOW",
                 [
                     {
