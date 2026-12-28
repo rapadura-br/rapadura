@@ -46,7 +46,7 @@ Lidas no [código da Rosie](https://github.com/okfn-brasil/serenata-de-amor/tree
 
 | Subcota | Limite mensal | Vigência | Origem |
 | --- | --- | --- | --- |
-| 3 · Combustíveis | R$ 9.392,00 | desde 01/02/2023 (antes, R$ 6.000,00, valor da Rosie, a conferir no ato) | Ato da Mesa 270/2023 |
+| 3 · Combustíveis | R$ 9.392,00 | desde 01/02/2023 (antes, R$ 6.000,00 segundo a Rosie; não conferido no ato) | Ato da Mesa 270/2023 |
 | 120 · Locação de veículos | R$ 12.713,00 | até o reajuste de 27/05/2025 | Ato da Mesa 183/2017 |
 | 120 · Locação de veículos | R$ 18.970,42 | desde 27/05/2025 (calculado: IPCA de maio/2017 a fevereiro/2025, tabela 1737 do IBGE; 73 meses da CEAP param neste valor exato) | Ato da Mesa 196/2025, art. 4º |
 | 122 · Táxi, pedágio e estacionamento | R$ 2.700,00 | desde 01/04/2015 | Ato da Mesa 4/2015 |
@@ -54,9 +54,13 @@ Lidas no [código da Rosie](https://github.com/okfn-brasil/serenata-de-amor/tree
 
 - O [texto consolidado do Ato 43/2009](https://www2.camara.leg.br/legin/int/atomes/2009/atodamesa-43-21-maio-2009-588364-normaatualizada-cd-mesa.html) ainda mostra R$ 12.713,00 para locação. Usar esse valor criaria cerca de 1.500 falsos positivos.
 - O Ato da Mesa 281/2026 corrige os limites pelo IPCA a partir de 01/02/2027. A Regra precisa dos valores novos antes disso.
-- Somando `document_value_cents` menos a glosa por deputado, mês e subcota, 78 meses de 41 deputados passam do teto: 46 de locação, 28 de combustível, 4 de táxi e nenhum de segurança. Descontada a restituição (`refund_value_cents`), sobram 32: 13, 16 e 3.
-- Open question: 13 dos 28 casos de combustível são de janeiro de 2023, na troca do limite.
-- Open question: o alcance do § 5º do art. 2º (reembolso de até 50% na locação, Ato da Mesa 246/2026).
+- **Resultado (2026-12-28): a Regra do teto não foi construída, porque não acharia nada.** Somar o valor do documento menos a glosa cria falsos positivos: a fonte repete a mesma nota numa linha de ajuste, e há notas pagas só em parte. Pelo valor pago (`net_value_cents` com o sinal trocado nestas subcotas), a Câmara já corta no teto: 2.037 meses param exatamente nele. Fora janeiro de 2023, 7 meses passam do teto, todos com devolução registrada.
+- Em janeiro de 2023, 13 deputados passam do limite antigo de combustível e só um passa do novo. A Câmara parece ter aplicado o limite novo antes da vigência.
+- Uma Regra futura que some valores pagos precisa antes definir o significado do líquido (AD-28).
+
+**Mesma nota paga mais de uma vez (candidata, não é da Rosie).** Mesmo deputado, fornecedor, número, data e valor da nota, em registros com `document_id` diferentes, e soma paga maior que o valor da nota: 457 grupos, 203 deles com nota de R$ 100 ou mais e 37 com nota de R$ 1.000 ou mais. Ficam fora telefonia, Correios, passagens aéreas e auxílio-moradia, os códigos da Câmara no lugar do CNPJ e números de nota com menos de 3 caracteres.
+
+- Open question: explicações inocentes, como número de nota digitado errado ou uma nota que cobre dois meses. O revisor confere abrindo os documentos.
 
 **Refeição de preço atípico.** Com o critério da Rosie só para restaurantes conhecidos (média mais três desvios, mais de 3 deputados e 20 notas), são 140 notas de 72 deputados, com mediana de R$ 127. Uma em cada três fica abaixo de R$ 100.
 
