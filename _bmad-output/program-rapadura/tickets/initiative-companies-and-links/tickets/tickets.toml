@@ -1,0 +1,9 @@
+# Epics of INIT-04, in build order. Epic 1 was brought forward by the author on 2026-12-28 (plan pending approval).
+
+[[epic]]
+id = 1
+slug = "epic-linked-suppliers"
+title = "Empresas ligadas cobram do mesmo deputado"
+description = "O autor vê, na revisão e no perfil, quando empresas com sócio em comum cobram do mesmo deputado nos mesmos meses."
+covers = ["INIT-04"]
+okrs = ["OKR-1", "OKR-3"]

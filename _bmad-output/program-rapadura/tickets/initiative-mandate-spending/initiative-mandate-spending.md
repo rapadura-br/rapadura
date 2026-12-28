@@ -58,9 +58,11 @@ Lidas no [código da Rosie](https://github.com/okfn-brasil/serenata-de-amor/tree
 - Em janeiro de 2023, 13 deputados passam do limite antigo de combustível e só um passa do novo. A Câmara parece ter aplicado o limite novo antes da vigência.
 - Uma Regra futura que some valores pagos precisa antes definir o significado do líquido (AD-28).
 
-**Mesma nota paga mais de uma vez (candidata, não é da Rosie).** Mesmo deputado, fornecedor, número, data e valor da nota, em registros com `document_id` diferentes, e soma paga maior que o valor da nota: 457 grupos, 203 deles com nota de R$ 100 ou mais e 37 com nota de R$ 1.000 ou mais. Ficam fora telefonia, Correios, passagens aéreas e auxílio-moradia, os códigos da Câmara no lugar do CNPJ e números de nota com menos de 3 caracteres.
+**Mesma nota paga mais de uma vez (rejeitada pelo autor em 2026-12-28: aponta erro de controle, não algo suspeito; não é da Rosie).** Mesmo deputado, fornecedor, número, data e valor da nota, em registros com `document_id` diferentes, e soma paga maior que o valor da nota: 457 grupos, 203 deles com nota de R$ 100 ou mais e 37 com nota de R$ 1.000 ou mais. Ficam fora telefonia, Correios, passagens aéreas e auxílio-moradia, os códigos da Câmara no lugar do CNPJ e números de nota com menos de 3 caracteres.
 
 - Open question: explicações inocentes, como número de nota digitado errado ou uma nota que cobre dois meses. O revisor confere abrindo os documentos.
+
+A próxima Regra proposta está em [Empresas ligadas cobram do mesmo deputado](../initiative-companies-and-links/tickets/epic-linked-suppliers/epic-linked-suppliers.md).
 
 **Refeição de preço atípico.** Com o critério da Rosie só para restaurantes conhecidos (média mais três desvios, mais de 3 deputados e 20 notas), são 140 notas de 72 deputados, com mediana de R$ 127. Uma em cada três fica abaixo de R$ 100.
 

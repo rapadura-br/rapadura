@@ -36,3 +36,4 @@ Fornecedores e doadores ligam a Empresas e sócios com probabilidade.
 ## Notes
 
 - Parked: match só por sobrenome nunca gera indício público; vai só para a fila de revisão (INV-4).
+- Decision (2026-12-28, autor): o quadro de sócios dos fornecedores da CEAP é planejado antes do resto da iniciativa, no épico [Empresas ligadas cobram do mesmo deputado](tickets/epic-linked-suppliers/epic-linked-suppliers.md). O plano aguarda aprovação.
