@@ -62,7 +62,7 @@ Lidas no [código da Rosie](https://github.com/okfn-brasil/serenata-de-amor/tree
 
 - Open question: explicações inocentes, como número de nota digitado errado ou uma nota que cobre dois meses. O revisor confere abrindo os documentos.
 
-A próxima Regra proposta está em [Empresas ligadas cobram do mesmo deputado](../initiative-companies-and-links/tickets/epic-linked-suppliers/epic-linked-suppliers.md).
+As próximas Regras estão em [Fornecedores com vínculo que o cidadão precisa ver](../initiative-companies-and-links/tickets/epic-linked-suppliers/epic-linked-suppliers.md).
 
 **Refeição de preço atípico.** Com o critério da Rosie só para restaurantes conhecidos (média mais três desvios, mais de 3 deputados e 20 notas), são 140 notas de 72 deputados, com mediana de R$ 127. Uma em cada três fica abaixo de R$ 100.
 
