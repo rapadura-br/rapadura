@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/rapadura-br/rapadura/compare/contracts-v0.4.0...contracts-v0.5.0) (2026-12-28)
+
+
+### Features
+
+* **web:** show the published CEAP evidence on the profile ([#60](https://github.com/rapadura-br/rapadura/issues/60)) ([b96f724](https://github.com/rapadura-br/rapadura/commit/b96f72498e7db67bdf9e5b743959335f91ef7d98))
+
+
+### Bug Fixes
+
+* **deps:** update dependency @aws-sdk/client-s3 to v3.1197.0 ([#64](https://github.com/rapadura-br/rapadura/issues/64)) ([bdb1b9c](https://github.com/rapadura-br/rapadura/commit/bdb1b9c6a7521db251e2037695a56ef3cf61be7c))
+
 ## [0.4.0](https://github.com/rapadura-br/rapadura/compare/contracts-v0.3.0...contracts-v0.4.0) (2026-12-24)
 
 
