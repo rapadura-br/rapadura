@@ -19,3 +19,8 @@ models:
       +materialized: table
     refined:
       +materialized: table
+
+vars:
+  # Every rule that is published, by rule_id. dbt needs the names while parsing, so it cannot find the models alone;
+  # tests/rules.sql stops the build when this list and models/rules disagree.
+  rules: [ceap_invalid_supplier_document]
