@@ -98,6 +98,17 @@ UNSAFE = (
             citation("e", issue_date="sentinel", document_url="https://www.camara.leg.br@evil.test/sentinel"),
             citation("f", document_url="javascript:alert('sentinel')//www.camara.leg.br/"),
             citation("f"),
+            link={
+                "suppliers": [
+                    {"cnpj": "01234567000195", "name": "sentinel company", "is_one_person": True, "total_cents": 1}
+                ],
+                "people": [
+                    {
+                        "name": "sentinel owner",
+                        "records": [{"dataset": "office_staff", "source_sha256": "e" * 64, "source_line": 2}],
+                    }
+                ],
+            },
         ),
         indicio("b", 101, citation("1"), match_basis="SURNAME_ONLY"),
         indicio("c", 101),
@@ -136,7 +147,9 @@ def _schemas() -> dict[str, tuple[pa.Schema, pa.Schema]]:
     return {
         "minimal": (
             pa.schema([politician.field(name) for name in CORE_POLITICIAN]),
-            _evidence(indicio_, [field for field in fields if field.name in CORE_EVIDENCE]),
+            _evidence(indicio_, [field for field in fields if field.name in CORE_EVIDENCE]).remove(
+                indicio_.get_field_index("link")
+            ),
         ),
         "later-fields": (politician.append(later), _evidence(indicio_, [*fields, later])),
         "schema-missing-column": (politician, indicio_.remove(version)),

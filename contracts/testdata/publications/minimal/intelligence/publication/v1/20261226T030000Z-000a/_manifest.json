@@ -11,15 +11,15 @@
       "path": "politicians.parquet",
       "message": "rapadura.publication.v1.Politician",
       "rowCount": "3",
-      "sizeBytes": "502",
-      "sha256": "e328e0ec248f823da0abb92ffd7bb935fadb713d0ff9367d7ffc5cec86b6cc6b"
+      "sizeBytes": "505",
+      "sha256": "ece570755915fdd339e210dd90259fa04877e08e440a35bdfe189f28a8e3b76a"
     },
     {
       "path": "indicios.parquet",
       "message": "rapadura.publication.v1.Indicio",
       "rowCount": "2",
-      "sizeBytes": "3946",
-      "sha256": "25a1719b25f39d0535c14feffa33d4d9722a0846767bc7fb4352b462d2aebbe7"
+      "sizeBytes": "3957",
+      "sha256": "d48c1322ad609a3112cf00b6a90d7ea4ed0999810ba9ce6446c1290e2aec5f1e"
     }
   ]
 }

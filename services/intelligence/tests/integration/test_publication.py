@@ -37,6 +37,8 @@ def inspect_publication(storage: Storage, reviews: Package | None = None) -> tup
     assert manifest["dataset"] == "publication"
     assert manifest["schemaVersion"] == 1
     source, *extra = manifest["inputs"]
+    # Packages that connect people come between the collection and the reviews.
+    extra = [entry for entry in extra if entry["producer"] != "ingestion"]
     if reviews is None:
         assert not extra
     else:
@@ -103,6 +105,30 @@ def test_publication_schema() -> None:
             pa.field("supplier_name", pa.string()),
         ]
     )
+    record = pa.struct(
+        [
+            required("dataset"),
+            required("source_sha256"),
+            required("source_line", pa.int64()),
+            pa.field("starts_on", pa.string()),
+            pa.field("ends_on", pa.string()),
+        ]
+    )
+    supplier = pa.struct(
+        [
+            pa.field("cnpj", pa.string()),
+            pa.field("name", pa.string()),
+            required("is_one_person", pa.bool_()),
+            required("total_cents", pa.int64()),
+        ]
+    )
+    person = pa.struct([required("name"), required("records", pa.list_(required("item", record)))])
+    link = pa.struct(
+        [
+            required("suppliers", pa.list_(required("item", supplier))),
+            required("people", pa.list_(required("item", person))),
+        ]
+    )
     assert arrow_schema(POLITICIAN) == pa.schema(
         [
             required("politician_id"),
@@ -121,6 +147,7 @@ def test_publication_schema() -> None:
             required("evidence", pa.list_(required("item", evidence))),
             required("match_basis"),
             required("needs_rereview", pa.bool_()),
+            pa.field("link", link),
         ]
     )
     fields = message_descriptor(INDICIO).fields_by_name
@@ -169,6 +196,8 @@ def test_first_publication(
     prefix = "intelligence/publication/v1"
     assert [key for key in reads if not key.startswith(f"{package.prefix}/")] == [
         "web/review_decisions/v1/_LATEST",
+        "ingestion/company_partners/v1/_LATEST",
+        "ingestion/office_staff/v1/_LATEST",
         f"{prefix}/_LATEST",
     ]
     run_id, politicians, findings = inspect_publication(FileStorage(root))
@@ -203,6 +232,7 @@ def test_first_publication(
                 ],
                 "DIRECT_ID",
                 False,
+                None,
             )
         ]
         * expected
@@ -249,7 +279,11 @@ def test_injected_candidates_do_not_reach_either_parquet(
     macros = project / "macros/rules.sql"
     sql = macros.read_text()
     assert "ref('rule_' ~ rule_id)" in sql
-    macros.write_text(sql.replace("ref('rule_' ~ rule_id)", "ref('injected')"))
+    macros.write_text(
+        sql.replace(
+            "'rule_' ~ rule_id", "'injected' if rule_id == 'ceap_invalid_supplier_document' else 'rule_' ~ rule_id"
+        )
+    )
     assert job.main(clock=fixed_clock, hex_source=hex_source) == 0
     rebuilt_run, politicians, findings = inspect_publication(FileStorage(rebuilt))
     assert rebuilt_run != original_run

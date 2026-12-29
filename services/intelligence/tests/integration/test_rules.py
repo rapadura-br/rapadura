@@ -21,7 +21,8 @@ pytestmark = [pytest.mark.integration, pytest.mark.p0]
 
 EXPENSE = "rapadura.collections_ceap.v1.Expense"
 FIRST_RULE = "ceap_invalid_supplier_document"
-LISTED = f"rules: [{FIRST_RULE}]"
+RULES = f"{FIRST_RULE}, ceap_office_staff_supplier"
+LISTED = f"rules: [{RULES}]"
 # One finding per deputy, over all the expenses. The first expense of each supplier names it.
 LINK = """
 {% set rule = {'rule_id': 'synthetic_link', 'version': 3, 'severity': 'LOW'} %}
@@ -40,7 +41,8 @@ select
     '{{ rule.rule_id }}' as rule_id,
     {{ rule.version }} as rule_version,
     '{{ rule.severity }}' as severity,
-    flatten(list(citations)) as evidence
+    flatten(list(citations)) as evidence,
+    null as link
 from suppliers
 group by politician_id
 """
@@ -51,7 +53,7 @@ def _add_rule(project: Path, sql: str = LINK, *, listed: str = "synthetic_link")
     config = project / "dbt_project.yml"
     text = config.read_text()
     assert LISTED in text
-    config.write_text(text.replace(LISTED, f"rules: [{FIRST_RULE}{', ' + listed if listed else ''}]"))
+    config.write_text(text.replace(LISTED, f"rules: [{RULES}{', ' + listed if listed else ''}]"))
 
 
 @pytest.fixture
@@ -115,8 +117,8 @@ def test_new_evidence_keeps_the_id_and_the_decision_but_a_new_supplier_does_not(
     assert run_job() == 0
     findings = _findings(store, decided)
     [grown] = findings["synthetic_link"]
-    assert (grown[0], len(grown[5]), grown[-1]) == (original[0], 2, False)
-    assert {row[0]: row[-1] for row in findings[FIRST_RULE]}[FINDING] is True
+    assert (grown[0], len(grown[5]), grown[7]) == (original[0], 2, False)
+    assert {row[0]: row[7] for row in findings[FIRST_RULE]}[FINDING] is True
 
     spend(JANUARY, MARCH, OTHER_SUPPLIER)
     assert run_job() == 0

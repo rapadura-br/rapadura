@@ -46,6 +46,42 @@ enum MatchBasis {
   SURNAME_ONLY = 2;
 }
 
+// One line of a source that supports a link. The original file is not kept: the hash tells which one it was.
+message LinkRecord {
+  // Dataset of the package, e.g. office_staff.
+  string dataset = 1;
+  string source_sha256 = 2;
+  int64 source_line = 3;
+  // YYYY-MM-DD dates between which the record holds: when the person joined the company, or when they worked in the
+  // office. No start when the source has none; no end while the person is still there.
+  optional string starts_on = 4;
+  optional string ends_on = 5;
+}
+
+message LinkedSupplier {
+  // Only for a company. The CPF of a person never leaves the collection.
+  optional string cnpj = 1;
+  // As the CEAP writes it. Absent when it has a CPF in it.
+  optional string name = 2;
+  // The supplier is a person, a company with no partners on record, or one that has the full name of the linked person.
+  // A public page says so instead of its name.
+  bool is_one_person = 3;
+  // Documents cited in the evidence, each one once, less what the Câmara disallowed.
+  int64 total_cents = 4;
+}
+
+message LinkedPerson {
+  string name = 1;
+  repeated LinkRecord records = 2;
+}
+
+// Who and what a finding connects. For the review screen only: it names people, and no public page, answer without a
+// reviewer session or log may show any of it (LS-REQ-16).
+message Link {
+  repeated LinkedSupplier suppliers = 1;
+  repeated LinkedPerson people = 2;
+}
+
 message Indicio {
   string id = 1;
   string politician_id = 2;
@@ -55,4 +91,6 @@ message Indicio {
   repeated Evidence evidence = 6;
   MatchBasis match_basis = 7;
   bool needs_rereview = 8;
+  // Absent for rules that connect nobody, and in older packages.
+  optional Link link = 9;
 }
