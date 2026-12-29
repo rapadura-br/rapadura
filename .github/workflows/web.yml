@@ -48,6 +48,15 @@ jobs:
         with:
           just-version: 1.60.0
       - run: just gen
+      # The end-to-end spec runs the real jobs of the three services (AD-24).
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: matrix.project == 'e2e'
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/*/uv.lock
+      - run: just ingestion::setup && just intelligence::setup
+        if: matrix.project == 'e2e'
+        working-directory: .
       - name: Install Chromium
         if: matrix.project == 'e2e'
         run: pnpm exec playwright install --with-deps chromium
@@ -102,6 +111,13 @@ jobs:
         with:
           just-version: 1.60.0
       - run: just gen
+      # The end-to-end spec runs the real jobs of the three services (AD-24).
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/*/uv.lock
+      - run: just ingestion::setup && just intelligence::setup
+        working-directory: .
       - run: pnpm exec playwright install --with-deps chromium
       - run: docker compose -f ../../infra/compose.test.yaml up -d --wait postgres
       - name: Burn in changed specs (5x, no retries)

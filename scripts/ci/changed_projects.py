@@ -34,6 +34,9 @@ PROJECTS = {
         "pnpm-lock.yaml",
         "pnpm-workspace.yaml",
         "scripts/ci/junit_reconcile.py",
+        # The end-to-end spec runs the three services (AD-24).
+        "services/ingestion/",
+        "services/intelligence/",
         "services/web/",
     ),
 }

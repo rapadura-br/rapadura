@@ -67,6 +67,7 @@ Verify: Rodar `just run-pipeline` com a fixture e ver o Indício no perfil local
 
 ## Notes
 
+- Parcial (2026-12-29): o E04-REQ-09 e o E04-REQ-10 foram adiantados no `justfile` da raiz, que roda os jobs direto do código, sem compose. O teste está em `scripts/ci/tests/test_run_pipeline.py`, porque `infra/tests/` ainda não existe. O compose único (E04-REQ-08) e o resto desta história continuam abertos.
 - Assumption: os testes de systemd rodam num contêiner com systemd como PID 1 no CI. Se o runner não permitir, o caso 12 passa a rodar só na S4, na VM.
 - Assumption: `web-load` e `web-export` são os comandos que o E03 S2 e o E03 S3 entregam. Os nomes finais vêm de lá.
 - Assumption: a trava comum de E04-REQ-14 depende de OQ-4. Com VM de memória folgada, ela pode sair, e o requisito volta para o épico.

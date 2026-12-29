@@ -87,5 +87,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # test_run_pipeline.py runs the root justfile.
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.60.0
       - name: Tests for the CI gate scripts
         run: pipx run --python python3 --spec pytest==9.2.0 pytest -q scripts/ci/tests

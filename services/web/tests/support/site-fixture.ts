@@ -2,6 +2,7 @@ import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { type AddressInfo, createServer } from 'node:net';
 import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { type APIRequestContext, type Browser, test as base, type Page } from '@playwright/test';
 import type { Credentials } from '../../app/server/auth/enrollment.ts';
@@ -23,6 +24,8 @@ export type Site = {
   createReviewer(name?: string): Promise<Reviewer>;
   /** Run the real `load-publication` command on a local storage root. Returns what it wrote to the log. */
   loadPublication(root: string): Promise<string>;
+  /** Run the real `just run-pipeline` on `fixtures/ceap`, from the collection to this site. Returns what it logged. */
+  runPipeline(root: string): Promise<string>;
 };
 
 type WorkerFixtures = { site: Site };
@@ -49,6 +52,10 @@ async function freePort(): Promise<number> {
   await once(probe, 'close');
   return port;
 }
+
+/** The tools of this machine (uv, just, their caches), without its Rapadura settings or storage credentials. */
+const toolEnv = (): NodeJS.ProcessEnv =>
+  Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(RAPADURA|AWS)_/.test(name)));
 
 async function startService(env: NodeJS.ProcessEnv, output: string[]): Promise<ChildProcess> {
   const service = spawn(process.execPath, ['server/main.js'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -124,6 +131,22 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
               RAPADURA_DATABASE_JOBS_URL: database.jobsUrl,
               RAPADURA_STORAGE_URI: `file://${root}`,
             },
+          });
+          return stdout;
+        },
+        runPipeline: async (root) => {
+          // `--no-deps`: the contracts are already generated, and other workers may be reading them.
+          const args = ['fixtures/ceap/with_site.py', 'just', '--no-deps', 'run-pipeline'];
+          const { stdout } = await promisify(execFile)('python3', args, {
+            cwd: fileURLToPath(new URL('../../../../', import.meta.url)),
+            env: {
+              ...toolEnv(),
+              RAPADURA_DATABASE_JOBS_URL: database.jobsUrl,
+              RAPADURA_STORAGE_URI: `file://${root}`,
+            },
+          }).catch((error: { stdout: string; stderr: string }) => {
+            // The jobs log to stdout, which the message of `execFile` leaves out.
+            throw new Error(`run-pipeline failed:\n${error.stdout}\n${error.stderr}`);
           });
           return stdout;
         },

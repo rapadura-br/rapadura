@@ -10,7 +10,7 @@ Pipelines no GitHub Actions. Cada workflow chama os mesmos `just … ci` que rod
 | `contracts.yml` | `contracts/**`, `pnpm-lock.yaml`, infra de teste | `buf lint` (STANDARD), `buf breaking` contra `main` (P0-003), codegen (AD-14), Python e TS |
 | `ingestion.yml` | `services/ingestion/**`, **`contracts/**`**, `fixtures/ceap/**` | Ruff, mypy, pytest com o S3 local (P0-004), cobertura ≥ 80%, build da imagem |
 | `intelligence.yml` | `services/intelligence/**`, **`contracts/**`**, `fixtures/ceap/**` | Ruff, mypy, `dbt parse`, pytest, cobertura ≥ 80%, build da imagem |
-| `web.yml` | `services/web/**`, **`contracts/**`**, lockfile e config pnpm | Biome, tsc, Vitest (≥ 80% em `app/server`), Playwright `api` e `e2e` (2 shards), burn-in dos specs alterados, build da imagem |
+| `web.yml` | `services/**` (o E2E roda os três serviços), **`contracts/**`**, `fixtures/ceap/**`, lockfile e config pnpm | Biome, tsc, Vitest (≥ 80% em `app/server`), Playwright `api` e `e2e` (2 shards), burn-in dos specs alterados, build da imagem |
 | `security.yml` | todo PR e push na `main`, mais noturno às 04:17 UTC | gitleaks no histórico inteiro, OSV-Scanner em todos os lockfiles com gate de CVSS ≥ 7.0, `renovate-config-validator --strict`, testes dos scripts de `scripts/ci` |
 | `canary.yml` | noturno às 05:41 UTC e disparo manual | Ingestão contra o site real da Câmara e alerta na issue `canary` (veja [Canário noturno](#canário-noturno)) |
 | `commits.yml` | PR aberto ou título editado | Título do PR em Conventional Commits |
@@ -132,7 +132,7 @@ O repositório ainda precisa destes ajustes, que não estão versionados:
 
 ## Ainda falta (dono)
 
-- O E2E de três serviços (AD-24) entra na história 4 do E03. O job `playwright` já sobe o Postgres e o web com dados sintéticos.
+- O E2E de três serviços (AD-24) roda os jobs a partir do código, no job `playwright (e2e)`. Rodá-lo com as imagens do PR depende dos Dockerfiles e do compose do E04.
 - Ensaio semanal de restauração do `pg_dump`: E04.
 - Notificações: hoje são os e-mails padrão do GitHub em falha; Slack quando houver canal.
 - **Minutos do Actions (autor):** dezembro de 2026 gastou cerca de 1.860 dos 2.000 minutos da cota em uma semana de trabalho. O `security` já roda só no PR e na `main`. Falta otimizar o resto antes de um mês inteiro de desenvolvimento, ou abrir o repositório, porque repositório público não gasta a cota.

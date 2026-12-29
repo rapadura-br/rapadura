@@ -56,4 +56,6 @@ Verify: Executar `just web::test-e2e` com a fixture local e comparar HTML, hist�
 - Ativar o cenário Playwright de perfil hoje marcado como `fixme`. Usar `indicio-card`, `indicio-review-label` e `indicio-evidence-list` do handoff. Executar no CI além da suíte unitária atual.
 
 - Resolved (2026-12-22, Winston, com a delegação do autor): Validar a reapresentação de descartes antigos em D3 e o acordo de versão do E02 S3. Ver as decisões D1 a D4 no épico.
+- Parcial (2026-12-29): o E03-REQ-29 está coberto por `services/web/tests/e2e/profile.spec.ts`, que roda o `just run-pipeline` sobre `fixtures/ceap`. Os casos dos requisitos 27 e 28 e o caso D2 continuam nesta história.
+- Divergência (2026-12-29): o E2E roda os jobs a partir do código, e não com as imagens do PR, porque os Dockerfiles que faltam são do E04. O id do cenário mudou de `camara:204554` para `camara:001`, um cadastro sintético: um Indício de teste não deve apontar para um cadastro que pode ser de um parlamentar real.
 - Assumption: risco alto. Uma versão nova pode herdar confirmação indevida. Repetir o ciclo com três versões e outro id de controle.
