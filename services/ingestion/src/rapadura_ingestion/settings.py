@@ -43,13 +43,28 @@ class Settings(BaseSettings):
         return value.rstrip("/")
 
 
-class PartnersSettings(Settings):
-    """The partners job also needs the secret behind the person keys. Losing it means writing its packages again."""
+class PersonKeySettings(Settings):
+    """Jobs that name people also need the secret behind the keys. Losing it means writing their packages again."""
 
+    person_key_secret: SecretStr = Field(min_length=32)
+
+
+class DonationsSettings(PersonKeySettings):
+    tse_base_url: str = "https://cdn.tse.jus.br/estatistica/sead/odsele/prestacao_contas"
+    deputies_url: str = "https://dadosabertos.camara.leg.br/arquivos/deputados/csv/deputados.csv"
+
+    @field_validator("tse_base_url", "deputies_url")
+    @classmethod
+    def _donations_http_only(cls, value: str) -> str:
+        if urlparse(value).scheme not in {"http", "https"}:
+            raise ValueError("the addresses of the donations job must be http:// or https://")
+        return value.rstrip("/")
+
+
+class PartnersSettings(PersonKeySettings):
     receita_base_url: str = (
         "https://arquivos.receitafederal.gov.br/public.php/dav/files/gn672Ad4CF8N6TK/Dados/Cadastros/CNPJ"
     )
-    person_key_secret: SecretStr = Field(min_length=32)
 
     @field_validator("receita_base_url")
     @classmethod

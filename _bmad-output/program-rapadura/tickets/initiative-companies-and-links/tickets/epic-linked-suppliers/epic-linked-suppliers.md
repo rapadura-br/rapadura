@@ -65,7 +65,7 @@ Medição de 2026-12-28 na CEAP de 2023 a 2026, com **todos** os fornecedores: 4
 - **LS-REQ-19 — Equipe do gabinete:** O job deve ler a página pública `camara.leg.br/deputados/<id>/pessoal-gabinete?ano=<ano>` de cada deputado e ano da coleta e guardar deputado, nome, chave do nome, início e fim do exercício.
 - **LS-REQ-20 — Página mudou:** SE uma página não tiver a tabela esperada, ENTÃO o job deve sair com 1 e manter o último `_LATEST`.
 - **LS-REQ-21 — Doações:** O job deve ler as receitas de candidatos publicadas pelo TSE e guardar só as doações de pessoa física, em dinheiro, a deputados da coleta: deputado, eleição, nome e chave do doador, valor e data.
-- **LS-REQ-22 — Candidato certo:** O job deve ligar candidato e deputado por nome civil, UF e cargo. SE houver mais de um candidato possível, ENTÃO o deputado deve ficar fora da Regra 3 e o log deve contar o caso.
+- **LS-REQ-22 — Candidato certo:** O job deve ligar candidato e deputado por nome civil, UF e cargo. O nome civil vem da lista de deputados dos Dados Abertos da Câmara, e a UF, da CEAP. O cargo fica no pacote para a conferência e não filtra, porque o deputado pode ter disputado outro. SE houver mais de um candidato possível, ENTÃO o deputado deve ficar fora da Regra 3 naquela eleição e o log deve contar o caso. Candidaturas com o mesmo CPF são da mesma pessoa.
 
 ### Regras
 
@@ -125,7 +125,7 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 - **Sócios só do presente.** O arquivo traz os sócios atuais. SE o sócio sair, o Indício some na rodada seguinte, mesmo com despesas antigas. Os pacotes passam a guardar o histórico a partir da primeira rodada.
 - **Página da Câmara pode mudar.** A equipe do gabinete só existe em HTML, com cerca de 2.500 páginas por coleta completa. O job lê devagar, relê só o ano corrente e falha alto se o formato mudar.
 - **CPF do candidato.** O TSE deixou de publicar o CPF do candidato em 2026. Dois deputados têm homônimo entre os candidatos de 2022; sem UF e cargo a ligação erraria.
-- **Capacidade.** Cerca de 0,7 GB por mês da Receita e 0,9 GB por eleição do TSE, em disco temporário. O E04 precisa contar isso.
+- **Capacidade.** Cerca de 0,7 GB por mês da Receita, em disco temporário. Do TSE, cerca de 65 MB por rodada, sem disco: os zips das duas eleições somam 0,9 GB, e o job lê só o arquivo de receitas dentro de cada um. O E04 precisa contar isso.
 
 ## Boundaries
 
@@ -139,6 +139,8 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 - Decision (2026-12-28, autor): fazer as três Regras e avaliá-las.
 - Decision (2026-12-28, proposta no plano e não contestada pelo autor): só o recorte das fontes é guardado.
 - Decision (2026-12-29, autor): nome de sócio, assessor e doador aparece na tela de revisão, porque os dados são públicos na origem. Substitui a proposta de escondê-los até do revisor. O perfil público continua sem esses nomes; o autor quer mostrá-los lá numa versão futura (ver Notes do INIT-06).
+- Implementation note (2026-12-29, S6): o TSE reescreve os arquivos a cada poucos dias, com a data da geração em cada linha. "Nada mudou" compara as doações guardadas, não o hash do arquivo. O servidor não tem `robots.txt` e aceita leitura por partes; cada parte tem as próprias tentativas, porque ele trava com frequência.
+- Finding (2026-12-29, S6): ensaio real com 861 deputados da CEAP. Em 2022, 790 ligados a um candidato e 10.644 doações; em 2026, 665 ligados, 1 fora por ter duas candidaturas e 8.737 doações. Nome igual em outra UF aparece em 1 deputado em 2022 e em 3 em 2026, então homônimo na mesma UF é possível, mas raro. Os pacotes de sócios e doações juntos reencontram 15 pares na Regra 3.
 - Finding (2026-12-28): foram abertas as notas de uma versão anterior da Regra 1, com 140 casos. Nas que têm texto legível, o serviço é quase sempre redes sociais, vídeo ou foto do deputado.
 - Parked: página de "números da cota", só com fatos, no estilo do Serenata de Amor. Usa os dados que já existem e não precisa de revisão.
 - Parked: divulgação nos 120 dias antes da eleição, que o mesmo Ato proíbe a candidatos. Pela data da nota seriam 49, quase todas de serviço anterior faturado depois. Pelo mês do serviço sobra um deputado com volume.

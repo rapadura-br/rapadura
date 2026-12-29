@@ -1,4 +1,4 @@
-"""`python -m rapadura_ingestion [ceap|partners]`: one run of one job, `ceap` by default.
+"""`python -m rapadura_ingestion [ceap|partners|donations]`: one run of one job, `ceap` by default.
 
 Exit 0 on success, 1 on failure, 2 on an unknown job.
 """
@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from rapadura_contracts.package import new_run_id
 from rapadura_contracts.storage import Storage, storage_from_uri
 
-from rapadura_ingestion import job, partners_job
+from rapadura_ingestion import donations_job, job, partners_job
 from rapadura_ingestion.fetch import DownloadError, fetch_url, with_retries
 from rapadura_ingestion.logging import (
     DOWNLOAD_FAILED,
@@ -24,7 +24,7 @@ from rapadura_ingestion.logging import (
     configure_logging,
     get_logger,
 )
-from rapadura_ingestion.settings import PartnersSettings, Settings
+from rapadura_ingestion.settings import DonationsSettings, PartnersSettings, Settings
 from rapadura_ingestion.sources.ceap import SchemaMismatch
 
 
@@ -45,7 +45,7 @@ def main(
     storage: Storage | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(prog="rapadura_ingestion")
-    parser.add_argument("job", nargs="?", choices=["ceap", "partners"], default="ceap")
+    parser.add_argument("job", nargs="?", choices=["ceap", "partners", "donations"], default="ceap")
     name = parser.parse_args(args).job
     configure_logging()
     started_at = clock()
@@ -62,6 +62,17 @@ def main(
             partners_job.run(
                 settings=partners_settings,
                 storage=storage or storage_from_uri(partners_settings.storage_uri),
+                clock=clock,
+                run_id=run_id,
+                started_at=started_at,
+                on_retry=log_retry,
+                log=log,
+            )
+        elif name == "donations":
+            donations_settings = DonationsSettings()  # type: ignore[call-arg]  # values come from RAPADURA_* variables
+            donations_job.run(
+                settings=donations_settings,
+                storage=storage or storage_from_uri(donations_settings.storage_uri),
                 clock=clock,
                 run_id=run_id,
                 started_at=started_at,
