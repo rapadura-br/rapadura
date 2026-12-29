@@ -1,7 +1,7 @@
 """Partners job (INIT-04): Receita partner files, cut to the CEAP suppliers -> `company_partners` package.
 
 The originals list millions of people unrelated to the CEAP, so they are read from a temporary folder, one at a
-time, and never stored: the package keeps their hash and the lines that matter, with opaque keys in place of names.
+time, and never stored: the package keeps their hash and the lines that matter, with an opaque key in place of the CPF.
 """
 
 from __future__ import annotations

@@ -18,7 +18,7 @@ from rapadura_contracts.storage import Storage, storage_from_uri
 
 from rapadura_ingestion.__main__ import main
 from rapadura_ingestion.partners_job import MESSAGES
-from rapadura_ingestion.person_keys import PersonKeys
+from rapadura_ingestion.person_keys import PersonKeys, normalize_name
 from rapadura_ingestion.sources.partners import (
     FILE_NAMES,
     PARTNER_MESSAGE,
@@ -118,6 +118,7 @@ def test_the_people_behind_the_suppliers_become_a_package(
     (partner,) = _rows(storage, PARTNER_MESSAGE)
     assert partner["company_root"] == "22222222"
     assert partner["person_key"] == KEYS.person_key("JOSE SINTETICO", "123456")
+    assert "123456" not in str(partner)
     assert (partner["source_file"], partner["source_line"]) == ("Socios3.zip", 2)
 
     by_name = {row["name_key"]: row for row in _rows(storage, SUPPLIER_NAME_MESSAGE)}
@@ -146,11 +147,16 @@ def test_the_people_behind_the_suppliers_become_a_package(
     }
 
 
-def test_no_name_or_document_reaches_the_package_or_the_logs(collected: CeapSite, storage: Storage, job: Job) -> None:
+def test_names_stay_in_their_column_and_documents_reach_nothing(
+    collected: CeapSite, storage: Storage, job: Job
+) -> None:
     code, events = job()
     assert code == 0
     package = read_latest(storage, "ingestion", "company_partners")
-    stored = json.dumps([_rows(storage, message) for message in MESSAGES] + [package.manifest, events]).upper()
+    tables = {message: _rows(storage, message) for message in MESSAGES}
+    names = [row.pop("partner_name") for row in tables[PARTNER_MESSAGE]]
+    assert [normalize_name(str(name)) for name in names] == ["JOSE SINTETICO"]
+    stored = json.dumps([tables, package.manifest, events]).upper()
     for private in ("SINT", "CAIO", "PESSOA", "REPRESENTANTE", "123456", "***", SECRET.upper()):
         assert private not in stored
     assert not [key for key in storage.list("rapadura-raw") if "ceap" not in key]

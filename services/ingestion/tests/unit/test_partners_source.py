@@ -67,6 +67,7 @@ def test_only_people_of_the_wanted_companies_are_kept() -> None:
     assert (parsed.row_count, parsed.roots_found) == (4, {"22222222", "33333333"})
     assert parsed.rows[0] == {
         "company_root": "22222222",
+        "partner_name": "JOSÉ SINTÉTICO",
         "name_key": KEYS.name_key("JOSE SINTETICO"),
         "person_key": KEYS.person_key("JOSE SINTETICO", "123456"),
         "qualification_code": "49",

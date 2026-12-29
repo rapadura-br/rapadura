@@ -1,8 +1,8 @@
-"""Opaque keys for people (LS-REQ-07): packages carry these instead of names and documents.
+"""Opaque keys for people (LS-REQ-07): packages match people by these and never carry a document.
 
-A plain hash would not do: whoever has the public source could hash every name in it. The secret stays in the
-environment of the ingestion (INV-7). Changing `NAME_RULES` or the secret changes `key_id`, and the packages that hold
-keys must then be written again.
+A plain hash would not do: whoever has the public source could hash every name and CPF fragment in it. The secret stays
+in the environment of the ingestion (INV-7). Changing `NAME_RULES` or the secret changes `key_id`, and the packages that
+hold keys must then be written again.
 """
 
 from __future__ import annotations

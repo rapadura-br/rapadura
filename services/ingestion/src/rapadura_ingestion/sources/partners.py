@@ -113,6 +113,7 @@ def _partner(fields: list[str], keys: PersonKeys) -> dict[str, object]:
         raise SchemaMismatch("invalid qualification", column="qualification")
     return {
         "company_root": fields[0],
+        "partner_name": fields[2],
         "name_key": keys.name_key(name),
         "person_key": keys.person_key(name, masked[1]),
         "qualification_code": fields[4],
