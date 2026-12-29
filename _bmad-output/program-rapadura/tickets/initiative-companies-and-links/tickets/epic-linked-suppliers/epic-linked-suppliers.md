@@ -23,7 +23,7 @@ risk: high
 
 ## Description
 
-Três Regras apontam fornecedores da cota que têm um vínculo relevante: com o gabinete do deputado, com outro fornecedor ou com a campanha. A ingestão passa a guardar três fontes públicas novas, já sem nomes: sócios de empresas (Receita), equipe dos gabinetes (Câmara) e doações de campanha (TSE).
+Três Regras apontam fornecedores da cota que têm um vínculo relevante: com o gabinete do deputado, com outro fornecedor ou com a campanha. A ingestão passa a guardar três fontes públicas novas, sem CPF: sócios de empresas (Receita), equipe dos gabinetes (Câmara) e doações de campanha (TSE).
 
 ## Outcome
 
@@ -61,10 +61,10 @@ Medição de 2026-12-28 na CEAP de 2023 a 2026, com **todos** os fornecedores: 4
 - **LS-REQ-04 — Nada mudou:** SE a fonte e as raízes da CEAP não mudaram, ENTÃO o job deve sair com 0 sem gravar pacote.
 - **LS-REQ-05 — Fonte incompleta:** SE faltar um arquivo, ou o tamanho não corresponder ao publicado, ENTÃO o job deve sair com 1 e manter o último `_LATEST`.
 - **LS-REQ-06 — Disco e memória:** O job deve processar um arquivo por vez, sem carregar um arquivo inteiro na memória, e apagar o original depois do recorte.
-- **LS-REQ-07 — Minimização:** Nenhum pacote deve trazer nome, CPF, documento mascarado, representante legal nem faixa etária. As pessoas aparecem só como chave opaca.
-- **LS-REQ-19 — Equipe do gabinete:** O job deve ler a página pública `camara.leg.br/deputados/<id>/pessoal-gabinete?ano=<ano>` de cada deputado e ano da coleta e guardar deputado, chave do nome, início e fim do exercício.
+- **LS-REQ-07 — Minimização:** Nenhum pacote destas fontes deve trazer CPF, documento mascarado, representante legal nem faixa etária. Nome de sócio, assessor e doador entra como a fonte publica; o cruzamento usa chave opaca.
+- **LS-REQ-19 — Equipe do gabinete:** O job deve ler a página pública `camara.leg.br/deputados/<id>/pessoal-gabinete?ano=<ano>` de cada deputado e ano da coleta e guardar deputado, nome, chave do nome, início e fim do exercício.
 - **LS-REQ-20 — Página mudou:** SE uma página não tiver a tabela esperada, ENTÃO o job deve sair com 1 e manter o último `_LATEST`.
-- **LS-REQ-21 — Doações:** O job deve ler as receitas de candidatos publicadas pelo TSE e guardar só as doações de pessoa física, em dinheiro, a deputados da coleta: deputado, eleição, chave do doador, valor e data.
+- **LS-REQ-21 — Doações:** O job deve ler as receitas de candidatos publicadas pelo TSE e guardar só as doações de pessoa física, em dinheiro, a deputados da coleta: deputado, eleição, nome e chave do doador, valor e data.
 - **LS-REQ-22 — Candidato certo:** O job deve ligar candidato e deputado por nome civil, UF e cargo. SE houver mais de um candidato possível, ENTÃO o deputado deve ficar fora da Regra 3 e o log deve contar o caso.
 
 ### Regras
@@ -81,21 +81,21 @@ Medição de 2026-12-28 na CEAP de 2023 a 2026, com **todos** os fornecedores: 4
 ### Revisão e perfil
 
 - **LS-REQ-15 — Texto público:** O perfil deve dizer qual é o vínculo em uma frase por Regra, quanto o fornecedor cobrou e o que o Indício não prova, com o selo "não verificado" até a decisão.
-- **LS-REQ-16 — Sem nome de terceiro:** Nome de sócio, assessor ou doador não deve entrar na publicação, no Postgres do web, no HTML nem nos logs (INV-6).
-- **LS-REQ-17 — Conferência:** A tela de revisão deve mostrar o CNPJ e o link da página oficial de cada fonte (Receita, equipe do gabinete na Câmara, contas de campanha no TSE).
+- **LS-REQ-16 — Nome só para o revisor:** Nome de sócio, assessor ou doador deve aparecer na tela de revisão, que pede login, e não deve aparecer em página pública, em resposta sem sessão de revisor nem nos logs (INV-6).
+- **LS-REQ-17 — Conferência:** A tela de revisão deve mostrar o nome da pessoa do vínculo, o CNPJ e o link da página oficial de cada fonte (Receita, equipe do gabinete na Câmara, contas de campanha no TSE).
 - **LS-REQ-18 — Muitas despesas:** A revisão e o perfil devem continuar legíveis com pelo menos 100 despesas no mesmo Indício.
 - **LS-REQ-24 — Empresário individual:** SE o nome da empresa é o nome da pessoa, ENTÃO o perfil deve mostrar "empresa individual" no lugar do nome.
 
 ## Decisões de arquitetura
 
 - **Recorte no lugar do arquivo inteiro (exceção ao AD-16).** Os arquivos trazem milhões de pessoas sem relação com a CEAP. Vale para sócios e doações. **Custo:** se a fonte apagar o arquivo, ficam só o hash e o recorte.
-- **O recorte guardado também não tem nomes.** O próprio pacote é o recorte, já com chaves opacas e com o arquivo e a linha de origem de cada registro. Nada destas fontes entra em `rapadura-raw/`. **Custo:** um erro na normalização do nome exige baixar a fonte de novo.
-- **Duas chaves opacas.** O segredo e a versão da normalização do nome formam um identificador (`key_id`). `name_key` é o HMAC-SHA-256 do nome normalizado e liga dono e assessor. `person_key` é o HMAC do nome com os seis dígitos visíveis do CPF e liga sócios entre si e com doadores. O segredo fica no ambiente da ingestão. Hash simples não serve: quem tem a base pública descobriria o nome por tentativa. **Custo:** trocar o segredo exige refazer os três pacotes juntos; cada pacote registra o `key_id`, e a Regra para se eles diferirem.
+- **O recorte guarda o nome, nunca o documento.** O próprio pacote é o recorte, com o nome, as chaves opacas e o arquivo e a linha de origem de cada registro. Nada destas fontes entra em `rapadura-raw/`. **Custo:** o nome passa a existir no S3 e no Postgres do web. Os dois são privados, e a rota pública não lê esse campo.
+- **Duas chaves opacas.** O segredo e a versão da normalização do nome formam um identificador (`key_id`). `name_key` é o HMAC-SHA-256 do nome normalizado e liga dono e assessor. `person_key` é o HMAC do nome com os seis dígitos visíveis do CPF e liga sócios entre si e com doadores. O segredo fica no ambiente da ingestão. Hash simples não serve: quem tem a base pública descobriria por tentativa os seis dígitos do CPF. **Custo:** trocar o segredo exige refazer os três pacotes juntos; cada pacote registra o `key_id`, e a Regra para se eles diferirem.
 - **Identidade separada da evidência (muda o AD-19).** Hoje o id usa todas as evidências, então cada nota mensal criaria outro Indício e a decisão se perderia. A Regra passa a informar as chaves de identidade: a despesa mais antiga de cada fornecedor do vínculo. Na Regra atual nenhum id muda.
 - **Fornecedor sem quadro de sócios.** O pacote de sócios traz também a chave do nome do fornecedor na CEAP quando ele é pessoa física ou não aparece nos arquivos de sócios. É assim que empresários individuais entram nas Regras. Só casa quando o nome do fornecedor é o nome da pessoa; nome fantasia junto do nome fica de fora.
 - **Sem Splink.** Nome completo igual basta na Regra 1; nome mais seis dígitos, nas outras. Nenhuma ligação usa só sobrenome (INV-4).
 - **Valor do documento.** O total soma `document_value_cents` menos a glosa, uma vez por `document_id`. O líquido continua fora (AD-28).
-- **Contratos aditivos.** Pacotes novos `company_partners`, `office_staff` e `campaign_donations`. `Indicio` ganha a lista opcional de fornecedores do vínculo (nome, CNPJ, total). O leitor sai antes do escritor (AD-36).
+- **Contratos aditivos.** Pacotes novos `company_partners`, `office_staff` e `campaign_donations`. `Indicio` ganha a lista opcional de fornecedores do vínculo (nome, CNPJ, total) e o nome da pessoa do vínculo, marcado como restrito à revisão. O leitor sai antes do escritor (AD-36).
 
 ## Histórias
 
@@ -116,7 +116,7 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 
 - As fixtures sintéticas atravessam ingestão, inteligência, revisão e perfil. Diretor, filial, condomínio, sócio que entrou depois, grupo comercial, conta de telefone, doação estimada e assessor de outro gabinete não geram Indício.
 - Uma nota nova do mesmo vínculo mantém o id e a decisão.
-- Uma busca pelos nomes sintéticos de sócio, assessor e doador nos pacotes, no Postgres, no HTML e nos logs não encontra nada.
+- Uma busca pelos nomes sintéticos de sócio, assessor e doador nas páginas públicas, nas respostas sem sessão e nos logs não encontra nada. Na tela de revisão, eles aparecem.
 - O ensaio com os dados reais roda na máquina do autor. **O autor lê todos os casos, com as notas abertas, antes de qualquer publicação.**
 
 ## Riscos
@@ -137,7 +137,8 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 
 - Decision (2026-12-28, autor): a Regra "mesma nota paga mais de uma vez" foi rejeitada, porque aponta erro de controle e não algo suspeito.
 - Decision (2026-12-28, autor): fazer as três Regras e avaliá-las.
-- Decision (2026-12-28, proposta no plano e não contestada pelo autor): nome de terceiro fica fora até da tela de revisão, e só o recorte é guardado. O autor pode mudar a primeira até a S8.
+- Decision (2026-12-28, proposta no plano e não contestada pelo autor): só o recorte das fontes é guardado.
+- Decision (2026-12-29, autor): nome de sócio, assessor e doador aparece na tela de revisão, porque os dados são públicos na origem. Substitui a proposta de escondê-los até do revisor. O perfil público continua sem esses nomes; mostrá-los lá pede outra decisão do autor e a revisão do INV-6.
 - Finding (2026-12-28): foram abertas as notas de uma versão anterior da Regra 1, com 140 casos. Nas que têm texto legível, o serviço é quase sempre redes sociais, vídeo ou foto do deputado.
 - Parked: página de "números da cota", só com fatos, no estilo do Serenata de Amor. Usa os dados que já existem e não precisa de revisão.
 - Parked: divulgação nos 120 dias antes da eleição, que o mesmo Ato proíbe a candidatos. Pela data da nota seriam 49, quase todas de serviço anterior faturado depois. Pelo mês do serviço sobra um deputado com volume.
