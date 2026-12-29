@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.0](https://github.com/rapadura-br/rapadura/compare/contracts-v0.5.0...contracts-v0.6.0) (2026-12-29)
+
+
+### Features
+
+* **ingestion:** collect the campaign donations to the deputies ([#82](https://github.com/rapadura-br/rapadura/issues/82)) ([f89a15c](https://github.com/rapadura-br/rapadura/commit/f89a15c5fe6b0bd2003e4c3934a45eb2c13741b4))
+* **ingestion:** collect the office staff from the open data ([#79](https://github.com/rapadura-br/rapadura/issues/79)) ([8129084](https://github.com/rapadura-br/rapadura/commit/81290840ff2e8052512c46ea8708dbf931322044))
+* **ingestion:** collect the partners behind the CEAP suppliers ([#72](https://github.com/rapadura-br/rapadura/issues/72)) ([f8c88e2](https://github.com/rapadura-br/rapadura/commit/f8c88e2cbc15a3fec04ae66643779cd22dfc8625))
+* **intelligence:** point out suppliers owned by the staff of the deputy ([#85](https://github.com/rapadura-br/rapadura/issues/85)) ([1f1f66d](https://github.com/rapadura-br/rapadura/commit/1f1f66d92617a06b72e9cdeb0e28322d29591fc8))
+
 ## [0.5.0](https://github.com/rapadura-br/rapadura/compare/contracts-v0.4.0...contracts-v0.5.0) (2026-12-28)
 
 
