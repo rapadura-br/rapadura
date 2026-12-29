@@ -37,7 +37,7 @@ def test_review_history(
         run, _, findings = inspect_publication(store, source)
         assert run not in publications
         publications.add(run)
-        assert findings == [(*original[:3], version, *original[4:7], pending)]
+        assert findings == [(*original[:3], version, *original[4:7], pending, *original[8:])]
 
     confirmed = reviews({**CONFIRMED, "decided_at": "2026-12-18T03:00:00.123Z"})
     check(confirmed, 1, False)
@@ -64,7 +64,7 @@ def test_first_empty_snapshot_is_pinned_and_replayed(
     rule_version(2)
     assert run_job() == 0
     first, _, original = inspect_publication(store)
-    assert [(row[0], row[-1]) for row in original] == [(FINDING, False)]
+    assert [(row[0], row[7]) for row in original] == [(FINDING, False)]
     previous = snapshot(store)
     empty = reviews()
     key = f"{empty.prefix}/{empty.run_id}/_manifest.json"
@@ -158,7 +158,7 @@ def test_only_the_stale_finding_needs_review(
     decisions = reviews(CONFIRMED, {"indicio_id": other_id, "rule_version": 2})
     assert run_job() == 0
     _, _, findings = inspect_publication(store, decisions)
-    assert sorted((row[1], row[-1]) for row in findings) == [("camara:007", True), ("camara:008", False)]
+    assert sorted((row[1], row[7]) for row in findings) == [("camara:007", True), ("camara:008", False)]
 
 
 def test_duplicate_unmatched_id_invalidates_matching_decision(

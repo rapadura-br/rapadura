@@ -379,15 +379,15 @@ def test_unverifiable_evidence_aborts_publication(
         }
         model = project / "models/refined/indicios.sql"
         sql = model.read_text()
-        assert "grounded.*," in sql
-        model.write_text(sql.replace("grounded.*,", f"grounded.* replace ({replacements[flaw]}),"))
+        assert "grounded.* exclude (link)," in sql
+        model.write_text(sql.replace("exclude (link),", f"exclude (link) replace ({replacements[flaw]}),"))
 
     original = build.rebuild
     failures = []
 
-    def record_failures(package: Package, database: Path, reviews: Package | None) -> None:
+    def record_failures(package: Package, database: Path, *others: object) -> None:
         try:
-            original(package, database, reviews)
+            original(package, database, *others)
         except subprocess.CalledProcessError:
             results = json.loads((database.parent / "target/run_results.json").read_bytes())["results"]
             failures.extend(row["unique_id"] for row in results if row["status"] == "fail")

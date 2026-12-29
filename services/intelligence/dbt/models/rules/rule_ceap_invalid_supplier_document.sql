@@ -38,7 +38,8 @@ select
     '{{ rule.severity }}' as severity,
     [citation] as evidence,
     'DIRECT_ID' as match_basis,
-    [citation.record_key] as identity_keys
+    [citation.record_key] as identity_keys,
+    null as link
 from remainders
 where digits[-2] <> case when first_remainder < 2 then 0 else 11 - first_remainder end
    or digits[-1] <> case when second_remainder < 2 then 0 else 11 - second_remainder end

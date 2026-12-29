@@ -12,14 +12,14 @@
       "message": "rapadura.publication.v1.Politician",
       "rowCount": "1",
       "sizeBytes": "1088",
-      "sha256": "54d2fb31b5101b8bfd827ba136d8a276f3d55fdcef793f23d8a1d4f9814afd0e"
+      "sha256": "2256b04fdb069cc141c35944b355965e1259827895e1fa6e12988e643d398b0e"
     },
     {
       "path": "indicios.parquet",
       "message": "rapadura.publication.v1.Indicio",
       "rowCount": "1",
-      "sizeBytes": "5178",
-      "sha256": "b180601be2c0530d82ee406da4942dbe83761baaa6e6899e938317809a9d1382"
+      "sizeBytes": "8117",
+      "sha256": "6f00b4b226cebd9cc99d0dc99696985ff3aacfdad15cffc9be233ac3e719e6b8"
     }
   ]
 }
