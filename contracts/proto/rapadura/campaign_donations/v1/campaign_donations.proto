@@ -1,0 +1,54 @@
+// campaign_donations package: money given by people to the campaigns of the deputies in the CEAP (LS-REQ-07, LS-REQ-21).
+//
+// The source publishes the whole CPF of each donor. No package has it: people are matched by opaque keys, made as in
+// `company_partners` and comparable only between packages whose source files carry the same `key_id`.
+// The names are for the review screen; the public profile does not show them (LS-REQ-16).
+syntax = "proto3";
+
+package rapadura.campaign_donations.v1;
+
+// One donation in money from one person. Donated goods and services ("estimável") are left out.
+// Written to donations.parquet.
+message Donation {
+  // Id of the deputy in the Câmara, the same as `collections_ceap` has in `deputy_registration_id`.
+  string deputy_registration_id = 1;
+  int32 election_year = 2;
+  // State and office the deputy ran for, as the source writes them.
+  string state = 3;
+  string office = 4;
+  // SQ_CANDIDATO, the id in the address of the candidate's page at the TSE.
+  string candidate_id = 5;
+  // SQ_RECEITA, unique in the package together with the year.
+  string receipt_id = 6;
+  // Name of the donor in the Receita register, or the one the campaign gave when the source has no other.
+  string donor_name = 7;
+  // HMAC-SHA-256 of the normalized name, alone and with the six CPF digits the Receita leaves visible.
+  string name_key = 8;
+  string person_key = 9;
+  int64 value_cents = 10;
+  // YYYY-MM-DD.
+  string donated_on = 11;
+  // SHA-256 of the original CSV and the 1-based physical line in it.
+  string source_sha256 = 12;
+  int64 source_line = 13;
+}
+
+// One row per original read in the run: the list of deputies, which gives their civil names, and the donations of each
+// election. No original is kept: they list millions of people unrelated to the CEAP. Written to source_files.parquet.
+message SourceFile {
+  // Absent for the list of deputies.
+  optional int32 election_year = 1;
+  // URL of the download, and the name of the CSV: for the donations, a file inside the zip of that URL.
+  string source_url = 2;
+  string file_name = 3;
+  // Size in bytes and lowercase hex SHA-256 of the CSV.
+  int64 size_bytes = 4;
+  string sha256 = 5;
+  // Rows in the original, header excluded, and rows used from it.
+  int64 row_count = 6;
+  int64 kept_row_count = 7;
+  // UTC ISO 8601 with Z.
+  string fetched_at = 8;
+  // Names the secret and the name rules behind every key of the run. It does not reveal the secret.
+  string key_id = 9;
+}

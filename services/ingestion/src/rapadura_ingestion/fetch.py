@@ -11,10 +11,11 @@ import urllib.error
 import urllib.request
 import zipfile
 import zlib
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -30,6 +31,9 @@ MAX_LISTING_BYTES = 5_000_000
 # The employees file has 3.5 MB.
 MAX_DATED_BYTES = 50_000_000
 _CHUNK_BYTES = 1 << 20
+# Part of a remote file per request. The TSE server often stalls: a small part is cheap to ask again.
+PART_BYTES = 1 << 21
+PART_TIMEOUT_S = 60.0
 
 OnRetry = Callable[[str, int, float, "DownloadError"], None]
 
@@ -61,13 +65,19 @@ _NO_REDIRECT = urllib.request.build_opener(_NoRedirect)
 
 @contextmanager
 def _open(
-    url: str, open_url: Callable[..., Any], *, status: int = 200, method: str = "GET", timeout: float
+    url: str,
+    open_url: Callable[..., Any],
+    *,
+    status: int = 200,
+    method: str = "GET",
+    timeout: float,
+    headers: Mapping[str, str] | None = None,
 ) -> Iterator[Any]:
     """The response, with every failure of the request or of the reads inside the block as a `DownloadError`."""
     if urlparse(url).scheme not in {"http", "https"}:
         raise DownloadError(f"refusing to fetch a non-HTTP URL: {url}")
-    headers = {"Depth": "1"} if method == "PROPFIND" else {}
-    request = urllib.request.Request(url, method=method, headers=headers)  # noqa: S310 - scheme checked above
+    depth = {"Depth": "1"} if method == "PROPFIND" else {}
+    request = urllib.request.Request(url, method=method, headers={**depth, **(headers or {})})  # noqa: S310 - scheme checked above
     try:
         with open_url(request, timeout=timeout) as response:
             if response.status != status:
@@ -151,6 +161,66 @@ def with_retries[T](
         return fetch(url)
 
     return fetch_with_retries
+
+
+class _RemoteFile(io.RawIOBase):
+    """A file on a server that answers byte ranges, read by parts, each one tried again on its own."""
+
+    def __init__(self, url: str, *, delays: Sequence[float], on_retry: OnRetry) -> None:
+        self._url = url
+        self._retrying = partial(with_retries, delays=delays, on_retry=on_retry)
+        self._position = 0
+        self._size, self._etag = self._retrying(self._describe)(url)
+
+    def _describe(self, url: str) -> tuple[int, str]:
+        with _open(url, _NO_REDIRECT.open, method="HEAD", timeout=PART_TIMEOUT_S) as response:
+            size, etag = response.headers.get("Content-Length") or "", response.headers.get("ETag") or ""
+        if not size.isdecimal() or not etag:
+            raise DownloadError(f"{url} does not say its size or version")
+        return int(size), etag
+
+    def _part(self, first: int, last: int, url: str) -> bytes:
+        headers = {"Range": f"bytes={first}-{last}"}
+        with _open(url, _NO_REDIRECT.open, status=206, timeout=PART_TIMEOUT_S, headers=headers) as response:
+            if response.headers.get("ETag") != self._etag:
+                raise DownloadError(f"{url} changed while it was read")
+            if response.headers.get("Content-Range") != f"bytes {first}-{last}/{self._size}":
+                raise DownloadError(f"{url} answered another part of the file")
+            data: bytes = response.read(last - first + 1)
+        if len(data) != last - first + 1:
+            raise DownloadError(f"{url} was cut", transient=True)
+        return data
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self._position
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        start = {io.SEEK_SET: 0, io.SEEK_CUR: self._position, io.SEEK_END: self._size}[whence]
+        if start + offset < 0:
+            raise OSError("negative seek position")  # as a local file does; zipfile relies on it
+        self._position = start + offset
+        return self._position
+
+    def readinto(self, buffer: memoryview[int], /) -> int:  # type: ignore[override]
+        size = min(len(buffer), PART_BYTES, self._size - self._position)
+        if size <= 0:
+            return 0
+        first = self._position
+        data = self._retrying(partial(self._part, first, first + size - 1))(self._url)
+        buffer[:size] = data
+        self._position += size
+        return size
+
+
+def open_remote(url: str, *, delays: Sequence[float], on_retry: OnRetry) -> io.BufferedReader:
+    """A remote file as a local one. Only the parts that are read are downloaded."""
+    return io.BufferedReader(_RemoteFile(url, delays=delays, on_retry=on_retry), PART_BYTES)
 
 
 def extract_csv(archive: bytes) -> bytes:

@@ -67,7 +67,7 @@ Medição de 2026-12-28 na CEAP de 2023 a 2026, com **todos** os fornecedores: 4
 - **LS-REQ-19 — Equipe do gabinete:** O job deve ler o arquivo de funcionários dos Dados Abertos da Câmara e guardar, para quem está no gabinete de um deputado, o deputado, o nome, a chave do nome, as datas de nomeação e de início do histórico e a primeira e a última data em que a pessoa apareceu no arquivo. O job não deve ler páginas que o `robots.txt` do site recusa.
 - **LS-REQ-20 — Formato mudou:** SE o arquivo não tiver as colunas esperadas ou ninguém em gabinete, ENTÃO o job deve sair com 1 e manter o último `_LATEST`.
 - **LS-REQ-21 — Doações:** O job deve ler as receitas de candidatos publicadas pelo TSE e guardar só as doações de pessoa física, em dinheiro, a deputados da coleta: deputado, eleição, nome e chave do doador, valor e data.
-- **LS-REQ-22 — Candidato certo:** O job deve ligar candidato e deputado por nome civil, UF e cargo. SE houver mais de um candidato possível, ENTÃO o deputado deve ficar fora da Regra 3 e o log deve contar o caso.
+- **LS-REQ-22 — Candidato certo:** O job deve ligar candidato e deputado por nome civil, UF e cargo. O nome civil vem da lista de deputados dos Dados Abertos da Câmara, e a UF, da CEAP. O cargo fica no pacote para a conferência e não filtra, porque o deputado pode ter disputado outro. SE houver mais de um candidato possível, ENTÃO o deputado deve ficar fora da Regra 3 naquela eleição e o log deve contar o caso. Candidaturas com o mesmo CPF são da mesma pessoa.
 
 ### Regras
 
@@ -128,7 +128,7 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 - **Dia sem coleta.** O arquivo de funcionários só mostra o presente. SE o job ficar dias sem rodar, ENTÃO a saída de alguém fica registrada na última coleta em que a pessoa apareceu, antes da data real. O histórico só existe no nosso pacote; perder o armazenamento perde o histórico.
 - **`robots.txt` da Receita.** O servidor `arquivos.receitafederal.gov.br` recusa todos os robôs (`Disallow: /`), e a S1 baixa dele o arquivo que a própria Receita publica para download. O autor decide antes da primeira rodada em produção se mantém, pede confirmação à Receita ou usa outra via.
 - **CPF do candidato.** O TSE deixou de publicar o CPF do candidato em 2026. Dois deputados têm homônimo entre os candidatos de 2022; sem UF e cargo a ligação erraria.
-- **Capacidade.** Cerca de 0,7 GB por mês da Receita e 0,9 GB por eleição do TSE, em disco temporário. O E04 precisa contar isso.
+- **Capacidade.** Cerca de 0,7 GB por mês da Receita, em disco temporário. Do TSE, cerca de 65 MB por rodada, sem disco: os zips das duas eleições somam 0,9 GB, e o job lê só o arquivo de receitas dentro de cada um. O E04 precisa contar isso.
 
 ## Boundaries
 
@@ -147,6 +147,8 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 - Decision (2026-12-29, autor): aceito o risco de a despesa mais antiga mudar. Quando acontecer, o Indício ganha outro id e pede outra revisão.
 - Decision (2026-12-28, proposta no plano e não contestada pelo autor): só o recorte das fontes é guardado.
 - Decision (2026-12-29, autor): nome de sócio, assessor e doador aparece na tela de revisão, porque os dados são públicos na origem. Substitui a proposta de escondê-los até do revisor. O perfil público continua sem esses nomes; o autor quer mostrá-los lá numa versão futura (ver Notes do INIT-06).
+- Implementation note (2026-12-29, S6): o TSE reescreve os arquivos a cada poucos dias, com a data da geração em cada linha. "Nada mudou" compara as doações guardadas, não o hash do arquivo. O servidor não tem `robots.txt` e aceita leitura por partes; cada parte tem as próprias tentativas, porque ele trava com frequência.
+- Finding (2026-12-29, S6): ensaio real com 861 deputados da CEAP. Em 2022, 790 ligados a um candidato e 10.644 doações; em 2026, 665 ligados, 1 fora por ter duas candidaturas e 8.737 doações. Nome igual em outra UF aparece em 1 deputado em 2022 e em 3 em 2026, então homônimo na mesma UF é possível, mas raro. Os pacotes de sócios e doações juntos reencontram 15 pares na Regra 3.
 - Finding (2026-12-28): foram abertas as notas de uma versão anterior da Regra 1, com 140 casos. Nas que têm texto legível, o serviço é quase sempre redes sociais, vídeo ou foto do deputado.
 - Implementation (2026-12-29, S2): a decisão de revisão não diz a Regra. Com Indício atual, o limite da versão é o da Regra dele; sem Indício atual, é a maior versão entre todas as Regras.
 - Risk (2026-12-29, achado na S2): na Regra 1, duas pessoas ligadas ao mesmo fornecedor e deputado teriam a mesma chave de identidade, e a rodada pararia por id repetido. A S4 precisa resolver, por exemplo com um Indício por fornecedor que cite as duas.
