@@ -246,10 +246,10 @@ def test_injected_candidates_do_not_reach_either_parquet(
         union all
         select * replace ([] as evidence) from direct where politician_id is not null
     """)
-    refined = project / "models/refined/indicios.sql"
-    sql = refined.read_text()
-    assert "ref('rule_ceap_invalid_supplier_document')" in sql
-    refined.write_text(sql.replace("ref('rule_ceap_invalid_supplier_document')", "ref('injected')"))
+    macros = project / "macros/rules.sql"
+    sql = macros.read_text()
+    assert "ref('rule_' ~ rule_id)" in sql
+    macros.write_text(sql.replace("ref('rule_' ~ rule_id)", "ref('injected')"))
     assert job.main(clock=fixed_clock, hex_source=hex_source) == 0
     rebuilt_run, politicians, findings = inspect_publication(FileStorage(rebuilt))
     assert rebuilt_run != original_run

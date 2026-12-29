@@ -72,3 +72,14 @@ class PartnersSettings(PersonKeySettings):
         if urlparse(value).scheme not in {"http", "https"}:
             raise ValueError("RAPADURA_RECEITA_BASE_URL must be http:// or https://")
         return value.rstrip("/")
+
+
+class OfficeStaffSettings(PersonKeySettings):
+    office_staff_url: str = "https://dadosabertos.camara.leg.br/arquivos/funcionarios/csv/funcionarios.csv"
+
+    @field_validator("office_staff_url")
+    @classmethod
+    def _office_staff_http_only(cls, value: str) -> str:
+        if urlparse(value).scheme not in {"http", "https"}:
+            raise ValueError("RAPADURA_OFFICE_STAFF_URL must be http:// or https://")
+        return value

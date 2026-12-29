@@ -39,6 +39,8 @@ Medição de 2026-12-28 na CEAP de 2023 a 2026, com **todos** os fornecedores: 4
 | 2. `ceap_linked_suppliers` | Duas empresas com sócio em comum cobram do mesmo deputado em pelo menos 2 meses iguais; cada uma recebeu R$ 10 mil ou mais e atende até 10 deputados | 23 pares, 21 deputados, R$ 6,3 milhões |
 | 3. `ceap_donor_supplier` | O dono do fornecedor doou R$ 1.000 ou mais em dinheiro à campanha do deputado em 2022 ou 2026; o fornecedor recebeu R$ 10 mil ou mais dele e atende até 10 deputados | 15 pares, 13 deputados, R$ 3,4 milhões |
 
+**A Regra 1 começa pequena.** Os números da tabela usam o histórico das páginas de gabinete, que não será coletado (LS-REQ-19). Com o arquivo aberto, que só traz a equipe do dia, a medição de 2026-12-29 acha 4 fornecedores, 4 deputados e 7 notas pela data de nomeação, ou 7, 7 e 15 pela data de início do histórico. A coleta diária passa a registrar as saídas, e a Regra cresce com o tempo.
+
 **Por que confiar no nome na Regra 1.** A Câmara publica o nome do servidor, sem documento. Nas subcotas de serviço há 188 pares de fornecedor e pessoa do gabinete do próprio deputado, em qualquer período. O mesmo cruzamento com o gabinete de outro deputado dá em média 0,45 par. Homônimo existe, mas é exceção.
 
 **Por que dinheiro na Regra 3.** Muitas doações são "estimadas": o próprio prestador doou serviço à campanha. Isso é comum e diz pouco. Sem esse filtro seriam 41 pares.
@@ -62,8 +64,8 @@ Medição de 2026-12-28 na CEAP de 2023 a 2026, com **todos** os fornecedores: 4
 - **LS-REQ-05 — Fonte incompleta:** SE faltar um arquivo, ou o tamanho não corresponder ao publicado, ENTÃO o job deve sair com 1 e manter o último `_LATEST`.
 - **LS-REQ-06 — Disco e memória:** O job deve processar um arquivo por vez, sem carregar um arquivo inteiro na memória, e apagar o original depois do recorte.
 - **LS-REQ-07 — Minimização:** Nenhum pacote destas fontes deve trazer CPF, documento mascarado, representante legal nem faixa etária. Nome de sócio, assessor e doador entra como a fonte publica; o cruzamento usa chave opaca.
-- **LS-REQ-19 — Equipe do gabinete:** O job deve ler a página pública `camara.leg.br/deputados/<id>/pessoal-gabinete?ano=<ano>` de cada deputado e ano da coleta e guardar deputado, nome, chave do nome, início e fim do exercício.
-- **LS-REQ-20 — Página mudou:** SE uma página não tiver a tabela esperada, ENTÃO o job deve sair com 1 e manter o último `_LATEST`.
+- **LS-REQ-19 — Equipe do gabinete:** O job deve ler o arquivo de funcionários dos Dados Abertos da Câmara e guardar, para quem está no gabinete de um deputado, o deputado, o nome, a chave do nome, as datas de nomeação e de início do histórico e a primeira e a última data em que a pessoa apareceu no arquivo. O job não deve ler páginas que o `robots.txt` do site recusa.
+- **LS-REQ-20 — Formato mudou:** SE o arquivo não tiver as colunas esperadas ou ninguém em gabinete, ENTÃO o job deve sair com 1 e manter o último `_LATEST`.
 - **LS-REQ-21 — Doações:** O job deve ler as receitas de candidatos publicadas pelo TSE e guardar só as doações de pessoa física, em dinheiro, a deputados da coleta: deputado, eleição, nome e chave do doador, valor e data.
 - **LS-REQ-22 — Candidato certo:** O job deve ligar candidato e deputado por nome civil, UF e cargo. O nome civil vem da lista de deputados dos Dados Abertos da Câmara, e a UF, da CEAP. O cargo fica no pacote para a conferência e não filtra, porque o deputado pode ter disputado outro. SE houver mais de um candidato possível, ENTÃO o deputado deve ficar fora da Regra 3 naquela eleição e o log deve contar o caso. Candidaturas com o mesmo CPF são da mesma pessoa.
 
@@ -73,7 +75,7 @@ Medição de 2026-12-28 na CEAP de 2023 a 2026, com **todos** os fornecedores: 4
 - **LS-REQ-09 — Datas:** Só contam as despesas a partir da entrada do dono na empresa. Na Regra 1, só as emitidas entre o início do exercício e 6 meses depois do fim.
 - **LS-REQ-10 — Limites:** Os valores mínimos, meses e número de deputados da tabela acima ficam na versão da Regra.
 - **LS-REQ-23 — Subcotas:** As Regras 2 e 3 devem olhar só escritório, consultoria, divulgação, segurança, locação (veículo, aeronave e embarcação) e cursos. A Regra 1 deve olhar todas, menos telefonia, em que a conta sai no nome de assessores.
-- **LS-REQ-11 — Um Indício por vínculo:** A Regra 1 gera um Indício por deputado, fornecedor e pessoa. A Regra 2, um por deputado e grupo de empresas. A Regra 3, um por deputado, fornecedor e doador.
+- **LS-REQ-11 — Um Indício por vínculo:** A Regra 1 gera um Indício por deputado e fornecedor, que cita todas as pessoas do vínculo. A Regra 2, um por deputado e grupo de empresas. A Regra 3, um por deputado, fornecedor e doador.
 - **LS-REQ-12 — Evidência:** O Indício deve citar todas as despesas do vínculo e os registros das fontes que o sustentam (INV-1).
 - **LS-REQ-13 — Identidade estável:** QUANDO chega uma nota nova do mesmo vínculo, o id do Indício deve permanecer igual. QUANDO entra uma empresa nova no grupo, o id deve mudar e pedir outra revisão.
 - **LS-REQ-14 — Várias Regras:** A publicação deve unir as Regras por nome e conferir a versão de cada uma.
@@ -103,7 +105,7 @@ Medição de 2026-12-28 na CEAP de 2023 a 2026, com **todos** os fornecedores: 4
 | --- | --- | --- | --- |
 | S1 — Os donos dos fornecedores viram pacote | O job grava `company_partners` com origem e sai com 0 na repetição | 01 a 08 | — |
 | S2 — Várias Regras publicam juntas | A Regra atual segue com os mesmos ids e outra entra sem mexer nela | 13, 14 | — |
-| S3 — A equipe dos gabinetes vira pacote | O job grava `office_staff` e falha se a página mudar | 07, 19, 20 | S1 |
+| S3 — A equipe dos gabinetes vira pacote | O job grava `office_staff` e falha se o formato mudar | 07, 19, 20 | S1 |
 | S4 — Regra 1 vira Indício | Dados sintéticos: acha o vínculo e ignora cada coincidência conhecida | 08 a 12, 16, 23 | S2, S3 |
 | S5 — Regra 2 vira Indício | Idem, com grupo de empresas | 08 a 12, 23 | S2 |
 | S6 — As doações viram pacote | O job grava `campaign_donations` só com deputados da coleta | 02 a 07, 21, 22 | S1 |
@@ -123,7 +125,8 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 
 - **Acusar quem não deve.** Homônimo é raro, mas possível. Defesas: nome completo, mesmo gabinete, conferência nas páginas oficiais e selo "não verificado".
 - **Sócios só do presente.** O arquivo traz os sócios atuais. SE o sócio sair, o Indício some na rodada seguinte, mesmo com despesas antigas. Os pacotes passam a guardar o histórico a partir da primeira rodada.
-- **Página da Câmara pode mudar.** A equipe do gabinete só existe em HTML, com cerca de 2.500 páginas por coleta completa. O job lê devagar, relê só o ano corrente e falha alto se o formato mudar.
+- **Dia sem coleta.** O arquivo de funcionários só mostra o presente. SE o job ficar dias sem rodar, ENTÃO a saída de alguém fica registrada na última coleta em que a pessoa apareceu, antes da data real. O histórico só existe no nosso pacote; perder o armazenamento perde o histórico.
+- **`robots.txt` da Receita.** O servidor `arquivos.receitafederal.gov.br` recusa todos os robôs (`Disallow: /`), e a S1 baixa dele o arquivo que a própria Receita publica para download. O autor decide antes da primeira rodada em produção se mantém, pede confirmação à Receita ou usa outra via.
 - **CPF do candidato.** O TSE deixou de publicar o CPF do candidato em 2026. Dois deputados têm homônimo entre os candidatos de 2022; sem UF e cargo a ligação erraria.
 - **Capacidade.** Cerca de 0,7 GB por mês da Receita, em disco temporário. Do TSE, cerca de 65 MB por rodada, sem disco: os zips das duas eleições somam 0,9 GB, e o job lê só o arquivo de receitas dentro de cada um. O E04 precisa contar isso.
 
@@ -137,11 +140,18 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 
 - Decision (2026-12-28, autor): a Regra "mesma nota paga mais de uma vez" foi rejeitada, porque aponta erro de controle e não algo suspeito.
 - Decision (2026-12-28, autor): fazer as três Regras e avaliá-las.
+- Finding (2026-12-29, S3): o `robots.txt` de `www.camara.leg.br` recusa `/deputados/*/*` para todos os robôs, e a página de equipe do gabinete está lá. O plano previa ler cerca de 2.500 dessas páginas, e a medição de 2026-12-28 as leu antes dessa checagem. A S3 trocou a fonte pelo arquivo dos Dados Abertos, que traz com o mesmo deputado 11.247 das 11.268 pessoas em exercício nas páginas. As páginas continuam servindo de link para o revisor conferir.
+- Open question (2026-12-29): pedir à Câmara, pela Lei de Acesso à Informação, o histórico da equipe dos gabinetes desde 2023 ou autorização para ler as páginas. Dono: autor.
+- Decision (2026-12-29, autor): na Regra 1, um Indício por fornecedor, que cita todas as pessoas ligadas a ele.
+- Finding (2026-12-29): estabilidade da despesa mais antiga. Entre as Coletas de 27 e 29 de dezembro, ela mudou em 1 de 119.066 pares de deputado e fornecedor, e em nenhum dos 10.974 com R$ 10 mil ou mais. No histórico todo, 259 de 10.953 pares desse porte (2,4%) têm como nota mais antiga uma que foi lançada em mês posterior ao da primeira lançada; é uma estimativa de quantos poderiam mudar de id ao longo do tempo. O autor decide antes da S4.
 - Decision (2026-12-28, proposta no plano e não contestada pelo autor): só o recorte das fontes é guardado.
 - Decision (2026-12-29, autor): nome de sócio, assessor e doador aparece na tela de revisão, porque os dados são públicos na origem. Substitui a proposta de escondê-los até do revisor. O perfil público continua sem esses nomes; o autor quer mostrá-los lá numa versão futura (ver Notes do INIT-06).
 - Implementation note (2026-12-29, S6): o TSE reescreve os arquivos a cada poucos dias, com a data da geração em cada linha. "Nada mudou" compara as doações guardadas, não o hash do arquivo. O servidor não tem `robots.txt` e aceita leitura por partes; cada parte tem as próprias tentativas, porque ele trava com frequência.
 - Finding (2026-12-29, S6): ensaio real com 861 deputados da CEAP. Em 2022, 790 ligados a um candidato e 10.644 doações; em 2026, 665 ligados, 1 fora por ter duas candidaturas e 8.737 doações. Nome igual em outra UF aparece em 1 deputado em 2022 e em 3 em 2026, então homônimo na mesma UF é possível, mas raro. Os pacotes de sócios e doações juntos reencontram 15 pares na Regra 3.
 - Finding (2026-12-28): foram abertas as notas de uma versão anterior da Regra 1, com 140 casos. Nas que têm texto legível, o serviço é quase sempre redes sociais, vídeo ou foto do deputado.
+- Implementation (2026-12-29, S2): a decisão de revisão não diz a Regra. Com Indício atual, o limite da versão é o da Regra dele; sem Indício atual, é a maior versão entre todas as Regras.
+- Risk (2026-12-29, achado na S2): na Regra 1, duas pessoas ligadas ao mesmo fornecedor e deputado teriam a mesma chave de identidade, e a rodada pararia por id repetido. A S4 precisa resolver, por exemplo com um Indício por fornecedor que cite as duas.
+- Risk (2026-12-29, achado na S2): a despesa mais antiga pode mudar se a Câmara incluir depois uma nota com data anterior, ou retirar a primeira. O id mudaria e pediria outra revisão. Medir com duas Coletas reais antes da S4.
 - Parked: página de "números da cota", só com fatos, no estilo do Serenata de Amor. Usa os dados que já existem e não precisa de revisão.
 - Parked: divulgação nos 120 dias antes da eleição, que o mesmo Ato proíbe a candidatos. Pela data da nota seriam 49, quase todas de serviço anterior faturado depois. Pelo mês do serviço sobra um deputado com volume.
 - Parked: reforços. Empresa aberta até 60 dias antes da primeira nota, com um só deputado e R$ 50 mil ou mais: 125. Notas quase em sequência para um só deputado: 54.

@@ -1,4 +1,5 @@
-"""Thin HTTP edge: download a CEAP zip and extract its single CSV (AD-25); list and download the Receita files."""
+"""Thin HTTP edge: download a CEAP zip and extract its single CSV (AD-25); list and download the Receita files;
+fetch the dated employees file of the Câmara."""
 
 from __future__ import annotations
 
@@ -12,6 +13,8 @@ import zipfile
 import zlib
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -25,6 +28,8 @@ RETRY_DELAYS_S = (10.0, 60.0)
 
 # A month listing has about 40 entries and 20 kB.
 MAX_LISTING_BYTES = 5_000_000
+# The employees file has 3.5 MB.
+MAX_DATED_BYTES = 50_000_000
 _CHUNK_BYTES = 1 << 20
 # Part of a remote file per request. The TSE server often stalls: a small part is cheap to ask again.
 PART_BYTES = 1 << 21
@@ -90,6 +95,22 @@ def fetch_url(url: str, timeout: float = DOWNLOAD_TIMEOUT_S) -> bytes:
     with _open(url, urllib.request.urlopen, timeout=timeout) as response:
         data: bytes = response.read()
     return data
+
+
+def fetch_dated(url: str, timeout: float = DOWNLOAD_TIMEOUT_S) -> tuple[bytes, datetime]:
+    """A whole file and the UTC time the source last wrote it."""
+    with _open(url, _NO_REDIRECT.open, timeout=timeout) as response:
+        modified = response.headers.get("Last-Modified") or ""
+        data: bytes = response.read(MAX_DATED_BYTES + 1)
+        cut = len(data) < int(response.headers.get("Content-Length") or 0)
+    if len(data) > MAX_DATED_BYTES:
+        raise DownloadError(f"{url} answered over {MAX_DATED_BYTES} bytes")
+    if cut:
+        raise DownloadError(f"{url} was cut", transient=True)
+    try:
+        return data, parsedate_to_datetime(modified).astimezone(UTC)
+    except ValueError:
+        raise DownloadError(f"{url} does not say when it was written") from None
 
 
 def list_folder(url: str, timeout: float = DOWNLOAD_TIMEOUT_S) -> bytes:

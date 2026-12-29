@@ -1,0 +1,50 @@
+// office_staff package: people who work in the office of a deputy, by name and with no document (LS-REQ-07, LS-REQ-19).
+//
+// The source lists only who works there on the day. Each package carries the rows of the one before, so the history
+// grows from the first run: a person who left keeps the last date they were seen.
+// The names are for the review screen; the public profile does not show them (LS-REQ-16).
+syntax = "proto3";
+
+package rapadura.office_staff.v1;
+
+// One period of one person in one office. A new appointment in the same office is another row.
+// Written to staff_members.parquet.
+message StaffMember {
+  // Id of the deputy in the Câmara, the same as `collections_ceap` has in `deputy_registration_id`.
+  string deputy_registration_id = 1;
+  // As the source writes it.
+  string staff_name = 2;
+  // HMAC-SHA-256 of the normalized name. Comparable only between packages whose source files carry the same `key_id`.
+  string name_key = 3;
+  // YYYY-MM-DD of the last appointment act (dataNomeacao). It may be later than the start of the work in the office.
+  optional string appointed_on = 4;
+  // YYYY-MM-DD from which the source has records of the person (dataInicioHistorico). It may be earlier than the start
+  // of the work in this office.
+  optional string history_start_on = 5;
+  // Dates of the first and of the last file that had the row. The person still works there when the last one is the date
+  // of the newest file; otherwise they left after it.
+  string first_seen_on = 6;
+  string last_seen_on = 7;
+  // SHA-256 of the file of `last_seen_on` and the 1-based line in it.
+  string source_sha256 = 8;
+  int64 source_line = 9;
+}
+
+// One row per file read since the first run. The original is not kept: it lists every employee of the Câmara.
+// Written to source_files.parquet.
+message SourceFile {
+  // UTC date the source generated the file (Last-Modified), YYYY-MM-DD.
+  string file_date = 1;
+  string source_url = 2;
+  // Size in bytes and lowercase hex SHA-256 of the file.
+  int64 size_bytes = 3;
+  string sha256 = 4;
+  // Rows in the original, and rows of people in the office of a deputy.
+  int64 row_count = 5;
+  int64 kept_row_count = 6;
+  // UTC ISO 8601 with Z.
+  string fetched_at = 7;
+  // Names the secret and the name rules behind the keys. Rows of older files are keyed again when it changes, so every
+  // row of a package has the same value.
+  string key_id = 8;
+}
