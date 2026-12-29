@@ -20,8 +20,8 @@ ALL = set(PROJECTS)
     [
         ("contracts/proto/rapadura/package/v1/manifest.proto", ALL),
         (".github/workflows/_python-service.yml", ALL),
-        ("services/ingestion/src/x.py", {"ingestion", "intelligence"}),
-        ("services/intelligence/dbt/models/x.sql", {"intelligence"}),
+        ("services/ingestion/src/x.py", {"ingestion", "intelligence", "web"}),
+        ("services/intelligence/dbt/models/x.sql", {"intelligence", "web"}),
         ("services/web/app/root.tsx", {"web"}),
         ("fixtures/ceap/Ano-2026.csv", {"ingestion", "intelligence", "web"}),
         ("pnpm-lock.yaml", {"contracts", "web"}),

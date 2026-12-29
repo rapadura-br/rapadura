@@ -38,6 +38,13 @@ O `just` prepara o ambiente da ingestão com o lockfile antes de iniciar os test
 - O sinal do líquido e a presença da legislatura variam entre Coletas. Em outro cenário, as duas linhas idênticas de 2024 recebem o mesmo cadastro. As duas ocorrências mantêm chaves e IDs distintos e estáveis após a reconstrução.
 - A suíte confere os schemas e a linhagem, repete o run intacto e altera apenas os bytes do manifesto. Também remove ou altera cada Parquet de entrada em testes isolados e verifica que nenhum pacote é publicado em caso de falha.
 
+## Da Coleta ao perfil público (os três serviços)
+
+`with_site.py` sobe em `127.0.0.1` uma cópia local do site da Câmara, com estas amostras, e roda um comando contra ela: `python3 fixtures/ceap/with_site.py just run-pipeline`, ou `just run-pipeline-fixture`. É a entrada do E2E da AD-24.
+
+- As linhas reais não geram Indício. Por isso cada ano ganha uma despesa sintética do cadastro `001` ("Fixture Deputy 001"), com um CNPJ sintético de dígito errado. Nenhum parlamentar real recebe um Indício de teste.
+- Um ano sem amostra própria reusa a mais nova, com o `numAno` trocado. Assim o fluxo não depende da data em que roda.
+
 ## Regras
 
 - Só dados públicos da Câmara, com CPF e nome de pessoa física trocados por valores fictícios. Nomes de parlamentares ficam.

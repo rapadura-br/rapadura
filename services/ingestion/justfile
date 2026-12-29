@@ -14,6 +14,10 @@ descriptor_set := module_directory() / "../../contracts/gen/rapadura.binpb"
 gen:
     just --justfile ../../contracts/justfile gen
 
+# One run of one job: `ceap` by default, or `just ingestion::run partners`.
+run *args: gen
+    uv run --locked python -m rapadura_ingestion {{args}}
+
 # Unit + integration. S3 tests skip locally unless RAPADURA_TEST_S3_ENDPOINT is exported (`just services-up`).
 test *args: gen
     uv run --locked pytest -n auto --cov --cov-report=term {{args}}

@@ -50,9 +50,25 @@ test: services-up
 test-tooling:
     uv run --no-project --python 3.15 --with pytest==9.2.0 pytest -q scripts/ci/tests
 
-# Placeholders owned by E01/E04: kept so the verb exists from day one (AD-13).
+# Placeholder owned by E01/E04: kept so the verb exists from day one (AD-13).
 dev:
     @echo "dev: not implemented yet (E01 creates the first runnable service)" && exit 1
 
-run-pipeline:
-    @echo "run-pipeline: not implemented yet (E01-E03 wire ingestion -> intelligence -> web loader)" && exit 1
+# CEAP to public profile: every job once, in order, stopping at the first failure (AD-18, E04-REQ-09, E04-REQ-10).
+run-pipeline: gen
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Before the first job: the collection alone downloads for minutes.
+    : "${RAPADURA_STORAGE_URI:?is required, see .env.example}"
+    : "${RAPADURA_DATABASE_JOBS_URL:?is required, see .env.example}"
+    # Each job runs in its own folder: a relative root must mean the same place to all of them.
+    export RAPADURA_STORAGE_URI="${RAPADURA_STORAGE_URI/#file:\/\/.\//file://$PWD/}"
+    # `gen` already ran, and running it again would rewrite files another process may be reading.
+    just --no-deps ingestion::run
+    just --no-deps intelligence::run
+    just --no-deps web::load-publication
+    just --no-deps web::export-decisions
+
+# The same run on `fixtures/ceap`, without the site of the Câmara.
+run-pipeline-fixture:
+    python3 fixtures/ceap/with_site.py just run-pipeline
