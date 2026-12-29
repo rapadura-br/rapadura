@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/rapadura-br/rapadura/compare/web-v0.3.0...web-v0.4.0) (2026-12-29)
+
+
+### Features
+
+* **infra:** run the CEAP pipeline from the collection to the profile ([#81](https://github.com/rapadura-br/rapadura/issues/81)) ([0d9b4d6](https://github.com/rapadura-br/rapadura/commit/0d9b4d6dbf282123a75c23f40338a1a215ba3e45))
+
+
+### Bug Fixes
+
+* **deps:** update dependency nodemailer to v11.3.0 ([#73](https://github.com/rapadura-br/rapadura/issues/73)) ([3086d0e](https://github.com/rapadura-br/rapadura/commit/3086d0e094aadc6c8f00ece489c9684d4adda597))
+* **deps:** update dependency nodemailer to v11.4.0 ([#77](https://github.com/rapadura-br/rapadura/issues/77)) ([937bb78](https://github.com/rapadura-br/rapadura/commit/937bb78698bf21921519a860aed8de720c321d2f))
+
 ## [0.3.0](https://github.com/rapadura-br/rapadura/compare/web-v0.2.0...web-v0.3.0) (2026-12-28)
 
 
