@@ -138,7 +138,7 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 - Decision (2026-12-28, autor): a Regra "mesma nota paga mais de uma vez" foi rejeitada, porque aponta erro de controle e não algo suspeito.
 - Decision (2026-12-28, autor): fazer as três Regras e avaliá-las.
 - Decision (2026-12-28, proposta no plano e não contestada pelo autor): só o recorte das fontes é guardado.
-- Decision (2026-12-29, autor): nome de sócio, assessor e doador aparece na tela de revisão, porque os dados são públicos na origem. Substitui a proposta de escondê-los até do revisor. O perfil público continua sem esses nomes; mostrá-los lá pede outra decisão do autor e a revisão do INV-6.
+- Decision (2026-12-29, autor): nome de sócio, assessor e doador aparece na tela de revisão, porque os dados são públicos na origem. Substitui a proposta de escondê-los até do revisor. O perfil público continua sem esses nomes; o autor quer mostrá-los lá numa versão futura (ver Notes do INIT-06).
 - Finding (2026-12-28): foram abertas as notas de uma versão anterior da Regra 1, com 140 casos. Nas que têm texto legível, o serviço é quase sempre redes sociais, vídeo ou foto do deputado.
 - Parked: página de "números da cota", só com fatos, no estilo do Serenata de Amor. Usa os dados que já existem e não precisa de revisão.
 - Parked: divulgação nos 120 dias antes da eleição, que o mesmo Ato proíbe a candidatos. Pela data da nota seriam 49, quase todas de serviço anterior faturado depois. Pelo mês do serviço sobra um deputado com volume.

@@ -32,3 +32,10 @@ O autor revisa um Indício e o perfil reflete a decisão.
 - prd-program — _bmad-output/program-rapadura/prd-program-rapadura/prd-program-rapadura.md, section Initiative map
 - arch-enterprise — _bmad-output/program-rapadura/arch-enterprise-rapadura/arch-enterprise-rapadura.md
 - roadmap — _bmad-output/program-rapadura/roadmap.md
+
+## Notes
+
+- Parked (2026-12-29, autor, próximas versões): nome de sócio, assessor e doador também no perfil público. Proposta: só depois que o revisor confirmar o caso. Pede revisão do INV-6 e a consulta jurídica (OQ-2).
+- Parked (2026-12-29, autor, próximas versões): grafo que liga o deputado a fornecedores, sócios, assessores e doadores. Usa os dados do INIT-04. Cada ligação precisa mostrar a fonte e se foi confirmada.
+- Parked (2026-12-29, autor, próximas versões): semáforo do que envolve o deputado. Proposta: um sinal por assunto, com o motivo e a fonte, porque a nota única de honestidade é non-goal do programa.
+- Parked (2026-12-29, autor, próximas versões): coletor de notícias que conta em quantas o deputado aparece e se são boas ou ruins. Proposta: começar pela lista de matérias por assunto, com link. A classificação automática entra só depois de medir o erro numa amostra lida por pessoas. A decidir: fontes gratuitas (INV-9), direitos dos veículos, homônimos e viés de quem aparece mais na imprensa.
