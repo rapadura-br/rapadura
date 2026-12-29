@@ -1,0 +1,40 @@
+// company_partners package: people behind the CEAP suppliers, by name and with no document (LS-REQ-07).
+//
+// The names are public in the source. They are for the review screen; the public profile does not show them (LS-REQ-16).
+//
+// Both keys are lowercase hex HMAC-SHA-256 over the normalized full name, made with a secret only the ingestion has:
+// - `name_key`: the name alone. It meets sources that publish a name and no document, such as office staff.
+// - `person_key`: the name plus the six CPF digits the Receita leaves visible. It meets other partners and donors.
+// Keys are comparable only between packages whose source files carry the same `key_id`.
+syntax = "proto3";
+
+package rapadura.company_partners.v1;
+
+// One line of the Receita partner files, only for CEAP suppliers and only when the partner is a person with a CPF.
+// Written to partners.parquet.
+message Partner {
+  // First 8 characters of the supplier's CNPJ.
+  string company_root = 1;
+  // As the source writes it.
+  string partner_name = 2;
+  string name_key = 3;
+  string person_key = 4;
+  // Receita code of the role, e.g. 22 (partner), 49 (managing partner), 10 (director). Rules decide who is an owner.
+  string qualification_code = 5;
+  // ISO 8601 date the person joined. Absent when the source has none.
+  optional string start_date = 6;
+  // File and line of the original: `SourceFile.file_name` of this run and its 1-based physical line.
+  string source_file = 7;
+  int64 source_line = 8;
+}
+
+// A supplier that has no partner lines, by the name the CEAP gives it: a person who issues receipts, or a company absent
+// from the partner files, which is how sole proprietors appear. The name itself stays in the CEAP expense.
+// Written to supplier_names.parquet.
+message SupplierName {
+  // One CEAP expense of the supplier with this name, from the input `collections_ceap` run. It leads to the document.
+  string expense_record_key = 1;
+  string name_key = 2;
+  // Only when the supplier document is a CPF.
+  optional string person_key = 3;
+}

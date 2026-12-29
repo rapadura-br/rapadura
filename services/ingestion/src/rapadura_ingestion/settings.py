@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from rapadura_ingestion.fetch import RETRY_DELAYS_S
@@ -40,4 +40,20 @@ class Settings(BaseSettings):
     def _http_only(cls, value: str) -> str:
         if urlparse(value).scheme not in {"http", "https"}:
             raise ValueError("RAPADURA_CEAP_BASE_URL must be http:// or https://")
+        return value.rstrip("/")
+
+
+class PartnersSettings(Settings):
+    """The partners job also needs the secret behind the person keys. Losing it means writing its packages again."""
+
+    receita_base_url: str = (
+        "https://arquivos.receitafederal.gov.br/public.php/dav/files/gn672Ad4CF8N6TK/Dados/Cadastros/CNPJ"
+    )
+    person_key_secret: SecretStr = Field(min_length=32)
+
+    @field_validator("receita_base_url")
+    @classmethod
+    def _receita_http_only(cls, value: str) -> str:
+        if urlparse(value).scheme not in {"http", "https"}:
+            raise ValueError("RAPADURA_RECEITA_BASE_URL must be http:// or https://")
         return value.rstrip("/")

@@ -1,0 +1,27 @@
+// company_partners package: one row per Receita partner file read in the run (LS-REQ-03).
+syntax = "proto3";
+
+package rapadura.company_partners.v1;
+
+// The original is not kept: it lists millions of people unrelated to the CEAP. Written to source_files.parquet.
+message SourceFile {
+  // Folder of the source, YYYY-MM.
+  string month = 1;
+  string file_name = 2;
+  // URL of the downloaded zip.
+  string source_url = 3;
+  // ETag the source gives the zip.
+  string etag = 4;
+  // Size in bytes and lowercase hex SHA-256 of the downloaded zip.
+  int64 size_bytes = 5;
+  string sha256 = 6;
+  // Lines in the original, and lines kept in partners.parquet.
+  int64 row_count = 7;
+  int64 kept_row_count = 8;
+  // UTC ISO 8601 with Z.
+  string fetched_at = 9;
+  // Names the secret and the name rules behind every key of the run. It does not reveal the secret.
+  string key_id = 10;
+  // Keyed digest of the supplier list used to cut the files: the run repeats only when it or a file changes.
+  string suppliers_digest = 11;
+}
