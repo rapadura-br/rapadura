@@ -281,7 +281,7 @@ importers:
         version: 8.5.5(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
       '@seontechnologies/playwright-utils':
         specifier: 4.7.0
-        version: 4.7.0(@playwright/test@1.66.1)(ajv@8.20.0)(js-yaml@5.6.1)(zod@4.6.7)
+        version: 4.7.0(@playwright/test@1.66.1)(ajv@8.21.0)(js-yaml@5.6.1)(zod@4.6.7)
       '@types/express':
         specifier: 5.0.6
         version: 5.0.6
@@ -304,8 +304,8 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(vitest@5.1.2)
       ajv:
-        specifier: 8.20.0
-        version: 8.20.0
+        specifier: 8.21.0
+        version: 8.21.0
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
@@ -1516,8 +1516,8 @@ packages:
     resolution: {integrity: sha512-Xwrja8nx9e5o2N1my4DsKCeKpdrnACyr1wtbPxBDgGzKzKyE9kRtBFA8mWldI+RVlD7CBZNWY/wQ2+ydwOR6kQ==}
     engines: {node: '>=14.0'}
 
-  ajv@8.20.0:
-    resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
+  ajv@8.21.0:
+    resolution: {integrity: sha512-Eyl0v5TPG03C86vR1zCZ0FWzVkgnLBKhjRcw9UgatB4nKgQtjdyJkfz2ZZtELcr8Mi/8hYgaHs8dDN5vRkwgTA==}
 
   archiver-utils@2.1.0:
     resolution: {integrity: sha512-bEL/yUb/fNNiNTuUz979Z0Yg5L+LzLxGJz8x79lYmR54fmTIb6ob/hNQgkQnIUDWIFjZVQwl9Xs356I6BAMHfw==}
@@ -3618,7 +3618,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@seontechnologies/playwright-utils@4.7.0(@playwright/test@1.66.1)(ajv@8.20.0)(js-yaml@5.6.1)(zod@4.6.7)':
+  '@seontechnologies/playwright-utils@4.7.0(@playwright/test@1.66.1)(ajv@8.21.0)(js-yaml@5.6.1)(zod@4.6.7)':
     dependencies:
       '@playwright/test': 1.66.1
       adm-zip: 0.6.1
@@ -3630,7 +3630,7 @@ snapshots:
       typescript: 6.0.3
       unpdf: 1.9.1
     optionalDependencies:
-      ajv: 8.20.0
+      ajv: 8.21.0
       js-yaml: 5.6.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -3847,7 +3847,7 @@ snapshots:
 
   adm-zip@0.6.1: {}
 
-  ajv@8.20.0:
+  ajv@8.21.0:
     dependencies:
       fast-deep-equal: 3.1.5
       fast-uri: 3.1.9
