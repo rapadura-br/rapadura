@@ -58,6 +58,7 @@ Medição de 2026-12-28 na CEAP de 2023 a 2026, com **todos** os fornecedores: 4
 - **LS-REQ-01 — Sócios:** O job deve ler `Socios0.zip` a `Socios9.zip` do mês mais recente no compartilhamento público da Receita (`arquivos.receitafederal.gov.br`, pasta `Dados/Cadastros/CNPJ/<AAAA-MM>`).
 - **LS-REQ-02 — Recorte:** O job deve guardar só as linhas cuja raiz de CNPJ aparece no `_LATEST` de `collections_ceap`.
 - **LS-REQ-03 — Origem:** O job deve registrar, por arquivo original, URL, mês, tamanho, `ETag` e SHA-256.
+- **LS-REQ-25 — Arquivos baixados por uma pessoa:** QUANDO o operador informa a pasta e o mês, o job deve ler dela os dez arquivos, sem nenhum acesso ao servidor da Receita e sem alterar a pasta. O pacote deve registrar o endereço oficial e o SHA-256, com o `ETag` vazio. SE o mês for mais antigo que o do último pacote, ENTÃO o job deve sair com 1.
 - **LS-REQ-04 — Nada mudou:** SE a fonte e as raízes da CEAP não mudaram, ENTÃO o job deve sair com 0 sem gravar pacote.
 - **LS-REQ-05 — Fonte incompleta:** SE faltar um arquivo, ou o tamanho não corresponder ao publicado, ENTÃO o job deve sair com 1 e manter o último `_LATEST`.
 - **LS-REQ-06 — Disco e memória:** O job deve processar um arquivo por vez, sem carregar um arquivo inteiro na memória, e apagar o original depois do recorte.
@@ -141,6 +142,7 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 - Decision (2026-12-29, autor): nome de sócio, assessor e doador aparece na tela de revisão, porque os dados são públicos na origem. Substitui a proposta de escondê-los até do revisor. O perfil público continua sem esses nomes; o autor quer mostrá-los lá numa versão futura (ver Notes do INIT-06).
 - Finding (2026-12-28): foram abertas as notas de uma versão anterior da Regra 1, com 140 casos. Nas que têm texto legível, o serviço é quase sempre redes sociais, vídeo ou foto do deputado.
 - Parked: página de "números da cota", só com fatos, no estilo do Serenata de Amor. Usa os dados que já existem e não precisa de revisão.
+- Decision (2026-12-29, autor): os sócios continuam vindo da Receita, e a coleta automática só roda em produção depois de pedir a confirmação dela, porque o `robots.txt` do servidor recusa robôs. O download manual (LS-REQ-25) é a via proposta enquanto isso.
 - Parked: divulgação nos 120 dias antes da eleição, que o mesmo Ato proíbe a candidatos. Pela data da nota seriam 49, quase todas de serviço anterior faturado depois. Pelo mês do serviço sobra um deputado com volume.
 - Parked: reforços. Empresa aberta até 60 dias antes da primeira nota, com um só deputado e R$ 50 mil ou mais: 125. Notas quase em sequência para um só deputado: 54.
 - Parked: descartados na medição. Refeição cara (16 acima de R$ 500 em 39 mil), muitas refeições no dia (máximo de 6), refeições em estados diferentes (compatíveis com viagem), teto mensal (a Câmara corta o excesso) e itens da nota eletrônica (a Câmara só dá o link do portal do estado; alguns pedem captcha).

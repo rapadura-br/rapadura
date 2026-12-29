@@ -41,6 +41,7 @@ _DAV = "{DAV:}"
 class RemoteFile:
     name: str
     size_bytes: int
+    # Empty when a person downloaded the file: the browser does not keep it.
     etag: str
 
 
@@ -57,6 +58,17 @@ def _entries(listing: bytes) -> Iterator[tuple[str, ET.Element]]:
         raise SchemaMismatch("the folder listing is not readable XML") from error
     for response in root.iter(f"{_DAV}response"):
         yield (response.findtext(f"{_DAV}href") or "").rstrip("/").rsplit("/", 1)[-1], response
+
+
+def is_month(value: str) -> bool:
+    return _MONTH.fullmatch(value) is not None
+
+
+def check_file_names(names: Collection[str]) -> None:
+    """Exactly the ten partner files, or the run stops (LS-REQ-05). Names that are not partner files do not count."""
+    difference = sorted({name for name in names if _PARTNER_FILE.fullmatch(name)} ^ set(FILE_NAMES))
+    if difference:
+        raise SchemaMismatch(f"the month does not have the ten expected partner files: {difference}")
 
 
 def latest_month(listing: bytes) -> str:
@@ -77,9 +89,7 @@ def partner_files(listing: bytes) -> list[RemoteFile]:
         if name in found or not re.fullmatch(r"[1-9][0-9]{0,11}", size) or not etag:
             raise SchemaMismatch(f"the folder listing repeats {name} or lacks its size or ETag")
         found[name] = RemoteFile(name, int(size), etag)
-    if set(found) != set(FILE_NAMES):
-        difference = sorted(set(found) ^ set(FILE_NAMES))
-        raise SchemaMismatch(f"the month does not have the ten expected partner files: {difference}")
+    check_file_names(found)
     return [found[name] for name in FILE_NAMES]
 
 

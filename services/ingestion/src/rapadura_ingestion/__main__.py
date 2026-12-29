@@ -1,6 +1,7 @@
 """`python -m rapadura_ingestion [ceap|partners]`: one run of one job, `ceap` by default.
 
-Exit 0 on success, 1 on failure, 2 on an unknown job.
+`partners --folder <dir> --month <YYYY-MM>` reads files a person downloaded, instead of the Receita server.
+Exit 0 on success, 1 on failure, 2 on an unknown job or option.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import secrets
 import sys
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
+from pathlib import Path
 
 from rapadura_contracts.package import new_run_id
 from rapadura_contracts.storage import Storage, storage_from_uri
@@ -46,7 +48,14 @@ def main(
 ) -> int:
     parser = argparse.ArgumentParser(prog="rapadura_ingestion")
     parser.add_argument("job", nargs="?", choices=["ceap", "partners"], default="ceap")
-    name = parser.parse_args(args).job
+    parser.add_argument("--folder", type=Path, help="partners: read Socios0.zip to Socios9.zip saved here by a person")
+    parser.add_argument("--month", help="partners: month of the files in --folder, YYYY-MM")
+    options = parser.parse_args(args)
+    name = options.job
+    if (options.folder is None) != (options.month is None):
+        parser.error("--folder and --month go together")
+    if options.folder is not None and name != "partners":
+        parser.error("--folder and --month are only for the partners job")
     configure_logging()
     started_at = clock()
     run_id = new_run_id(lambda: started_at, hex_source)
@@ -67,6 +76,7 @@ def main(
                 started_at=started_at,
                 on_retry=log_retry,
                 log=log,
+                saved=partners_job.SavedFiles(options.folder, options.month) if options.folder else None,
             )
         else:
             settings = Settings()  # type: ignore[call-arg]  # values come from RAPADURA_* variables

@@ -82,9 +82,9 @@ def receita(monkeypatch: pytest.MonkeyPatch) -> Iterator[ReceitaSite]:
 def job(
     storage: Storage, fixed_clock: Callable[[], datetime], capsys: pytest.CaptureFixture[str], receita: ReceitaSite
 ) -> Job:
-    def run(name: str = "partners", suffix: str = "aaaa") -> tuple[int, Events]:
+    def run(*args: str, suffix: str = "aaaa") -> tuple[int, Events]:
         capsys.readouterr()
-        code = main([name], clock=fixed_clock, hex_source=lambda _size: suffix, storage=storage)
+        code = main(args or ("partners",), clock=fixed_clock, hex_source=lambda _size: suffix, storage=storage)
         return code, [json.loads(line) for line in capsys.readouterr().out.splitlines()]
 
     return run
@@ -188,7 +188,7 @@ def test_a_changed_input_writes_another_package(
         receita.months["2026-12"]["Socios0.zip"] = archive(csv_line("22222222", name="ANA SINTETICA"))
     elif change == "supplier":
         collected.publish(2026, collected.read(2026).replace(b"Caio S\xc3\xa1", b"Davi S\xc3\xa1"))
-        assert job("ceap", "bbbb")[0] == 0
+        assert job("ceap", suffix="bbbb")[0] == 0
     elif change == "secret":
         monkeypatch.setenv("RAPADURA_PERSON_KEY_SECRET", SECRET[::-1])
     else:
@@ -239,6 +239,94 @@ def test_a_broken_source_keeps_the_last_package(
     assert events[-1]["event"] in {"download_failed", "schema_mismatch"}
     assert storage.list(PREFIX) == before
     assert list(work.iterdir()) == []
+
+
+def _save(folder: Path, files: dict[str, bytes]) -> list[str]:
+    """What a person leaves after downloading the month with a browser, and the arguments to read it."""
+    folder.mkdir(exist_ok=True)
+    for name, data in files.items():
+        (folder / name).write_bytes(data)
+    return ["partners", "--folder", str(folder), "--month", "2026-12"]
+
+
+def test_files_saved_by_a_person_make_the_same_package_without_a_request(
+    collected: CeapSite, storage: Storage, job: Job, receita: ReceitaSite, tmp_path: Path
+) -> None:
+    files = receita.months["2026-12"]
+    args = _save(tmp_path / "saved", files)
+    (tmp_path / "saved" / "notes.txt").write_text("not a partner file")
+    receita.months.clear()  # any request to the server would now fail
+    code, events = job(*args)
+    assert code == 0, events
+    assert receita.downloads == []
+
+    (partner,) = _rows(storage, PARTNER_MESSAGE)
+    assert (partner["source_file"], partner["source_line"]) == ("Socios3.zip", 2)
+    sources = _rows(storage, SOURCE_FILE_MESSAGE)
+    assert [row["file_name"] for row in sources] == list(FILE_NAMES)
+    assert {row["etag"] for row in sources} == {""}
+    assert sources[3]["month"] == "2026-12"
+    assert sources[3]["source_url"] == f"{os.environ['RAPADURA_RECEITA_BASE_URL']}/2026-12/Socios3.zip"
+    assert sources[3]["sha256"] == hashlib.sha256(files["Socios3.zip"]).hexdigest()
+    assert sources[3]["size_bytes"] == len(files["Socios3.zip"])
+    assert {name: (tmp_path / "saved" / name).read_bytes() for name in files} == files
+
+
+@pytest.mark.parametrize("first", ["by-hand", "server"])
+def test_saved_files_already_in_the_last_package_write_nothing(
+    collected: CeapSite, storage: Storage, job: Job, receita: ReceitaSite, tmp_path: Path, first: str
+) -> None:
+    args = _save(tmp_path / "saved", receita.months["2026-12"])
+    assert job(*(args if first == "by-hand" else ["partners"]))[0] == 0
+    before = storage.list(PREFIX)
+    code, events = job(*args, suffix="bbbb")
+    assert code == 0
+    assert "nothing_changed" in [event["event"] for event in events]
+    assert storage.list(PREFIX) == before
+    (tmp_path / "saved" / "Socios0.zip").write_bytes(archive(csv_line("22222222", name="ANA SINTETICA")))
+    assert job(*args, suffix="cccc")[0] == 0
+    assert storage.read(f"{PREFIX}/_LATEST").endswith(b"cccc")
+
+
+@pytest.mark.parametrize("problem", ["missing", "renamed-copy", "truncated", "older-month", "bad-month", "no-folder"])
+def test_a_broken_folder_keeps_the_last_package(
+    collected: CeapSite, storage: Storage, job: Job, receita: ReceitaSite, tmp_path: Path, problem: str
+) -> None:
+    assert job()[0] == 0
+    before = storage.list(PREFIX)
+    folder = tmp_path / "saved"
+    args = _save(folder, receita.months["2026-12"])
+    (folder / "Socios0.zip").write_bytes(archive(csv_line("22222222", name="ANA SINTETICA")))
+    if problem == "missing":
+        (folder / "Socios9.zip").unlink()
+    elif problem == "renamed-copy":
+        (folder / "Socios9 (1).zip").write_bytes((folder / "Socios9.zip").read_bytes())
+    elif problem == "truncated":
+        (folder / "Socios9.zip").write_bytes((folder / "Socios9.zip").read_bytes()[:-30])
+    elif problem == "older-month":
+        args[-1] = "2026-11"
+    elif problem == "bad-month":
+        args[-1] = "2026-13"
+    else:
+        args[2] = str(tmp_path / "absent")
+    code, events = job(*args, suffix="bbbb")
+    schema_problem = problem in {"missing", "renamed-copy", "truncated"}
+    assert (code, events[-1]["event"]) == (1, "schema_mismatch" if schema_problem else "run_failed")
+    assert storage.list(PREFIX) == before
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["partners", "--folder", "."],
+        ["partners", "--month", "2026-12"],
+        ["ceap", "--folder", ".", "--month", "2026-12"],
+    ],
+)
+def test_folder_and_month_go_together_and_only_with_partners(args: list[str]) -> None:
+    with pytest.raises(SystemExit) as stop:
+        main(args)
+    assert stop.value.code == 2
 
 
 def test_without_a_ceap_package_the_job_fails(job: Job, receita: ReceitaSite) -> None:
