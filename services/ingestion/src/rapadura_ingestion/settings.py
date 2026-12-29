@@ -43,13 +43,16 @@ class Settings(BaseSettings):
         return value.rstrip("/")
 
 
-class PartnersSettings(Settings):
-    """The partners job also needs the secret behind the person keys. Losing it means writing its packages again."""
+class PersonKeySettings(Settings):
+    """Jobs that name people also need the secret behind the keys. Losing it means writing their packages again."""
 
+    person_key_secret: SecretStr = Field(min_length=32)
+
+
+class PartnersSettings(PersonKeySettings):
     receita_base_url: str = (
         "https://arquivos.receitafederal.gov.br/public.php/dav/files/gn672Ad4CF8N6TK/Dados/Cadastros/CNPJ"
     )
-    person_key_secret: SecretStr = Field(min_length=32)
 
     @field_validator("receita_base_url")
     @classmethod
@@ -57,3 +60,14 @@ class PartnersSettings(Settings):
         if urlparse(value).scheme not in {"http", "https"}:
             raise ValueError("RAPADURA_RECEITA_BASE_URL must be http:// or https://")
         return value.rstrip("/")
+
+
+class OfficeStaffSettings(PersonKeySettings):
+    office_staff_url: str = "https://dadosabertos.camara.leg.br/arquivos/funcionarios/csv/funcionarios.csv"
+
+    @field_validator("office_staff_url")
+    @classmethod
+    def _office_staff_http_only(cls, value: str) -> str:
+        if urlparse(value).scheme not in {"http", "https"}:
+            raise ValueError("RAPADURA_OFFICE_STAFF_URL must be http:// or https://")
+        return value
