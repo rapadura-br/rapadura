@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 
 import duckdb
+import pyarrow as pa  # type: ignore[import-untyped]
 from rapadura_contracts.package import (
     Package,
     PackageIntegrityError,
@@ -60,6 +61,19 @@ def _read_reviews(storage: Storage) -> Package | None:
     return package
 
 
+def _read_links(storage: Storage) -> dict[str, Package]:
+    """The packages that connect people, once the ingestion writes them. Without one, its rules find nothing."""
+    packages: dict[str, Package] = {}
+    for dataset, messages in build.LINK_INPUTS.items():
+        try:
+            package = read_latest(storage, "ingestion", dataset, required_messages=tuple(messages))
+        except PackageNotFoundError:
+            continue
+        _check_run_id(package.run_id)
+        packages[dataset] = package
+    return packages
+
+
 def _already_published(storage: Storage, inputs: tuple[Package, ...]) -> bool:
     try:
         previous = read_latest(storage, "intelligence", "publication", required_messages=tuple(PUBLICATION.values()))
@@ -91,6 +105,18 @@ def _already_published(storage: Storage, inputs: tuple[Package, ...]) -> bool:
         raise PackageIntegrityError("publication lacks a collection")
     # A first snapshot, even with zero decisions, changes the lineage.
     return unchanged and not remaining
+
+
+def _fit(table: pa.Table, schema: pa.Schema) -> pa.Table:
+    """The table in the types of the contract. Arrow refuses to cast an absent struct whose own fields are required, so
+    those columns are built again; tests/links.sql checks what is required inside them."""
+    columns = [
+        pa.chunked_array([table.column(field.name).combine_chunks().to_pylist()], type=field.type)
+        if pa.types.is_struct(field.type)
+        else table.select([field.name]).cast(pa.schema([field])).column(0)
+        for field in schema
+    ]
+    return pa.table(columns, schema=schema)
 
 
 def _now() -> datetime:
@@ -128,7 +154,9 @@ def main(*, clock: Callable[[], datetime] = _now, hex_source: Callable[[int], st
         _check_run_id(collection.run_id)
         stage = "read_reviews"
         reviews = _read_reviews(storage)
-        inputs = (collection,) if reviews is None else (collection, reviews)
+        stage = "read_links"
+        links = _read_links(storage)
+        inputs = (collection, *links.values(), *(() if reviews is None else (reviews,)))
         stage = "read_publication"
         if _already_published(storage, inputs):
             emit("run_finished", unchanged=True, duration_ms=round((monotonic() - start) * 1000))
@@ -137,12 +165,11 @@ def main(*, clock: Callable[[], datetime] = _now, hex_source: Callable[[int], st
         stage = "build"
         with TemporaryDirectory(prefix="rapadura-") as directory:
             database = Path(directory) / "scratch.duckdb"
-            build.rebuild(collection, database, reviews)
+            build.rebuild(collection, database, reviews, links)
             stage = "publish"
             with duckdb.connect(database, read_only=True) as db:
                 for model, name in PUBLICATION.items():
-                    table = db.table(model).to_arrow_table().cast(arrow_schema(name))
-                    writer.write_table(name, table)
+                    writer.write_table(name, _fit(db.table(model).to_arrow_table(), arrow_schema(name)))
         writer.commit(finished_at=clock())
     except Exception as error:
         # Never log exception messages: dbt and Arrow may include supplier data in them.

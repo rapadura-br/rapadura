@@ -6,6 +6,18 @@ sources:
     tables:
       - name: expenses
       - name: source_files
+  # Empty until the ingestion writes the packages.
+  - name: company_partners
+    schema: main
+    tables:
+      - name: partners
+      - name: partner_files
+      - name: supplier_names
+  - name: office_staff
+    schema: main
+    tables:
+      - name: staff_members
+      - name: staff_files
   - name: review_decisions
     schema: main
     tables:

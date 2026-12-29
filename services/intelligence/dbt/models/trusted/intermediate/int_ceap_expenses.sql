@@ -15,6 +15,12 @@ select
     party,
     state,
     supplier_document,
+    supplier_name,
+    {{ supplier_key('supplier_document') }} as supplier_key,
+    subquota_number,
+    document_id,
+    document_value_cents,
+    coalesce(disallowed_value_cents, 0) as disallowed_value_cents,
     -- What a rule may cite of this expense, taken from its own row. Public: nothing else may enter (INV-6).
     struct_pack(
         dataset := 'collections_ceap',

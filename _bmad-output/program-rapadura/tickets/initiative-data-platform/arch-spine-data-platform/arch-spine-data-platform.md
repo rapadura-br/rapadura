@@ -5,7 +5,7 @@ label: "Architecture Spine"
 version: 1.0.0
 status: final
 created: "2026-12-18"
-updated: "2026-12-24"
+updated: "2026-12-29"
 sources:
   - _bmad-output/program-rapadura/tickets/initiative-data-platform/initiative-data-platform.md
   - _bmad-output/program-rapadura/arch-enterprise-rapadura/arch-enterprise-rapadura.md
@@ -145,7 +145,8 @@ flowchart LR
 ### AD-19 — Fórmula do id do Indício
 - **Binds:** E02, E03
 - **Prevents:** dois cálculos diferentes do id estável (AD-4) e decisões de revisão perdidas.
-- **Rule:** The Indício id is the lowercase hex SHA-256 of `rule_id|politician_id|k1,k2,…`, where `k1..kn` are the evidence source record keys sorted in byte order.
+- **Rule:** The Indício id is the lowercase hex SHA-256 of `rule_id|politician_id|k1,k2,…`, where `k1..kn` are the identity keys of the finding sorted in byte order.
+- **Rule:** Each rule outputs the identity keys: one or more distinct evidence record keys that name the finding. New evidence of the same finding keeps them, so the id and the Decisão de revisão stay (INIT-04, 2026-12-29). In `ceap_invalid_supplier_document` the only evidence is the only key, so no id changed.
 - **Rule:** The intelligence service computes the id in one dbt macro. No other code computes the id.
 
 ### AD-20 — Inteligência em camadas dbt e leitura das decisões
@@ -153,6 +154,7 @@ flowchart LR
 - **Prevents:** Regras espalhadas fora do dbt; decisões de revisão lidas de jeitos diferentes.
 - **Rule:** The dbt project uses the folders `trusted/staging` (`stg_<source>__<entity>`), `trusted/intermediate` (`int_<topic>`), `rules` (`rule_<rule_id>`), and `refined` (`politicians`, `indicios`).
 - **Rule:** Each rule model declares `rule_id`, `version`, and `severity` in its dbt `meta`. A rule model outputs one row per candidate Indício.
+- **Rule:** The dbt variable `rules` lists the published rules, and `indicios` is their union. IF the list and the models in `rules` differ, THEN the build fails (INIT-04, 2026-12-29).
 - **Rule:** The intelligence service rebuilds all models from the input packages on each run. The DuckDB file is a scratch file, not a store.
 - **Rule:** The intelligence service reads the `review_decisions` snapshot as a dbt source. IF a decision's rule version is lower than the current rule version, THEN the Indício gets `needs_rereview = true` in the publication.
 

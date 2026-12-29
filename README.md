@@ -19,7 +19,10 @@ A **Onda 0 (fundação)** está em andamento. A primeira fonte é a Cota para o 
 - Os contratos permitem ler os pacotes em Python e TypeScript.
 - A inteligência gera um indício quando os dígitos verificadores do CPF ou CNPJ do fornecedor não conferem. Se uma nova execução falhar, a última publicação válida continua disponível.
 
-Para concluir a onda, faltam a fila de revisão humana, o perfil público mínimo, a execução automática do fluxo completo e o ensaio de implantação.
+- O site mostra o perfil público com os indícios publicados e tem a área de revisão.
+- O `just run-pipeline` leva a coleta até o perfil, com um comando só.
+
+Para concluir a onda, faltam a execução agendada do fluxo completo e o ensaio de implantação.
 
 ## Arquitetura
 
@@ -46,7 +49,7 @@ flowchart TD
 | [Contratos](contracts/) | Protobuf, Buf, Python e TypeScript | Definir os formatos e o protocolo dos pacotes |
 | [Ingestão](services/ingestion/) | Python 3.15 e S3 | Coletar e preservar os dados de origem |
 | [Inteligência](services/intelligence/) | Python 3.14, dbt e DuckDB | Preparar os dados, aplicar regras e publicar indícios |
-| [Web](services/web/) | Node.js 26, TypeScript, Vitest e Playwright | Perfil público e área de revisão, por enquanto com dados sintéticos |
+| [Web](services/web/) | Node.js 26, TypeScript, Vitest e Playwright | Perfil público e área de revisão |
 | [Infraestrutura local](infra/) | Docker Compose, VersityGW e PostgreSQL 19 | Simular o S3 e fornecer um banco de dados para testes |
 
 ## Roadmap
@@ -76,6 +79,31 @@ just services-down  # encerra os serviços de teste e remove os volumes
 ```
 
 Para testar um projeto isoladamente, use o respectivo `justfile`. Por exemplo, `just contracts::test` executa os testes dos contratos e `just web::test-e2e` roda os testes de ponta a ponta da aplicação web.
+
+### Rodar o fluxo local
+
+O `just run-pipeline` roda a ingestão, a inteligência, a carga do perfil e o envio das decisões, nessa ordem, e para no primeiro erro. O `just run-pipeline-fixture` faz o mesmo com a [amostra da CEAP](fixtures/ceap/), sem acessar o site da Câmara. Os valores abaixo são só para uso local, no Postgres descartável dos testes:
+
+```sh
+just web::postgres
+docker compose -f infra/compose.test.yaml exec postgres psql -U rapadura -d postgres \
+  -c "create role rapadura_web login password 'rapadura-test-only'" \
+  -c "create role rapadura_jobs login password 'rapadura-test-only'" \
+  -c "create database rapadura_local"   # os papéis podem já existir, se você rodou os testes do web
+
+export RAPADURA_STORAGE_URI=file://./.data
+export RAPADURA_DATABASE_OWNER_URL=postgres://rapadura:rapadura-test-only@localhost:5433/rapadura_local
+export RAPADURA_DATABASE_JOBS_URL=postgres://rapadura_jobs:rapadura-test-only@localhost:5433/rapadura_local
+export RAPADURA_DATABASE_URL=postgres://rapadura_web:rapadura-test-only@localhost:5433/rapadura_local
+export RAPADURA_PUBLIC_URL=http://localhost:3000
+export RAPADURA_AUTH_SECRET="$(openssl rand -base64 32)"
+
+just web::migrate
+just run-pipeline-fixture
+just web::start   # abra http://localhost:3000/politicos/camara:001
+```
+
+Para coletar os dados reais, use `just run-pipeline`, com outra pasta em `RAPADURA_STORAGE_URI`. Ele baixa quatro anos da CEAP. Como o banco de testes fica em memória, `just services-down` apaga tudo o que foi carregado; os pacotes continuam em `.data/`.
 
 Consulte o [guia de testes](docs/testing.md), as [amostras de dados](fixtures/) e a [documentação de integração contínua](docs/ci.md).
 

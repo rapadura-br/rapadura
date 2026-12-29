@@ -115,7 +115,8 @@ def audit(package: Package, duplicates: bool, negative: bool, nullable: bool, ma
     ]
     assert len(findings) == len(expected)
     ids = {}
-    for finding_id, politician, rule, version, severity, evidence, basis, rereview in findings:
+    for finding_id, politician, rule, version, severity, evidence, basis, rereview, link in findings:
+        assert link is None
         assert (rule, version, severity, basis, rereview) == (RULE, 2, "LOW", "DIRECT_ID", False)
         [reference] = evidence
         assert reference["dataset"] == "collections_ceap"

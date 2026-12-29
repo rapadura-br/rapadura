@@ -19,17 +19,24 @@ unit_tests:
       rows: |
         select key as record_key, null::varchar as raw_key, null::varchar as politician_id,
             null::varchar as deputy_name, null::varchar as party, null::varchar as state, document as supplier_document,
+            source_name as supplier_name, supplier as supplier_key, null::integer as subquota_number,
+            null::varchar as document_id, cents::bigint as document_value_cents,
+            0::bigint as disallowed_value_cents,
             struct_pack(
                 dataset := 'collections_ceap', raw_key := null::varchar, record_key := key, issue_date := issued,
                 document_value_cents := cents::bigint, document_url := url, supplier_is_individual := individual,
-                supplier_name := supplier) as citation
+                supplier_name := name) as citation
         from (values
             ('company', '012.345.670/0019-6', '2024-02-29', 0,
-             'https://www.camara.leg.br/cota-parlamentar/nota-fiscal-eletronica?ideDocumentoFiscal=1', false, 'Papelaria'),
-            ('person', '000.000.001-90', null, -150, null, true, null),
-            ('masked', '***.000.001-**', null, null, null, null, null),
-            ('none', null, null, null, null, null, null),
-            ('sole-trader', '01234567000196', null, null, null, false, null),
-            ('sole-trader-plain', '01234567000196', null, null, null, false, null),
-            ('trade-root', '01234567000196', null, null, null, false, '01.234.567 Maria')
-        ) as expected(key, document, issued, cents, url, individual, supplier)
+             'https://www.camara.leg.br/cota-parlamentar/nota-fiscal-eletronica?ideDocumentoFiscal=1', false, 'Papelaria',
+             'Papelaria', '01234567'),
+            ('person', '000.000.001-90', null, -150, null, true, null, 'Maria', '00000000190'),
+            ('masked', '***.000.001-**', null, null, null, null, null, 'Maria', null),
+            ('none', null, null, null, null, null, null, 'Maria', null),
+            ('sole-trader', '01234567000196', null, null, null, false, null,
+             'Maria 000.000.001-90', '01234567'),
+            ('sole-trader-plain', '01234567000196', null, null, null, false, null,
+             '00000000190 Maria', '01234567'),
+            ('trade-root', '01234567000196', null, null, null, false, '01.234.567 Maria',
+             '01.234.567 Maria', '01234567')
+        ) as expected(key, document, issued, cents, url, individual, name, source_name, supplier)

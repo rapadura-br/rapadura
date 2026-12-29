@@ -1,4 +1,4 @@
-"""`python -m rapadura_ingestion [ceap|partners]`: one run of one job, `ceap` by default.
+"""`python -m rapadura_ingestion [ceap|partners|office-staff|donations]`: one run of one job, `ceap` by default.
 
 `partners --folder <dir> --month <YYYY-MM>` reads files a person downloaded, instead of the Receita server.
 Exit 0 on success, 1 on failure, 2 on an unknown job or option.
@@ -16,7 +16,7 @@ from pathlib import Path
 from rapadura_contracts.package import new_run_id
 from rapadura_contracts.storage import Storage, storage_from_uri
 
-from rapadura_ingestion import job, partners_job
+from rapadura_ingestion import donations_job, job, office_staff_job, partners_job
 from rapadura_ingestion.fetch import DownloadError, fetch_url, with_retries
 from rapadura_ingestion.logging import (
     DOWNLOAD_FAILED,
@@ -26,7 +26,7 @@ from rapadura_ingestion.logging import (
     configure_logging,
     get_logger,
 )
-from rapadura_ingestion.settings import PartnersSettings, Settings
+from rapadura_ingestion.settings import DonationsSettings, OfficeStaffSettings, PartnersSettings, Settings
 from rapadura_ingestion.sources.ceap import SchemaMismatch
 
 
@@ -47,7 +47,7 @@ def main(
     storage: Storage | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(prog="rapadura_ingestion")
-    parser.add_argument("job", nargs="?", choices=["ceap", "partners"], default="ceap")
+    parser.add_argument("job", nargs="?", choices=["ceap", "partners", "office-staff", "donations"], default="ceap")
     parser.add_argument("--folder", type=Path, help="partners: read Socios0.zip to Socios9.zip saved here by a person")
     parser.add_argument("--month", help="partners: month of the files in --folder, YYYY-MM")
     options = parser.parse_args(args)
@@ -77,6 +77,28 @@ def main(
                 on_retry=log_retry,
                 log=log,
                 saved=partners_job.SavedFiles(options.folder, options.month) if options.folder else None,
+            )
+        elif name == "donations":
+            donations_settings = DonationsSettings()  # type: ignore[call-arg]  # values come from RAPADURA_* variables
+            donations_job.run(
+                settings=donations_settings,
+                storage=storage or storage_from_uri(donations_settings.storage_uri),
+                clock=clock,
+                run_id=run_id,
+                started_at=started_at,
+                on_retry=log_retry,
+                log=log,
+            )
+        elif name == "office-staff":
+            staff_settings = OfficeStaffSettings()  # type: ignore[call-arg]  # values come from RAPADURA_* variables
+            office_staff_job.run(
+                settings=staff_settings,
+                storage=storage or storage_from_uri(staff_settings.storage_uri),
+                clock=clock,
+                run_id=run_id,
+                started_at=started_at,
+                on_retry=log_retry,
+                log=log,
             )
         else:
             settings = Settings()  # type: ignore[call-arg]  # values come from RAPADURA_* variables

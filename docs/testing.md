@@ -38,6 +38,8 @@ cp .env.example .env    # nunca versione o .env (INV-7)
 | `just web::burn-in` | Repete os specs alterados em relação a `main` (5×, sem retry) |
 | `just lint` | Ruff, mypy, Biome, tsc e `buf lint` |
 
+O `just run-pipeline` roda os jobs dos três serviços em sequência. Para vê-lo com dados de teste no seu navegador, siga [Rodar o fluxo local](../README.md#rodar-o-fluxo-local).
+
 Os testes de S3 rodam quando `RAPADURA_TEST_S3_ENDPOINT` está exportada (veja `.env.example`). Sem ela, eles **pulam localmente** e **falham no CI** (`CI=true`): o P0-004 nunca some em silêncio.
 
 Debug do Playwright: `pnpm --dir services/web exec playwright test --project=e2e --headed`, `--debug` ou `--ui`. Para abrir um trace, use `pnpm --dir services/web exec playwright show-trace test-results/<pasta>/trace.zip`.
@@ -69,7 +71,7 @@ Factories: `rapadura_testing.documents` gera CPF e CNPJ válidos e inválidos e 
 - `support/services.ts` faz o mesmo para os testes de integração do Vitest, sem HTTP. O tempo passa alterando `session.expires_at` e `rate_limit.last_request` no banco, nunca com espera.
 - `app/server/auth/totp.ts` calcula o código TOTP a partir do segredo (RFC 6238, testado com os vetores oficiais).
 - `support/factories/` guarda as factories com override (`reviewerFactory({ email })`, `indicioFactory({ ruleVersion })`) e `publish()`, que grava uma publicação sintética com o papel `rapadura_jobs`.
-- `api/` tem specs Playwright sem browser, e `e2e/` o caminho de ponta a ponta da AD-24. O spec do pipeline inteiro segue `fixme` até a história 4 do E03.
+- `api/` tem specs Playwright sem browser, e `e2e/` o caminho de ponta a ponta da AD-24. O `profile.spec.ts` roda o `just run-pipeline` de verdade, da coleta ao perfil, com a amostra da CEAP (`site.runPipeline`). Ele precisa de `uv`, `just` e `python3`, além do Node.
 
 ## Boas práticas
 
