@@ -140,6 +140,9 @@ Um PR por história, sempre contra a `main`. Uma história só abre PR depois do
 - Decision (2026-12-28, proposta no plano e não contestada pelo autor): só o recorte das fontes é guardado.
 - Decision (2026-12-29, autor): nome de sócio, assessor e doador aparece na tela de revisão, porque os dados são públicos na origem. Substitui a proposta de escondê-los até do revisor. O perfil público continua sem esses nomes; o autor quer mostrá-los lá numa versão futura (ver Notes do INIT-06).
 - Finding (2026-12-28): foram abertas as notas de uma versão anterior da Regra 1, com 140 casos. Nas que têm texto legível, o serviço é quase sempre redes sociais, vídeo ou foto do deputado.
+- Implementation (2026-12-29, S2): a decisão de revisão não diz a Regra. Com Indício atual, o limite da versão é o da Regra dele; sem Indício atual, é a maior versão entre todas as Regras.
+- Risk (2026-12-29, achado na S2): na Regra 1, duas pessoas ligadas ao mesmo fornecedor e deputado teriam a mesma chave de identidade, e a rodada pararia por id repetido. A S4 precisa resolver, por exemplo com um Indício por fornecedor que cite as duas.
+- Risk (2026-12-29, achado na S2): a despesa mais antiga pode mudar se a Câmara incluir depois uma nota com data anterior, ou retirar a primeira. O id mudaria e pediria outra revisão. Medir com duas Coletas reais antes da S4.
 - Parked: página de "números da cota", só com fatos, no estilo do Serenata de Amor. Usa os dados que já existem e não precisa de revisão.
 - Parked: divulgação nos 120 dias antes da eleição, que o mesmo Ato proíbe a candidatos. Pela data da nota seriam 49, quase todas de serviço anterior faturado depois. Pelo mês do serviço sobra um deputado com volume.
 - Parked: reforços. Empresa aberta até 60 dias antes da primeira nota, com um só deputado e R$ 50 mil ou mais: 125. Notas quase em sequência para um só deputado: 54.

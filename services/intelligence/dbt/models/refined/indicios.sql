@@ -1,8 +1,11 @@
-with grounded as (
+with candidates as (
+    {{ rule_candidates() }}
+),
+grounded as (
     select
-        {{ indicio_id('rule_id', 'politician_id', 'list_transform(evidence, lambda e: e.record_key)') }} as id,
+        {{ indicio_id('rule_id', 'politician_id', 'identity_keys') }} as id,
         politician_id, rule_id, rule_version, severity, evidence, match_basis
-    from {{ ref('rule_ceap_invalid_supplier_document') }}
+    from candidates
     where match_basis = 'DIRECT_ID'
       and politician_id is not null
       and len(evidence) > 0
