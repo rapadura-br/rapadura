@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/rapadura-br/rapadura/compare/intelligence-v0.4.0...intelligence-v0.5.0) (2026-12-30)
+
+
+### Features
+
+* **intelligence:** point out suppliers owned by the staff of the deputy ([#85](https://github.com/rapadura-br/rapadura/issues/85)) ([1f1f66d](https://github.com/rapadura-br/rapadura/commit/1f1f66d92617a06b72e9cdeb0e28322d29591fc8))
+* **intelligence:** publish several rules together ([#78](https://github.com/rapadura-br/rapadura/issues/78)) ([e3caa0f](https://github.com/rapadura-br/rapadura/commit/e3caa0feaa4b52c1456b00c3c2394407ef915e5f))
+
 ## [0.4.0](https://github.com/rapadura-br/rapadura/compare/intelligence-v0.3.1...intelligence-v0.4.0) (2026-12-28)
 
 
