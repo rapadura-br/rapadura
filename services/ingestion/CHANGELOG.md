@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0](https://github.com/rapadura-br/rapadura/compare/ingestion-v0.2.1...ingestion-v0.3.0) (2026-12-30)
+
+
+### Features
+
+* **infra:** run the CEAP pipeline from the collection to the profile ([#81](https://github.com/rapadura-br/rapadura/issues/81)) ([0d9b4d6](https://github.com/rapadura-br/rapadura/commit/0d9b4d6dbf282123a75c23f40338a1a215ba3e45))
+* **ingestion:** collect the campaign donations to the deputies ([#82](https://github.com/rapadura-br/rapadura/issues/82)) ([f89a15c](https://github.com/rapadura-br/rapadura/commit/f89a15c5fe6b0bd2003e4c3934a45eb2c13741b4))
+* **ingestion:** collect the office staff from the open data ([#79](https://github.com/rapadura-br/rapadura/issues/79)) ([8129084](https://github.com/rapadura-br/rapadura/commit/81290840ff2e8052512c46ea8708dbf931322044))
+* **ingestion:** collect the partners behind the CEAP suppliers ([#72](https://github.com/rapadura-br/rapadura/issues/72)) ([f8c88e2](https://github.com/rapadura-br/rapadura/commit/f8c88e2cbc15a3fec04ae66643779cd22dfc8625))
+
 ## [0.2.1](https://github.com/rapadura-br/rapadura/compare/ingestion-v0.2.0...ingestion-v0.2.1) (2026-12-23)
 
 
