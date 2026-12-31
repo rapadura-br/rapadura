@@ -281,7 +281,7 @@ importers:
         version: 8.5.5(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
       '@seontechnologies/playwright-utils':
         specifier: 4.7.0
-        version: 4.7.0(@playwright/test@1.66.1)(ajv@8.20.0)(js-yaml@5.6.1)(zod@4.6.7)
+        version: 4.7.0(@playwright/test@1.66.1)(ajv@8.20.0)(js-yaml@5.6.2)(zod@4.6.7)
       '@types/express':
         specifier: 5.0.6
         version: 5.0.6
@@ -310,8 +310,8 @@ importers:
         specifier: 0.31.11
         version: 0.31.11
       js-yaml:
-        specifier: 5.6.1
-        version: 5.6.1
+        specifier: 5.6.2
+        version: 5.6.2
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -2074,8 +2074,8 @@ packages:
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
-  js-yaml@5.6.1:
-    resolution: {integrity: sha512-4JvNA7WykflevZVCbqF7eXF6rlAf6MJnjaHtglP4ZL5IILblKtqDvlrQPoGZ9UayRXn+C8SRMCMj7YV7YJlPrw==}
+  js-yaml@5.6.2:
+    resolution: {integrity: sha512-sdRI1lX9CcF2TGbGBgpzy7A4+IBwOKVtasPmXuU/L/vrW2IJABgSUpsZu0+N1OoSSsIgarWLaFCR7VvqQv2/5w==}
     hasBin: true
 
   jsesc@3.1.0:
@@ -3618,7 +3618,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@seontechnologies/playwright-utils@4.7.0(@playwright/test@1.66.1)(ajv@8.20.0)(js-yaml@5.6.1)(zod@4.6.7)':
+  '@seontechnologies/playwright-utils@4.7.0(@playwright/test@1.66.1)(ajv@8.20.0)(js-yaml@5.6.2)(zod@4.6.7)':
     dependencies:
       '@playwright/test': 1.66.1
       adm-zip: 0.6.1
@@ -3631,7 +3631,7 @@ snapshots:
       unpdf: 1.9.1
     optionalDependencies:
       ajv: 8.20.0
-      js-yaml: 5.6.1
+      js-yaml: 5.6.2
       zod: 4.6.7
     transitivePeerDependencies:
       - '@napi-rs/canvas'
@@ -4363,7 +4363,7 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  js-yaml@5.6.1:
+  js-yaml@5.6.2:
     dependencies:
       argparse: 3.0.5
 
