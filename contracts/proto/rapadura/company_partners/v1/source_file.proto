@@ -8,9 +8,9 @@ message SourceFile {
   // Folder of the source, YYYY-MM.
   string month = 1;
   string file_name = 2;
-  // URL of the downloaded zip.
+  // Address of the zip on the Receita server, also when a person downloaded it with a browser.
   string source_url = 3;
-  // ETag the source gives the zip.
+  // ETag the source gives the zip. Empty when a person downloaded it.
   string etag = 4;
   // Size in bytes and lowercase hex SHA-256 of the downloaded zip.
   int64 size_bytes = 5;
@@ -18,7 +18,7 @@ message SourceFile {
   // Lines in the original, and lines kept in partners.parquet.
   int64 row_count = 7;
   int64 kept_row_count = 8;
-  // UTC ISO 8601 with Z.
+  // UTC ISO 8601 with Z. When a person downloaded the file, the moment the job read it.
   string fetched_at = 9;
   // Names the secret and the name rules behind every key of the run. It does not reveal the secret.
   string key_id = 10;

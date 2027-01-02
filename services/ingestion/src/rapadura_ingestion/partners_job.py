@@ -2,10 +2,13 @@
 
 The originals list millions of people unrelated to the CEAP, so they are read from a temporary folder, one at a
 time, and never stored: the package keeps their hash and the lines that matter, with an opaque key in place of the CPF.
+
+The files come from the Receita server, or from a folder where a person saved them with a browser (LS-REQ-25).
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 import tempfile
 import zipfile
@@ -30,11 +33,14 @@ from rapadura_ingestion.person_keys import PersonKeys, normalize_supplier_name
 from rapadura_ingestion.settings import PartnersSettings
 from rapadura_ingestion.sources.ceap import EXPENSE_MESSAGE, SchemaMismatch
 from rapadura_ingestion.sources.partners import (
+    FILE_NAMES,
     PARTNER_MESSAGE,
     SOURCE_FILE_MESSAGE,
     SUPPLIER_NAME_MESSAGE,
     ParsedPartners,
     RemoteFile,
+    check_file_names,
+    is_month,
     latest_month,
     parse_partners,
     partner_files,
@@ -59,6 +65,18 @@ class Supplier:
     @property
     def root(self) -> str | None:
         return self.document[:8] if _CNPJ.fullmatch(self.document) else None
+
+
+@dataclass(frozen=True, slots=True)
+class SavedFiles:
+    """The ten files of one month, downloaded by a person. The job only reads the folder."""
+
+    folder: Path
+    month: str
+
+    def __post_init__(self) -> None:
+        if not is_month(self.month):
+            raise ValueError("the month must be written as YYYY-MM")
 
 
 def ceap_suppliers(ceap: Package) -> list[Supplier]:
@@ -93,14 +111,31 @@ def supplier_names(suppliers: list[Supplier], roots_found: set[str], keys: Perso
     ]
 
 
-def _previous_version(storage: Storage) -> set[tuple[object, ...]]:
-    """What the last package was made from; empty on the first run."""
+def _previous_sources(storage: Storage) -> list[dict[str, object]]:
+    """The files the last package was made from; empty on the first run."""
     try:
         latest = read_latest(storage, PRODUCER, DATASET, required_messages=MESSAGES)
     except PackageNotFoundError:
-        return set()
-    names = ("month", "file_name", "etag", "size_bytes", "key_id", "suppliers_digest")
-    return {tuple(row[name] for name in names) for row in latest.read_table(SOURCE_FILE_MESSAGE).to_pylist()}
+        return []
+    rows: list[dict[str, object]] = latest.read_table(SOURCE_FILE_MESSAGE).to_pylist()
+    return rows
+
+
+def _version(rows: list[dict[str, object]], fingerprint: str) -> set[tuple[object, ...]]:
+    """What decides whether a run repeats the last one. `fingerprint` is the column that tells file versions apart."""
+    names = ("month", "file_name", fingerprint, "size_bytes", "key_id", "suppliers_digest")
+    return {tuple(row[name] for name in names) for row in rows}
+
+
+def _saved_hashes(saved: SavedFiles) -> dict[RemoteFile, str]:
+    """The files of the folder, in order, with their SHA-256."""
+    check_file_names([path.name for path in saved.folder.iterdir()])
+    hashes: dict[RemoteFile, str] = {}
+    for name in FILE_NAMES:
+        with (saved.folder / name).open("rb") as handle:
+            sha256 = hashlib.file_digest(handle, "sha256").hexdigest()
+            hashes[RemoteFile(name, handle.tell(), etag="")] = sha256
+    return hashes
 
 
 def _parse_archive(path: Path, file_name: str, roots: set[str], keys: PersonKeys) -> ParsedPartners:
@@ -124,8 +159,12 @@ def run(
     started_at: datetime,
     on_retry: OnRetry,
     log: FilteringBoundLogger,
+    saved: SavedFiles | None = None,
 ) -> Package | None:
-    """Write one package from the newest month; None when neither the files nor the suppliers changed (LS-REQ-04)."""
+    """Write one package; None when neither the files nor the suppliers changed (LS-REQ-04).
+
+    Without `saved`, it reads the newest month of the server. With it, the job makes no request.
+    """
     ceap = read_latest(storage, PRODUCER, CEAP_DATASET, required_messages=(EXPENSE_MESSAGE,))
     keys = PersonKeys(settings.person_key_secret.get_secret_value())
     suppliers = ceap_suppliers(ceap)
@@ -133,13 +172,42 @@ def run(
     digest = keys.digest_of(f"{supplier.document}:{supplier.name}" for supplier in suppliers)
 
     delays = settings.download_retry_delays_s
-    read_folder = with_retries(list_folder, delays=delays, on_retry=on_retry)
     base_url = settings.receita_base_url
-    month = latest_month(read_folder(f"{base_url}/"))
-    files = partner_files(read_folder(f"{base_url}/{month}/"))
-    log.info("month_listed", month=month, size_bytes=sum(file.size_bytes for file in files), companies=len(roots))
-    version = {(month, file.name, file.etag, file.size_bytes, keys.key_id, digest) for file in files}
-    if version == _previous_version(storage):
+    previous = _previous_sources(storage)
+    hashes: dict[RemoteFile, str] = {}
+    if saved:
+        month = saved.month
+        newest = max((str(row["month"]) for row in previous), default=month)
+        if month < newest:
+            raise ValueError(f"the last package has {newest}, newer than {month}")
+        hashes = _saved_hashes(saved)
+        files = list(hashes)
+    else:
+        read_folder = with_retries(list_folder, delays=delays, on_retry=on_retry)
+        month = latest_month(read_folder(f"{base_url}/"))
+        files = partner_files(read_folder(f"{base_url}/{month}/"))
+    log.info(
+        "month_listed",
+        month=month,
+        size_bytes=sum(file.size_bytes for file in files),
+        companies=len(roots),
+        by_hand=saved is not None,
+    )
+    current: list[dict[str, object]] = [
+        {
+            "month": month,
+            "file_name": file.name,
+            "etag": file.etag,
+            "sha256": hashes.get(file),
+            "size_bytes": file.size_bytes,
+            "key_id": keys.key_id,
+            "suppliers_digest": digest,
+        }
+        for file in files
+    ]
+    # A saved file has no ETag, and the hash of a remote one is only known after the download.
+    fingerprint = "sha256" if saved else "etag"
+    if _version(current, fingerprint) == _version(previous, fingerprint):
         log.info(NOTHING_CHANGED, dataset=DATASET)
         return None
 
@@ -150,14 +218,18 @@ def run(
     def collect(file: RemoteFile, folder: Path) -> None:
         url = f"{base_url}/{month}/{file.name}"
         path = folder / file.name
-        sha256 = with_retries(
-            lambda address: download(address, path, size_bytes=file.size_bytes, etag=file.etag),
-            delays=delays,
-            on_retry=on_retry,
-        )(url)
+        if saved:
+            sha256 = hashes[file]
+        else:
+            sha256 = with_retries(
+                lambda address: download(address, path, size_bytes=file.size_bytes, etag=file.etag),
+                delays=delays,
+                on_retry=on_retry,
+            )(url)
         fetched_at = clock()
         parsed = _parse_archive(path, file.name, roots, keys)
-        path.unlink()
+        if not saved:
+            path.unlink()
         partner_rows.extend(parsed.rows)
         roots_found.update(parsed.roots_found)
         source_rows.append(
@@ -177,9 +249,13 @@ def run(
         )
         log.info("source_parsed", file=file.name, sha256=sha256, rows=parsed.row_count, kept=len(parsed.rows))
 
-    with tempfile.TemporaryDirectory(prefix="rapadura-partners-") as folder:
+    if saved:
         for file in files:
-            collect(file, Path(folder))
+            collect(file, saved.folder)
+    else:
+        with tempfile.TemporaryDirectory(prefix="rapadura-partners-") as folder:
+            for file in files:
+                collect(file, Path(folder))
 
     writer = PackageWriter(
         storage=storage,
